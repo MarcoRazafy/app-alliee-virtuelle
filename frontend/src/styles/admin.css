@@ -472,6 +472,16 @@
   font-weight: 600;
   color: var(--color-accent-lighter);
 }
+.monitor-more--toggle {
+  align-self: flex-start;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.monitor-more--toggle:hover,
+.monitor-more--toggle:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
 
 .monitor-card-cta {
   display: inline-flex;

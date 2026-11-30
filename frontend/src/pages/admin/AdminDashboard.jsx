@@ -60,6 +60,8 @@ function Initials({ name, avatarUrl }) {
   return avatarUrl ? <img src={avatarUrl} alt="" className="monitor-avatar monitor-avatar--image" /> : <span className="monitor-avatar">{initials || '?'}</span>;
 }
 
+const COL_PREVIEW = 3;
+
 function AdminDashboard() {
   const location = useLocation();
   const [data, setData] = useState(null);
@@ -71,6 +73,39 @@ function AdminDashboard() {
   const [refreshing, setRefreshing] = useState(false);
   const [avatarUrls, setAvatarUrls] = useState({});
   const [activeOnly, setActiveOnly] = useState(false);
+  const [expandedCols, setExpandedCols] = useState(() => new Set());
+
+  function toggleCol(event, key) {
+    event.preventDefault();
+    event.stopPropagation();
+    setExpandedCols((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function moreToggle(key, total) {
+    if (total <= COL_PREVIEW) return null;
+    const open = expandedCols.has(key);
+    return (
+      <span
+        role="button"
+        tabIndex={0}
+        className="monitor-more monitor-more--toggle"
+        aria-expanded={open}
+        onClick={(event) => toggleCol(event, key)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') toggleCol(event, key);
+        }}
+      >
+        {open ? 'Voir moins' : `Voir plus (+${total - COL_PREVIEW})`}
+      </span>
+    );
+  }
+
+  const visibleOf = (tasks, key) => (expandedCols.has(key) ? tasks : tasks.slice(0, COL_PREVIEW));
   const [showInProgressPanel, setShowInProgressPanel] = useState(false);
   const [dailyCounts, setDailyCounts] = useState({ todo: 0, daily: 0 });
 
@@ -341,7 +376,9 @@ function AdminDashboard() {
         <div className="monitor-grid">
           {visibleEmployees.map((employee) => {
             const todo = byPriority(employee.todo);
-            const inProgress = byPriority(employee.in_progress);
+            const inProgress = byPriority(employee.in_progress).sort(
+              (a, b) => Number(Boolean(b.session_start_time)) - Number(Boolean(a.session_start_time))
+            );
             const isActive = employee.is_connected;
 
             return (
@@ -370,14 +407,14 @@ function AdminDashboard() {
                       {todo.length === 0 ? (
                         <span className="monitor-col-empty">—</span>
                       ) : (
-                        todo.slice(0, 3).map((task) => (
+                        visibleOf(todo, `${employee.id}:todo`).map((task) => (
                           <span key={task.id} className="monitor-task">
                             <span className={`priority-dot priority-dot--${PRIORITY_META[task.priority]?.cls || 'normale'}`} />
                             <span className="monitor-task-title">{task.title}</span>
                           </span>
                         ))
                       )}
-                      {todo.length > 3 && <span className="monitor-more">+{todo.length - 3}</span>}
+                      {moreToggle(`${employee.id}:todo`, todo.length)}
                     </div>
                   )}
 
@@ -387,13 +424,14 @@ function AdminDashboard() {
                       {inProgress.length === 0 ? (
                         <span className="monitor-col-empty">—</span>
                       ) : (
-                        inProgress.map((task) => (
+                        visibleOf(inProgress, `${employee.id}:progress`).map((task) => (
                           <span key={task.id} className="monitor-task monitor-task--live">
                             <span className="monitor-task-title">{task.title}</span>
                             {task.session_start_time && <LiveClock startTime={task.session_start_time} />}
                           </span>
                         ))
                       )}
+                      {moreToggle(`${employee.id}:progress`, inProgress.length)}
                     </div>
                   )}
 
@@ -403,14 +441,14 @@ function AdminDashboard() {
                       {employee.done.length === 0 ? (
                         <span className="monitor-col-empty">—</span>
                       ) : (
-                        employee.done.slice(0, 3).map((task) => (
+                        visibleOf(employee.done, `${employee.id}:done`).map((task) => (
                           <span key={task.id} className="monitor-task monitor-task--done">
                             <IconCheckCircle />
                             <span className="monitor-task-title">{task.title}</span>
                           </span>
                         ))
                       )}
-                      {employee.done.length > 3 && <span className="monitor-more">+{employee.done.length - 3}</span>}
+                      {moreToggle(`${employee.id}:done`, employee.done.length)}
                     </div>
                   )}
                 </div>
