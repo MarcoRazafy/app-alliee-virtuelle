@@ -334,9 +334,9 @@ JWT_EXPIRY=7d
 NODE_ENV=development
 API_PORT=3001
 
-# Mistral (phase 2)
-MISTRAL_API_KEY=your_mistral_key_here
-MISTRAL_MODEL=mistral-medium
+# Assistant IA (Groq) — GROQ_MODEL facultatif
+GROQ_API_KEY=your_groq_key_here
+GROQ_MODEL=
 ```
 
 ### .env (Frontend)

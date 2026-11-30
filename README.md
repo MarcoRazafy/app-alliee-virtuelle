@@ -19,7 +19,7 @@ Une plateforme centralisée pour administrer les tâches, suivre le temps en dir
 - ✅ Messagerie (chat global + conversations privées)
 - ✅ Gestion des ressources (dossiers, fichiers, partages)
 - ✅ Statistiques et rapports
-- ✅ Assistant IA pour analyse des données (Mistral)
+- ✅ Assistant IA pour analyse des données (Groq)
 - ✅ Audit trail complet (traçabilité)
 
 ---
@@ -265,9 +265,9 @@ JWT_EXPIRY=7d
 NODE_ENV=development
 API_PORT=3001
 
-# Mistral (phase 2)
-MISTRAL_API_KEY=your_mistral_key_here
-MISTRAL_MODEL=mistral-medium
+# Assistant IA (Groq) — GROQ_MODEL facultatif
+GROQ_API_KEY=your_groq_key_here
+GROQ_MODEL=
 ```
 
 ### Frontend (.env)

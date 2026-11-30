@@ -21,7 +21,7 @@
    - `NODE_ENV=production`  ← **active le rate-limiting ET le SSL PostgreSQL**
    - `JWT_SECRET=<secret long et aléatoire>` (ne PAS réutiliser celui de dev)
    - `DATABASE_URL=<base de prod>`
-   - `MISTRAL_API_KEY=<clé>` (assistant IA / chatbot)
+   - `GROQ_API_KEY=<clé>` (assistant IA / chatbot ; `GROQ_MODEL` facultatif)
    - `DATABASE_SSL` — **seulement si besoin de forcer** : `false` pour un Postgres auto-hébergé sans TLS, `true` pour tester une base managée depuis le dev. Sinon laisser vide (auto selon `NODE_ENV`).
    - **Notifications push (Web Push)** — 3 variables, sinon la fonctionnalité reste inerte (aucune notif, l'app marche quand même) :
      - `VAPID_PUBLIC_KEY=<clé publique>` et `VAPID_PRIVATE_KEY=<clé privée, SECRÈTE>` — générer une paire avec `cd backend && node -e "console.log(require('web-push').generateVAPIDKeys())"` (ou `npx web-push generate-vapid-keys`).

@@ -27,7 +27,7 @@ Fichiers déjà prêts à la racine `app/` : `package.json` (orchestration), `ra
 |---|---|
 | `NODE_ENV` | `production` |
 | `JWT_SECRET` | une chaîne longue et aléatoire (≠ celle de dev) |
-| `MISTRAL_API_KEY` | ta clé Mistral (pour le chatbot / l'assistant) |
+| `GROQ_API_KEY` | ta clé Groq (pour le chatbot / l'assistant) — `GROQ_MODEL` facultatif |
 | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (référence, cf. étape 2) |
 | `ADMIN_EMAIL` | `ucan.mih@gmail.com` |
 | `ADMIN_PASSWORD` | ton mot de passe admin (saisi ici comme **secret Railway**, jamais dans Git) |

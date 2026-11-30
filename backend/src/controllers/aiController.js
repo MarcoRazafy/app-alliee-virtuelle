@@ -7,7 +7,7 @@ const userModel = require('../models/user.model');
 const planningModel = require('../models/planning.model');
 const planningDates = require('../utils/planningDates');
 const { businessDayNow, businessDayShifted } = require('../utils/businessDay');
-const mistral = require('../config/mistral');
+const groq = require('../config/groq');
 
 const TASK_STATUSES = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'TERMINEE', 'CONFIRMEE'];
 const WEEKDAYS_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
@@ -73,6 +73,28 @@ function mergePlanningWeek(weekRows, dayRows) {
   return [...byName.values()];
 }
 
+const LATE_TASKS_LIMIT = 40;
+
+function compactLateTasks(lateTasks) {
+  const sorted = [...lateTasks].sort((a, b) => (b.days_late || 0) - (a.days_late || 0));
+  return {
+    nombre_total: lateTasks.length,
+    detail: sorted.slice(0, LATE_TASKS_LIMIT).map((task) => ({
+      titre: task.title,
+      employe: task.assigned_to_name || null,
+      projet: [task.space_name, task.folder_name, task.list_name].filter(Boolean).join(' › ') || null,
+      echeance: planningDates.formatDbDate(task.deadline),
+      jours_de_retard: task.days_late,
+      priorite: task.priority,
+      statut: task.status,
+      ...(task.has_active_session ? { chrono_en_cours: true } : {}),
+    })),
+  };
+}
+
+const withoutIds = (rows, keys) =>
+  (rows || []).map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !keys.includes(key))));
+
 async function buildAdminContext() {
   const { from, to } = defaultRange();
   const now = planningDates.nowInPlanningZone();
@@ -106,9 +128,9 @@ async function buildAdminContext() {
   return {
     date_du_jour: planningDates.formatDate(now),
     period_analysee: { from, to },
-    statistiques_equipe: teamStats,
-    suivi_temps_reel: realtime,
-    taches_en_retard: lateTasks,
+    statistiques_equipe: { ...teamStats, by_employee: withoutIds(teamStats.by_employee, ['user_id']) },
+    suivi_temps_reel: { ...realtime, employees: withoutIds(realtime.employees, ['id']) },
+    taches_en_retard: compactLateTasks(lateTasks),
     equipe: employees.map((e) => ({ nom: e.full_name, poste: e.position || null, statut: e.status })),
     effectif_actif: employees.length,
     taches_par_employe: summarizeTasksByEmployee(allTasks, nameById),
@@ -211,7 +233,8 @@ Le JSON ci-dessous est un instantané en lecture seule de la base de données. I
 - "equipe" et "effectif_actif" : la liste des employés actifs (nom, poste).
 - "taches_par_employe" : pour chaque employé, le nombre total de tâches et la répartition par statut (DECLAREE, EN_COURS, TERMINEE, CONFIRMEE).
 - "plannings_semaine_courante" et "plannings_semaine_prochaine" : pour chaque employé, le statut du planning, les heures déclarées, s'il est soumis, ET le détail "jours" (un objet par jour avec "jour" en français ex "samedi", "date", "disponibilite" et "creneaux" horaires).
-- "statistiques_equipe", "suivi_temps_reel", "taches_en_retard" : indicateurs agrégés.
+- "statistiques_equipe", "suivi_temps_reel" : indicateurs agrégés.
+- "taches_en_retard" : "nombre_total" = nombre exact de tâches en retard ; "detail" = les ${LATE_TASKS_LIMIT} plus en retard seulement (titre, employé, projet, échéance, jours de retard). Pour un total, utilise toujours "nombre_total".
 Statuts de planning : DRAFT (brouillon), SUBMITTED (soumis), ADMIN_MODIFIED (modifié par un admin), LOCKED, NOT_SUBMITTED.
 Disponibilité d'un jour : AVAILABLE (disponible), PARTIALLY_AVAILABLE (partiellement), UNAVAILABLE (indisponible), LEAVE (congé), SICK (maladie). Un employé "travaille" un jour si sa disponibilité est AVAILABLE ou PARTIALLY_AVAILABLE avec au moins un créneau. Utilise le champ "jours" pour toute question sur un jour précis (ex : qui travaille samedi).
 
@@ -263,16 +286,20 @@ async function generateAnswer(question, attachmentName, requester, sessionId = n
     if (turn.answer) historyMessages.push({ role: 'assistant', content: trimForHistory(turn.answer) });
   }
 
-  const messages = [
+  const build = (previous) => [
     {
       role: 'system',
       content: (isAdmin ? ADMIN_SYSTEM_PROMPT : EMPLOYEE_SYSTEM_PROMPT) + JSON.stringify(context),
     },
-    ...historyMessages,
+    ...previous,
     { role: 'user', content: userContent },
   ];
-  const answer = await mistral.askMistral(messages);
-  return { answer, context };
+  try {
+    return { answer: await groq.askGroq(build(historyMessages)), context };
+  } catch (err) {
+    if (!err.tooLarge || historyMessages.length <= 4) throw err;
+    return { answer: await groq.askGroq(build(historyMessages.slice(-4))), context };
+  }
 }
 
 async function ask(req, res, next) {

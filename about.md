@@ -63,7 +63,7 @@ app/
 │   │   │                   hierarchy, notification, stats, ai, avatar, extraTaskRequest)
 │   │   ├── middleware/      auth, validation, errorHandler
 │   │   ├── realtime/        io.js (serveur Socket.IO)
-│   │   ├── config/          env, database, upload/avatarUpload/resourceUpload, mistral
+│   │   ├── config/          env, database, upload/avatarUpload/resourceUpload, groq
 │   │   └── utils/           validators, planningDates, kpi…
 │   ├── migrations/          *.sql + runner
 │   ├── uploads/             fichiers stockés sur disque (avatars, resources, attachments)
@@ -105,7 +105,7 @@ app/
   semaine EN COURS s'il n'a jamais touché la semaine prochaine et n'a pas soumis la semaine en cours.
 - **Messaging** : messagerie type Messenger (voir §6).
 - **Resources** : consultation des dossiers/fichiers internes et partagés avec les clients.
-- **Chatbot** : assistant IA personnel **en lecture seule** (Mistral) — analyse les tâches et
+- **Chatbot** : assistant IA personnel **en lecture seule** (Groq) — analyse les tâches et
   statistiques de l'employé uniquement, ne modifie rien, n'accède pas aux données des collègues.
 - **Profile** : informations personnelles éditables (poste, email, description…), photo de
   profil, changement de mot de passe.
@@ -131,7 +131,7 @@ app/
 - **Statistics** : performance de l'équipe (KPI, graphiques, répartition par statut,
   classement/leaderboard, détail par employé, export CSV).
 - **AI Assistant** : assistant IA **en lecture seule** avec contexte à l'échelle de l'équipe
-  (Mistral) — questions sur l'activité, les tâches, les retards, les plannings.
+  (Groq) — questions sur l'activité, les tâches, les retards, les plannings.
 - **Resources** : gestion des dossiers/fichiers (internes & clients), éditeur de documents,
   partage avec permissions, corbeille (restauration / suppression définitive).
 - **Profile** : profil administrateur.
@@ -184,7 +184,7 @@ principaux :
 - `notification:new` — nouvelle activité → rafraîchit notifications / dashboard admin.
 - `presence:update` — connexion/déconnexion → rafraîchit le dashboard temps réel.
 
-## 9. Assistant IA (Mistral)
+## 9. Assistant IA (Groq)
 
 Deux contextes en **lecture seule** (aucune écriture exposée) :
 - **Admin** : instantané agrégé de l'équipe (employés, tâches par statut, plannings semaine
@@ -192,12 +192,12 @@ Deux contextes en **lecture seule** (aucune écriture exposée) :
 - **Employé** : uniquement ses propres tâches et statistiques.
 
 Le prompt système impose : lecture seule, ne jamais inventer de données, préciser la période
-analysée, **répondre en anglais**. Variable d'environnement `MISTRAL_API_KEY` requise.
+analysée, **répondre en anglais**. Variable d'environnement `GROQ_API_KEY` requise (`GROQ_MODEL` facultatif : sinon un modèle actif est choisi automatiquement).
 
 ## 10. Variables d'environnement (backend)
 
-`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRY` (def. 7d), `MISTRAL_API_KEY`, `MISTRAL_MODEL`
-(def. `mistral-medium`), `API_PORT` (def. 3001), `NODE_ENV`, `PLANNING_TIMEZONE`
+`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRY` (def. 7d), `GROQ_API_KEY`, `GROQ_MODEL`
+(def. choix automatique), `API_PORT` (def. 3001), `NODE_ENV`, `PLANNING_TIMEZONE`
 (def. `Indian/Antananarivo`), plus des réglages de présence
 (`PRESENCE_HEARTBEAT_TIMEOUT_SECONDS`, `PRESENCE_DISCONNECT_GRACE_SECONDS`, etc.) et
 `PLANNING_FORCE_EDIT_WINDOW` (bascule de test uniquement).
