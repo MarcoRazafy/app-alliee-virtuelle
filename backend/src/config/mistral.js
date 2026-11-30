@@ -55,6 +55,9 @@ async function askMistral(messages) {
       message = "L'assistant est momentanément saturé (limite de requêtes atteinte). Patientez quelques secondes puis réessayez.";
     } else if (response.status === 401) {
       message = 'Clé API Mistral invalide ou expirée (MISTRAL_API_KEY).';
+    } else if (response.status === 402) {
+      message =
+        "Assistant IA indisponible : le compte Mistral n'a pas d'abonnement ou de budget API actif. Un administrateur doit l'activer sur console.mistral.ai (Facturation).";
     }
     const err = new Error(message);
     err.status = response.status === 429 ? 429 : 502;
