@@ -6,6 +6,8 @@ import AttachmentUpload from '../../components/AttachmentUpload';
 import CommentSection from '../../components/CommentSection';
 import StatusDropdown from '../../components/StatusDropdown';
 import MultiSelectFilter from '../../components/MultiSelectFilter';
+import DateRangeFilter from '../../components/DateRangeFilter';
+import { matchesDateRange, matchesProject, projectOptions } from '../../utils/taskListFilters';
 import Pagination from '../../components/Pagination';
 import AdminLateTasks from './AdminLateTasks';
 import { notifySuccess, notifyError } from '../../utils/toast';
@@ -86,6 +88,8 @@ function AdminTasksToValidate() {
   const [priorityFilters, setPriorityFilters] = useState([]);
   const [employeeFilters, setEmployeeFilters] = useState([]);
   const [deadlineFilters, setDeadlineFilters] = useState([]);
+  const [projectFilters, setProjectFilters] = useState([]);
+  const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkMotif, setBulkMotif] = useState('');
   const [detailTaskId, setDetailTaskId] = useState(null);
@@ -174,24 +178,35 @@ function AdminTasksToValidate() {
           );
         const matchesDeadline =
           !deadlineFilters.length || deadlineFilters.some((d) => matchesDeadlineRange(task.deadline, d));
-        return matchesSearch && matchesStatus && matchesPriority && matchesEmployee && matchesDeadline;
+        return (
+          matchesSearch &&
+          matchesStatus &&
+          matchesPriority &&
+          matchesEmployee &&
+          matchesDeadline &&
+          matchesProject(task, projectFilters) &&
+          matchesDateRange(task.deadline, dateRange.from, dateRange.to)
+        );
         })
         .sort((a, b) => {
           const updatedA = new Date(a.updated_at || a.updatedAt || a.created_at || a.createdAt || 0).getTime();
           const updatedB = new Date(b.updated_at || b.updatedAt || b.created_at || b.createdAt || 0).getTime();
           return updatedB - updatedA;
         });
-  }, [tasks, search, statusFilters, priorityFilters, employeeFilters, deadlineFilters]);
+  }, [tasks, search, statusFilters, priorityFilters, employeeFilters, deadlineFilters, projectFilters, dateRange]);
+
+  const projectChoices = useMemo(() => projectOptions(tasks), [tasks]);
 
   const pagedTasks =
     pageSize === Infinity ? filteredTasks : filteredTasks.slice((page - 1) * pageSize, page * pageSize);
 
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilters, priorityFilters, employeeFilters, deadlineFilters]);
+  }, [search, statusFilters, priorityFilters, employeeFilters, deadlineFilters, projectFilters, dateRange]);
 
   const hasFilters =
-    statusFilters.length + priorityFilters.length + employeeFilters.length + deadlineFilters.length > 0;
+    statusFilters.length + priorityFilters.length + employeeFilters.length + deadlineFilters.length + projectFilters.length > 0 ||
+    Boolean(dateRange.from || dateRange.to);
   const selectedTasks = tasks.filter((task) => selectedIds.includes(task.id));
   const selectedDoneIds = selectedTasks.filter((task) => task.status === 'TERMINEE').map((task) => task.id);
   const selectedDeclaredIds = selectedTasks.filter((task) => task.status === 'DECLAREE').map((task) => task.id);
@@ -204,6 +219,8 @@ function AdminTasksToValidate() {
     setPriorityFilters([]);
     setEmployeeFilters([]);
     setDeadlineFilters([]);
+    setProjectFilters([]);
+    setDateRange({ from: '', to: '' });
   }
 
   function toggleStatus(value) {
@@ -433,6 +450,14 @@ function AdminTasksToValidate() {
             options={employees.map((emp) => ({ value: emp.id, label: emp.full_name }))}
           />
           <MultiSelectFilter
+            allLabel="Tous les projets"
+            baseLabel="Projets"
+            selected={projectFilters}
+            onChange={setProjectFilters}
+            options={projectChoices}
+            searchable
+          />
+          <MultiSelectFilter
             allLabel="Toutes échéances"
             baseLabel="Échéance"
             selected={deadlineFilters}
@@ -444,6 +469,7 @@ function AdminTasksToValidate() {
               { value: 'past', label: 'Passée' },
             ]}
           />
+          <DateRangeFilter label="Échéance" from={dateRange.from} to={dateRange.to} onChange={setDateRange} />
           {hasFilters && (
             <button type="button" className="admin-filter-reset" onClick={resetFilters}>
               Réinitialiser

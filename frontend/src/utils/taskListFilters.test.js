@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assigneeOptions, deadlineYMD, filterTaskList, matchesDeadlineFilter } from './taskListFilters.js';
+import {
+  NO_PROJECT,
+  assigneeOptions,
+  deadlineYMD,
+  filterTaskList,
+  matchesDateRange,
+  matchesDeadlineFilter,
+  projectOptions,
+} from './taskListFilters.js';
 
 const MERCREDI = new Date(2026, 9, 21);
 
@@ -80,4 +88,35 @@ test('la liste des personnes pour le filtre est dédoublonnée et triée', () =>
     { value: 'u1', label: 'Marie' },
     { value: 'u2', label: 'Zo' },
   ]);
+});
+
+test('filtre par projets : plusieurs projets, et « Sans projet »', () => {
+  const tasks = [
+    task({ id: 'a', list_id: 'l1', space_name: 'Clients', folder_name: 'Audrey', list_name: 'Tâches' }),
+    task({ id: 'b', list_id: 'l2', space_name: 'CANCHAM', folder_name: 'Tâches', list_name: 'Mission investisseur' }),
+    task({ id: 'c', list_id: 'l3', space_name: 'Clients', folder_name: 'Bachar', list_name: 'Tâches' }),
+    task({ id: 'd', list_id: null }),
+  ];
+  assert.deepEqual(projectOptions(tasks), [
+    { value: 'l2', label: 'CANCHAM › Tâches › Mission investisseur' },
+    { value: 'l1', label: 'Clients › Audrey › Tâches' },
+    { value: 'l3', label: 'Clients › Bachar › Tâches' },
+    { value: NO_PROJECT, label: 'Sans projet' },
+  ]);
+  const ids = (projects) => filterTaskList(tasks, { projects }, MERCREDI).map((t) => t.id).sort();
+  assert.deepEqual(ids([]), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(ids(['l1', 'l3']), ['a', 'c']);
+  assert.deepEqual(ids([NO_PROJECT]), ['d']);
+});
+
+test('période personnalisée sur l’échéance : bornes incluses, une seule borne possible', () => {
+  assert.equal(matchesDateRange('2026-10-21', '2026-10-21', '2026-10-21'), true);
+  assert.equal(matchesDateRange('2026-10-21', '2026-10-22', ''), false);
+  assert.equal(matchesDateRange('2026-10-21', '', '2026-10-20'), false);
+  assert.equal(matchesDateRange('2026-10-21', '2026-10-01', ''), true);
+  assert.equal(matchesDateRange(null, '2026-10-01', ''), false);
+  assert.equal(matchesDateRange(null, '', ''), true);
+  const tasks = [task({ id: 'a', deadline: '2026-10-05' }), task({ id: 'b', deadline: '2026-11-20' })];
+  const ids = filterTaskList(tasks, { dateFrom: '2026-11-01', dateTo: '2026-11-30' }, MERCREDI).map((t) => t.id);
+  assert.deepEqual(ids, ['b']);
 });

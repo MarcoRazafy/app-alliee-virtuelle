@@ -1619,6 +1619,59 @@
   color: var(--color-on-accent);
 }
 
+.filter-date-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-secondary);
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.filter-date-range--active {
+  border-color: var(--color-accent-light);
+}
+.filter-date-range-label {
+  font-weight: 500;
+}
+.filter-date-input {
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  color-scheme: light dark;
+}
+.filter-date-range-sep {
+  color: var(--color-text-muted);
+}
+.filter-date-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.filter-date-clear:hover {
+  color: var(--color-text-primary);
+}
+.filter-date-clear svg {
+  width: 13px;
+  height: 13px;
+}
+
 .filter-select {
   font-family: var(--font-family);
   font-size: 12.5px;

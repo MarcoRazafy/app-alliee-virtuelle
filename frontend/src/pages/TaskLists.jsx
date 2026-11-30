@@ -8,7 +8,8 @@ import useAuthStore from '../store/authStore';
 import { notifyError } from '../utils/toast';
 import { formatDate } from '../utils/formatters';
 import { STATUS_PILL, displayStatusOf } from '../utils/taskStatus';
-import { assigneeOptions, assigneesOf, filterTaskList } from '../utils/taskListFilters';
+import { assigneeOptions, assigneesOf, filterTaskList, projectOptions } from '../utils/taskListFilters';
+import DateRangeFilter from '../components/DateRangeFilter';
 import { IconExternalLink, IconLayers, IconSearch } from '../components/icons';
 import '../styles/task-list.css';
 
@@ -51,6 +52,8 @@ function TaskLists() {
   const [priorities, setPriorities] = useState([]);
   const [assignees, setAssignees] = useState([]);
   const [deadlines, setDeadlines] = useState([]);
+  const [projects, setProjects] = useState([]);
+  const [dateRange, setDateRange] = useState({ from: '', to: '' });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -79,16 +82,29 @@ function TaskLists() {
   }, []);
 
   const people = useMemo(() => assigneeOptions(tasks), [tasks]);
+  const projectChoices = useMemo(() => projectOptions(tasks), [tasks]);
   const filtered = useMemo(
-    () => filterTaskList(tasks, { search, statuses, priorities, assignees, deadlines }),
-    [tasks, search, statuses, priorities, assignees, deadlines]
+    () =>
+      filterTaskList(tasks, {
+        search,
+        statuses,
+        priorities,
+        assignees,
+        deadlines,
+        projects,
+        dateFrom: dateRange.from,
+        dateTo: dateRange.to,
+      }),
+    [tasks, search, statuses, priorities, assignees, deadlines, projects, dateRange]
   );
   const paged = pageSize === Infinity ? filtered : filtered.slice((page - 1) * pageSize, page * pageSize);
-  const hasFilters = statuses.length + priorities.length + assignees.length + deadlines.length > 0;
+  const hasFilters =
+    statuses.length + priorities.length + assignees.length + deadlines.length + projects.length > 0 ||
+    Boolean(dateRange.from || dateRange.to);
 
   useEffect(() => {
     setPage(1);
-  }, [search, statuses, priorities, assignees, deadlines]);
+  }, [search, statuses, priorities, assignees, deadlines, projects, dateRange]);
 
   function toggleStatus(value) {
     if (value === '') {
@@ -103,6 +119,8 @@ function TaskLists() {
     setPriorities([]);
     setAssignees([]);
     setDeadlines([]);
+    setProjects([]);
+    setDateRange({ from: '', to: '' });
   }
 
   function openFromCard(event, taskId) {
@@ -172,12 +190,21 @@ function TaskLists() {
             searchable
           />
           <MultiSelectFilter
+            allLabel="Tous les projets"
+            baseLabel="Projets"
+            selected={projects}
+            onChange={setProjects}
+            options={projectChoices}
+            searchable
+          />
+          <MultiSelectFilter
             allLabel="Toutes échéances"
             baseLabel="Échéance"
             selected={deadlines}
             onChange={setDeadlines}
             options={DEADLINE_OPTIONS}
           />
+          <DateRangeFilter label="Échéance" from={dateRange.from} to={dateRange.to} onChange={setDateRange} />
           {hasFilters && (
             <button type="button" className="tl-filter-reset" onClick={resetFilters}>
               Réinitialiser
