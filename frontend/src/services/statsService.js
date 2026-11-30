@@ -22,6 +22,20 @@ export function getWeeklyTimelog(userId, weekStartDate) {
     .then((res) => res.data);
 }
 
+export function getWeeklyProjects(weekStartDate) {
+  return api
+    .get('/api/stats/weekly-projects', { params: weekStartDate ? { week_start_date: weekStartDate } : {} })
+    .then((res) => res.data);
+}
+
+export function getProjectTimelog(listId, weekStartDate) {
+  return api
+    .get('/api/stats/project-timelog', {
+      params: { list_id: listId, ...(weekStartDate ? { week_start_date: weekStartDate } : {}) },
+    })
+    .then((res) => res.data);
+}
+
 export function getAuditLog(params = {}) {
   return api.get('/api/audit-log', { params }).then((res) => res.data);
 }

@@ -4,6 +4,7 @@ import * as statsService from '../services/statsService';
 import { formatDurationShort } from '../utils/formatters';
 import { businessDayNow } from '../utils/businessDay';
 import * as taskService from '../services/taskService';
+import MultiSelectFilter from './MultiSelectFilter';
 import { notifyError, notifySuccess } from '../utils/toast';
 import {
   IconArrowLeft,
@@ -53,7 +54,7 @@ function clockTime(value) {
   return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnly = false }) {
+export default function WeeklyTimesheet({ employee, project, initialWeek, onBack, readOnly = false }) {
   const navigate = useNavigate();
   const [weekStart, setWeekStart] = useState(initialWeek || businessDayNow());
   const [data, setData] = useState(null);
@@ -64,7 +65,9 @@ export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnl
     async (dateInWeek) => {
       setLoading(true);
       try {
-        const result = await statsService.getWeeklyTimelog(employee.id, dateInWeek);
+        const result = project
+          ? await statsService.getProjectTimelog(project.id, dateInWeek)
+          : await statsService.getWeeklyTimelog(employee.id, dateInWeek);
         setData(result);
         setWeekStart(result.week_start_date);
       } catch (err) {
@@ -73,20 +76,56 @@ export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnl
         setLoading(false);
       }
     },
-    [employee.id]
+    [employee?.id, project?.id]
   );
 
   useEffect(() => {
     load(initialWeek || businessDayNow());
   }, [load, initialWeek]);
 
+  const [peopleFilter, setPeopleFilter] = useState([]);
+
+  const peopleOptions = useMemo(() => {
+    if (!project) return [];
+    const byId = new Map();
+    Object.values(data?.entries_by_day || {})
+      .flat()
+      .forEach((entry) => {
+        const names = [...(entry.people || []), entry.employee_name];
+        (entry.people_ids || []).forEach((id, index) => {
+          if (id && !byId.has(id)) byId.set(id, names[index] || '');
+        });
+      });
+    return [...byId.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  }, [project, data]);
+
+  const view = useMemo(() => {
+    if (!data || !project || peopleFilter.length === 0) return data;
+    const entriesByDay = {};
+    const totalsByDay = {};
+    data.days.forEach((day) => {
+      entriesByDay[day] = (data.entries_by_day[day] || []).filter((entry) =>
+        (entry.people_ids || []).some((id) => peopleFilter.includes(id))
+      );
+      totalsByDay[day] = entriesByDay[day].reduce((sum, entry) => sum + entry.duration_seconds, 0);
+    });
+    return {
+      ...data,
+      entries_by_day: entriesByDay,
+      totals_by_day: totalsByDay,
+      total_seconds: Object.values(totalsByDay).reduce((sum, n) => sum + n, 0),
+    };
+  }, [data, project, peopleFilter]);
+
   const days = data?.days || [];
   const today = businessDayNow();
   const isCurrentWeek = days.includes(today);
 
   const entryCount = useMemo(
-    () => days.reduce((sum, day) => sum + (data?.entries_by_day?.[day]?.length || 0), 0),
-    [days, data]
+    () => days.reduce((sum, day) => sum + (view?.entries_by_day?.[day]?.length || 0), 0),
+    [days, view]
   );
 
   const [editingEntry, setEditingEntry] = useState(null);
@@ -141,8 +180,10 @@ export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnl
             </button>
           )}
           <div>
-            <p className="astat-panel-eyebrow">Relevé de temps</p>
-            <h2>{data?.user?.full_name || employee.full_name}</h2>
+            <p className="astat-panel-eyebrow">
+              Relevé de temps{project ? ` · projet${(data?.project?.path || []).length ? ` · ${data.project.path.join(' › ')}` : ''}` : ''}
+            </p>
+            <h2>{project ? data?.project?.name || project.name : data?.user?.full_name || employee.full_name}</h2>
           </div>
         </div>
 
@@ -182,8 +223,18 @@ export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnl
           >
             Cette semaine
           </button>
+          {project && (
+            <MultiSelectFilter
+              allLabel="Tous les employés"
+              baseLabel="Employés"
+              selected={peopleFilter}
+              onChange={setPeopleFilter}
+              options={peopleOptions}
+              searchable
+            />
+          )}
           <span className="wkc-week-total">
-            <IconClock /> {formatDurationShort(data?.total_seconds || 0)}
+            <IconClock /> {formatDurationShort(view?.total_seconds || 0)}
           </span>
         </div>
       </header>
@@ -192,10 +243,14 @@ export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnl
         {loading && !data ? (
           <p className="wkc-empty">Chargement…</p>
         ) : entryCount === 0 ? (
-          <p className="wkc-empty">Aucun temps enregistré sur cette semaine.</p>
+          <p className="wkc-empty">
+            {peopleFilter.length > 0
+              ? 'Aucun temps des employés choisis sur ce projet cette semaine.'
+              : 'Aucun temps enregistré sur cette semaine.'}
+          </p>
         ) : (
           days.map((day) => {
-            const entries = data.entries_by_day[day] || [];
+            const entries = view.entries_by_day[day] || [];
             const open = !collapsed.has(day);
             return (
               <div key={day} className="wkc-day">
@@ -219,7 +274,7 @@ export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnl
                       <IconClock /> {formatDurationShort(data.connection_by_day[day] || 0)}
                     </span>
                   )}
-                  <span className="wkc-day-total">{formatDurationShort(data.totals_by_day[day] || 0)}</span>
+                  <span className="wkc-day-total">{formatDurationShort(view.totals_by_day[day] || 0)}</span>
                 </button>
 
                 {open &&
@@ -246,9 +301,13 @@ export default function WeeklyTimesheet({ employee, initialWeek, onBack, readOnl
                             >
                               <td className="wkc-sheet-task">
                                 <span className="wkc-sheet-title">{entry.task_title}</span>
-                                {entry.path.length > 0 && (
-                                  <span className="wkc-sheet-path">{entry.path.join(' › ')}</span>
-                                )}
+                                {project
+                                  ? entry.people?.length > 0 && (
+                                      <span className="wkc-sheet-path wkc-sheet-people">{entry.people.join(', ')}</span>
+                                    )
+                                  : entry.path.length > 0 && (
+                                      <span className="wkc-sheet-path">{entry.path.join(' › ')}</span>
+                                    )}
                               </td>
                               <td className="wkc-sheet-time">{clockTime(entry.start_time)}</td>
                               <td className="wkc-sheet-time">

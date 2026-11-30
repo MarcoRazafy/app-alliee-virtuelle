@@ -72,6 +72,42 @@ async function getWeeklyTimelog(req, res, next) {
   }
 }
 
+function requestedWeekStart(req, res) {
+  const requested = req.query.week_start_date;
+  if (requested && !DATE_RE.test(requested)) {
+    res.status(400).json({ error: 'week_start_date doit être au format YYYY-MM-DD' });
+    return null;
+  }
+  const reference = requested ? planningDates.parsePlanningDate(requested) : planningDates.nowInPlanningZone();
+  return planningDates.formatDate(planningDates.getCurrentWeekStart(reference));
+}
+
+async function getWeeklyProjects(req, res, next) {
+  try {
+    const weekStart = requestedWeekStart(req, res);
+    if (!weekStart) return undefined;
+    return res.status(200).json(await statsModel.computeWeeklyProjects(weekStart));
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function getProjectTimelog(req, res, next) {
+  try {
+    const projectId = String(req.query.list_id || '');
+    if (projectId !== statsModel.NO_PROJECT && !UUID_RE.test(projectId)) {
+      return res.status(400).json({ error: 'list_id est requis' });
+    }
+    const weekStart = requestedWeekStart(req, res);
+    if (!weekStart) return undefined;
+    const data = await statsModel.computeProjectTimelog(projectId.toLowerCase(), weekStart);
+    if (!data) return res.status(404).json({ error: 'Projet introuvable' });
+    return res.status(200).json(data);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function getMyStats(req, res, next) {
   try {
     const defaults = defaultDateRange();
@@ -97,4 +133,6 @@ module.exports = {
   getMyStats,
   getWeeklyConnections,
   getWeeklyTimelog,
+  getWeeklyProjects,
+  getProjectTimelog,
 };

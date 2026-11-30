@@ -9,6 +9,7 @@ import { PRESETS, LEADERBOARD_METRICS, computeRange, formatShortDate, downloadCs
 import { Icon, CompletionRing, ActivityChart, StatusDonut } from './AdminStatsCharts';
 import WeeklyConnectionsTable from '../../components/WeeklyConnectionsTable';
 import WeeklyTimesheet from '../../components/WeeklyTimesheet';
+import WeeklyProjectsTable from '../../components/WeeklyProjectsTable';
 
 function AdminStatistics() {
   const initial = computeRange('month');
@@ -20,6 +21,9 @@ function AdminStatistics() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [view, setView] = useState('tasks');
   const [selectedPerson, setSelectedPerson] = useState(null);
+  const [detailTab, setDetailTab] = useState('people');
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [projectWeek, setProjectWeek] = useState(null);
 
   const [chartMetric, setChartMetric] = useState('hours_worked_seconds');
   const [boardMetric, setBoardMetric] = useState('hours_worked_seconds');
@@ -343,17 +347,56 @@ function AdminStatistics() {
             )}
           </section>
 
-          {selectedPerson ? (
-            <WeeklyTimesheet
-              employee={selectedPerson.employee}
-              initialWeek={selectedPerson.week}
-              onBack={() => setSelectedPerson(null)}
-            />
-          ) : (
-            <WeeklyConnectionsTable
-              onOpenEmployee={(employee, week) => setSelectedPerson({ employee, week })}
-            />
-          )}
+          <div className="astat-segmented wkc-detail-tabs" role="tablist" aria-label="Détail du temps">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={detailTab === 'people'}
+              className={detailTab === 'people' ? 'is-active' : ''}
+              onClick={() => setDetailTab('people')}
+            >
+              Personnes
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={detailTab === 'projects'}
+              className={detailTab === 'projects' ? 'is-active' : ''}
+              onClick={() => setDetailTab('projects')}
+            >
+              Projets
+            </button>
+          </div>
+
+          {detailTab === 'people' &&
+            (selectedPerson ? (
+              <WeeklyTimesheet
+                employee={selectedPerson.employee}
+                initialWeek={selectedPerson.week}
+                onBack={() => setSelectedPerson(null)}
+              />
+            ) : (
+              <WeeklyConnectionsTable
+                onOpenEmployee={(employee, week) => setSelectedPerson({ employee, week })}
+              />
+            ))}
+
+          {detailTab === 'projects' &&
+            (selectedProject ? (
+              <WeeklyTimesheet
+                project={selectedProject.project}
+                initialWeek={selectedProject.week}
+                onBack={() => {
+                  setProjectWeek(selectedProject.week);
+                  setSelectedProject(null);
+                }}
+              />
+            ) : (
+              <WeeklyProjectsTable
+                initialWeek={projectWeek}
+                onOpenProject={(project, week) => setSelectedProject({ project, week })}
+              />
+            ))}
         </>
       )}
 

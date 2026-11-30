@@ -364,9 +364,150 @@ async function computeWeeklyTimelog(userId, weekStartDate) {
   };
 }
 
+const NO_PROJECT = 'sans-projet';
+
+function weekRange(weekStartDate) {
+  const days = planningDates.getWeekDates(weekStartDate);
+  const rangeStart = businessDay.businessDayStart(days[0]);
+  const rangeEnd = businessDay.businessDayStart(days[days.length - 1]).plus({ days: 1 });
+  return {
+    days,
+    start: rangeStart.toFormat('yyyy-MM-dd HH:mm:ss'),
+    end: rangeEnd.toFormat('yyyy-MM-dd HH:mm:ss'),
+  };
+}
+
+const ENTRY_SECONDS = `COALESCE(tle.duration_seconds, GREATEST(0, EXTRACT(EPOCH FROM (now() - tle.start_time))))`;
+
+async function computeWeeklyProjects(weekStartDate) {
+  const { days, start, end } = weekRange(weekStartDate);
+  const timeResult = await db.query(
+    `SELECT t.list_id, ${DAYN('tle.start_time')} AS business_day, SUM(${ENTRY_SECONDS}) AS seconds
+     FROM timelog tle
+     JOIN tasks t ON t.id = tle.task_id
+     WHERE tle.start_time >= $1 AND tle.start_time < $2
+     GROUP BY t.list_id, business_day`,
+    [start, end]
+  );
+  const listIdsWithTime = [...new Set(timeResult.rows.map((row) => row.list_id).filter(Boolean))];
+  const listsResult = await db.query(
+    `SELECT l.id, l.name, f.name AS folder_name, s.name AS space_name
+     FROM task_lists l
+     JOIN task_folders f ON f.id = l.folder_id
+     JOIN task_spaces s ON s.id = f.space_id
+     WHERE (l.deleted_at IS NULL AND f.deleted_at IS NULL AND s.deleted_at IS NULL)
+        OR l.id = ANY($1::uuid[])`,
+    [listIdsWithTime]
+  );
+
+  const projects = new Map();
+  const emptyDays = () => Object.fromEntries(days.map((day) => [day, 0]));
+  listsResult.rows.forEach((row) => {
+    projects.set(row.id, {
+      id: row.id,
+      name: row.name,
+      path: [row.space_name, row.folder_name, row.name].filter(Boolean),
+      by_day: emptyDays(),
+      total_seconds: 0,
+    });
+  });
+  timeResult.rows.forEach((row) => {
+    const day = formatDbDate(row.business_day);
+    const key = row.list_id || NO_PROJECT;
+    if (!projects.has(key)) {
+      projects.set(key, { id: NO_PROJECT, name: 'Sans projet', path: ['Sans projet'], by_day: emptyDays(), total_seconds: 0 });
+    }
+    const project = projects.get(key);
+    if (project.by_day[day] === undefined) return;
+    const seconds = Math.round(Number(row.seconds) || 0);
+    project.by_day[day] += seconds;
+    project.total_seconds += seconds;
+  });
+
+  const list = [...projects.values()].sort(
+    (a, b) => b.total_seconds - a.total_seconds || a.path.join(' › ').localeCompare(b.path.join(' › '), 'fr')
+  );
+  return { week_start_date: days[0], days, projects: list };
+}
+
+async function computeProjectTimelog(projectId, weekStartDate) {
+  const { days, start, end } = weekRange(weekStartDate);
+  let project;
+  if (projectId === NO_PROJECT) {
+    project = { id: NO_PROJECT, name: 'Sans projet', path: [] };
+  } else {
+    const { rows } = await db.query(
+      `SELECT l.id, l.name, f.name AS folder_name, s.name AS space_name
+       FROM task_lists l
+       JOIN task_folders f ON f.id = l.folder_id
+       JOIN task_spaces s ON s.id = f.space_id
+       WHERE l.id = $1`,
+      [projectId]
+    );
+    if (!rows[0]) return null;
+    project = { id: rows[0].id, name: rows[0].name, path: [rows[0].space_name, rows[0].folder_name].filter(Boolean) };
+  }
+
+  const entriesResult = await db.query(
+    `SELECT tle.id, tle.task_id, tle.start_time, tle.end_time, tle.duration_seconds,
+            t.title AS task_title, t.status AS task_status,
+            worker.id AS employee_id, worker.full_name AS employee_name,
+            COALESCE((SELECT json_agg(json_build_object('id', au.id, 'full_name', au.full_name) ORDER BY au.full_name)
+                      FROM task_assignees ta JOIN users au ON au.id = ta.user_id
+                      WHERE ta.task_id = t.id), '[]') AS assignees,
+            ${DAYN('tle.start_time')} AS business_day
+     FROM timelog tle
+     JOIN tasks t ON t.id = tle.task_id
+     LEFT JOIN users worker ON worker.id = tle.employee_id
+     WHERE ${projectId === NO_PROJECT ? 't.list_id IS NULL' : 't.list_id = $3'}
+       AND tle.start_time >= $1 AND tle.start_time < $2
+     ORDER BY tle.start_time ASC`,
+    projectId === NO_PROJECT ? [start, end] : [start, end, projectId]
+  );
+
+  const byDay = Object.fromEntries(days.map((day) => [day, []]));
+  entriesResult.rows.forEach((row) => {
+    const day = formatDbDate(row.business_day);
+    if (!byDay[day]) return;
+    const assignees = Array.isArray(row.assignees) ? row.assignees : [];
+    const worker = row.employee_id ? [{ id: row.employee_id, full_name: row.employee_name }] : [];
+    const people = assignees.length ? assignees : worker;
+    byDay[day].push({
+      id: row.id,
+      task_id: row.task_id,
+      task_title: row.task_title,
+      task_status: row.task_status,
+      employee_id: row.employee_id,
+      employee_name: row.employee_name,
+      people: people.map((person) => person.full_name),
+      people_ids: [...new Set([...people.map((person) => person.id), ...worker.map((person) => person.id)])],
+      start_time: row.start_time,
+      end_time: row.end_time,
+      duration_seconds:
+        row.duration_seconds != null
+          ? Number(row.duration_seconds)
+          : Math.max(0, Math.round((Date.now() - new Date(row.start_time).getTime()) / 1000)),
+      running: row.end_time == null,
+    });
+  });
+  const totalsByDay = Object.fromEntries(days.map((day) => [day, byDay[day].reduce((sum, e) => sum + e.duration_seconds, 0)]));
+
+  return {
+    week_start_date: days[0],
+    days,
+    project,
+    entries_by_day: byDay,
+    totals_by_day: totalsByDay,
+    total_seconds: Object.values(totalsByDay).reduce((sum, n) => sum + n, 0),
+  };
+}
+
 module.exports = {
   computeTeamStats,
   computeEmployeeStats,
   computeWeeklyConnections,
   computeWeeklyTimelog,
+  computeWeeklyProjects,
+  computeProjectTimelog,
+  NO_PROJECT,
 };
