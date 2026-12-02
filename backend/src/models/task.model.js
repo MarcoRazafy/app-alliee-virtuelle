@@ -783,6 +783,7 @@ async function computeRealtimeDashboard() {
   const employees = employeesResult.rows.map((employee) => ({
     id: employee.id,
     full_name: employee.full_name,
+    has_avatar: employee.has_avatar,
     position: employee.position,
     is_connected: connectedIds.has(employee.id),
     todo: (todoByEmployee.get(employee.id) || []).map((row) => ({

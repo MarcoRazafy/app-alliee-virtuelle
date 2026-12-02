@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import * as dashboardService from '../../services/dashboardService';
 import * as avatarService from '../../services/avatarService';
@@ -156,13 +156,32 @@ function AdminDashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const avatarCacheRef = useRef(new Map());
+  const mountedRef = useRef(true);
   useEffect(() => {
-    let cancelled = false;
-    Promise.all((data?.employees || []).map(async (employee) => {
-      try { return [employee.id, URL.createObjectURL(await avatarService.getUserAvatarBlob(employee.id))]; }
-      catch { return null; }
-    })).then((entries) => { if (!cancelled) setAvatarUrls(Object.fromEntries(entries.filter(Boolean))); });
-    return () => { cancelled = true; };
+    mountedRef.current = true;
+    const cache = avatarCacheRef.current;
+    return () => {
+      mountedRef.current = false;
+      cache.forEach((url) => url && URL.revokeObjectURL(url));
+    };
+  }, []);
+
+  useEffect(() => {
+    const cache = avatarCacheRef.current;
+    const missing = (data?.employees || []).filter((employee) => employee.has_avatar && !cache.has(employee.id));
+    missing.forEach((employee) => cache.set(employee.id, null));
+    missing.forEach(async (employee) => {
+      try {
+        const url = URL.createObjectURL(await avatarService.getUserAvatarBlob(employee.id));
+        if (!mountedRef.current) return URL.revokeObjectURL(url);
+        cache.set(employee.id, url);
+        setAvatarUrls((current) => ({ ...current, [employee.id]: url }));
+      } catch {
+        cache.delete(employee.id);
+      }
+      return undefined;
+    });
   }, [data?.employees]);
 
   function resetFilters() {
