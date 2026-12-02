@@ -3194,3 +3194,48 @@
   border-radius: 50%;
   background: var(--color-accent-lighter);
 }
+
+/* Écrans tactiles et étroits : champs à 16 px (pas de zoom automatique sur iPhone)
+   et cibles d'au moins 24 × 24 px (WCAG 2.2 AA), sans toucher à l'affichage ordinateur. */
+@media (max-width: 1024px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  select,
+  textarea,
+  [contenteditable='true'] {
+    font-size: 16px !important;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 24px !important;
+    height: 24px !important;
+  }
+
+  .tree-toggle,
+  .cal-status-dot,
+  .tip-card-close,
+  .ann-more,
+  .tk-prop-edit,
+  .validate-project-path,
+  .deadline-edit-trigger,
+  .aup-info-link,
+  .rpe-back {
+    min-width: 24px !important;
+    min-height: 24px !important;
+  }
+
+  .wkc-cell-btn,
+  .pill-button {
+    min-height: 24px;
+  }
+
+  a.app-link,
+  a.task-table-title,
+  a.daily-recap-link,
+  a.tl-card-title,
+  a.rpv-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+}
