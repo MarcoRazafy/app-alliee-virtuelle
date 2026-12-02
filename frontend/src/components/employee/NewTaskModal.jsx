@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as taskService from '../../services/taskService';
 import * as hierarchyService from '../../services/hierarchyService';
 import { formatBytes } from '../../utils/formatters';
@@ -33,6 +33,7 @@ const MAX_ATTACH_SIZE = 5 * 1024 * 1024;
 
 function NewTaskModal({ open, onClose, onCreated }) {
   const [creating, setCreating] = useState(false);
+  const creatingRef = useRef(false);
   const [newTask, setNewTask] = useState(EMPTY_NEW_TASK);
   const [pendingFiles, setPendingFiles] = useState([]);
   const [projectLists, setProjectLists] = useState([]);
@@ -73,6 +74,8 @@ function NewTaskModal({ open, onClose, onCreated }) {
   async function handleCreateTask(e) {
     e.preventDefault();
     if (!newTask.title.trim() || !newTask.deadline || !newTask.list_id) return;
+    if (creatingRef.current) return;
+    creatingRef.current = true;
     setCreating(true);
     try {
       const created = await taskService.createTask({
@@ -104,6 +107,7 @@ function NewTaskModal({ open, onClose, onCreated }) {
       const data = err.response?.data;
       notifyError(data?.errors?.join(', ') || data?.error || 'Impossible de créer la tâche');
     } finally {
+      creatingRef.current = false;
       setCreating(false);
     }
   }

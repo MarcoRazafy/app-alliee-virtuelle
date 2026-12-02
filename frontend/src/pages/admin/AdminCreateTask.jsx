@@ -127,6 +127,7 @@ function AdminCreateTask({ isModal = false, onClose } = {}) {
   });
   const [assignedIds, setAssignedIds] = useState(() => (prefill.assigned_to ? [prefill.assigned_to] : []));
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [showAssignManage, setShowAssignManage] = useState(false);
   const [assignSearch, setAssignSearch] = useState('');
   const [avatars, setAvatars] = useState({});
@@ -307,6 +308,8 @@ function AdminCreateTask({ isModal = false, onClose } = {}) {
       notifyError('Sélectionnez un projet (liste)');
       return;
     }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const base = { ...form };
@@ -337,6 +340,7 @@ function AdminCreateTask({ isModal = false, onClose } = {}) {
       const data = err.response?.data;
       notifyError(data?.errors?.join(', ') || data?.error || 'Impossible de créer la tâche');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }
