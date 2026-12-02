@@ -25,4 +25,11 @@ async function seedAll() {
   return { adminId, employeeId, pendingId };
 }
 
-module.exports = { seedAll, PASSWORD, ADMIN, EMPLOYEE, PENDING };
+async function createTestList(name = 'Projet de test') {
+  const space = await db.query("INSERT INTO task_spaces (name) VALUES ('ITEST') RETURNING id");
+  const folder = await db.query("INSERT INTO task_folders (space_id, name) VALUES ($1, 'Dossier') RETURNING id", [space.rows[0].id]);
+  const list = await db.query('INSERT INTO task_lists (folder_id, name) VALUES ($1, $2) RETURNING id', [folder.rows[0].id, name]);
+  return list.rows[0].id;
+}
+
+module.exports = { seedAll, createTestList, PASSWORD, ADMIN, EMPLOYEE, PENDING };

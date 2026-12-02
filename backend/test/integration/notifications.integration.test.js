@@ -4,11 +4,12 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 const app = require('../../src/app');
 const db = require('../../src/config/database');
-const { seedAll, PASSWORD, ADMIN, EMPLOYEE } = require('./seed');
+const { seedAll, createTestList, PASSWORD, ADMIN, EMPLOYEE } = require('./seed');
 
 let adminToken;
 let employeeToken;
 let employeeId;
+let listId;
 
 function futureDate(daysAhead = 7) {
   return new Date(Date.now() + daysAhead * 86400000).toISOString().slice(0, 10);
@@ -23,12 +24,13 @@ async function notifications(token) {
 before(async () => {
   const ids = await seedAll();
   employeeId = ids.employeeId;
+  listId = await createTestList();
   adminToken = await login(ADMIN.email);
   employeeToken = await login(EMPLOYEE.email);
   await request(app)
     .post('/api/tasks')
     .set('Authorization', `Bearer ${adminToken}`)
-    .send({ title: 'Tâche notifiée', priority: 'NORMALE', deadline: futureDate(), assigned_to: employeeId });
+    .send({ title: 'Tâche notifiée', priority: 'NORMALE', deadline: futureDate(), assigned_to: employeeId, list_id: listId });
 });
 after(async () => {
   await db.pool.end();

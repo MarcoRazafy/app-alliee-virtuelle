@@ -4,11 +4,12 @@ const assert = require('node:assert/strict');
 const request = require('supertest');
 const app = require('../../src/app');
 const db = require('../../src/config/database');
-const { seedAll, PASSWORD, ADMIN, EMPLOYEE } = require('./seed');
+const { seedAll, createTestList, PASSWORD, ADMIN, EMPLOYEE } = require('./seed');
 
 let adminToken;
 let employeeToken;
 let employeeId;
+let listId;
 
 function futureDate(daysAhead = 7) {
   return new Date(Date.now() + daysAhead * 86400000).toISOString().slice(0, 10);
@@ -22,6 +23,7 @@ async function login(identifier) {
 before(async () => {
   const ids = await seedAll();
   employeeId = ids.employeeId;
+  listId = await createTestList();
   adminToken = await login(ADMIN.email);
   employeeToken = await login(EMPLOYEE.email);
 });
@@ -33,7 +35,7 @@ test("POST /api/tasks — l'admin crée une tâche assignée à l'employé → 2
   const res = await request(app)
     .post('/api/tasks')
     .set('Authorization', `Bearer ${adminToken}`)
-    .send({ title: 'Tâche intégration', priority: 'NORMALE', deadline: futureDate(), assigned_to: employeeId });
+    .send({ title: 'Tâche intégration', priority: 'NORMALE', deadline: futureDate(), assigned_to: employeeId, list_id: listId });
   assert.equal(res.status, 201);
   assert.ok(res.body.id, 'la tâche créée doit avoir un id');
   assert.equal(res.body.status, 'VALIDEE');
@@ -43,7 +45,7 @@ test("POST /api/tasks — deadline dans le passé → 400", async () => {
   const res = await request(app)
     .post('/api/tasks')
     .set('Authorization', `Bearer ${adminToken}`)
-    .send({ title: 'Tâche invalide', priority: 'NORMALE', deadline: '2000-01-01', assigned_to: employeeId });
+    .send({ title: 'Tâche invalide', priority: 'NORMALE', deadline: '2000-01-01', assigned_to: employeeId, list_id: listId });
   assert.equal(res.status, 400);
 });
 
@@ -51,7 +53,7 @@ test("POST /api/tasks — priorité invalide → 400", async () => {
   const res = await request(app)
     .post('/api/tasks')
     .set('Authorization', `Bearer ${adminToken}`)
-    .send({ title: 'Tâche', priority: 'MEGA_URGENT', deadline: futureDate(), assigned_to: employeeId });
+    .send({ title: 'Tâche', priority: 'MEGA_URGENT', deadline: futureDate(), assigned_to: employeeId, list_id: listId });
   assert.equal(res.status, 400);
 });
 

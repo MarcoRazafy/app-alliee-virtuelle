@@ -11,3 +11,18 @@ if (!/\/alliee_virtuelle_test$/.test(testUrl)) {
 }
 
 process.env.DATABASE_URL = testUrl;
+
+for (const key of [
+  'BREVO_API_KEY',
+  'SMTP_HOST',
+  'SMTP_USER',
+  'SMTP_PASS',
+  'IMAP_USER',
+  'IMAP_PASS',
+  'VAPID_PUBLIC_KEY',
+  'VAPID_PRIVATE_KEY',
+  'GROQ_API_KEY',
+  'REGISTRATION_NOTIFY_EMAILS',
+]) {
+  process.env[key] = '';
+}
