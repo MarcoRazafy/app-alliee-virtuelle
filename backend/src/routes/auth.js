@@ -1,6 +1,8 @@
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const authController = require('../controllers/authController');
+const alarmSoundController = require('../controllers/alarmSoundController');
+const reminderController = require('../controllers/reminderController');
 const authMiddleware = require('../middleware/auth.middleware');
 const avatarUpload = require('../config/avatarUpload');
 const { validateRegister, validateLogin, validateUpdateProfile } = require('../middleware/validation.middleware');
@@ -24,5 +26,15 @@ router.post('/me/avatar', authMiddleware, avatarUpload.handleSingleUpload, authC
 router.get('/me/avatar', authMiddleware, authController.getMyAvatar);
 router.post('/logout', authMiddleware, authController.logout);
 router.post('/change-password', authMiddleware, authController.changePassword);
+router.get('/me/alarm-sound', authMiddleware, alarmSoundController.getMine);
+router.put('/me/alarm-sound', authMiddleware, alarmSoundController.choose);
+router.put('/me/notification-sound', authMiddleware, alarmSoundController.chooseNotification);
+router.post('/me/alarm-sound/file', authMiddleware, alarmSoundController.handleUpload, alarmSoundController.uploadFile);
+router.get('/me/alarm-sound/file', authMiddleware, alarmSoundController.getFile);
+router.delete('/me/alarm-sound/file', authMiddleware, alarmSoundController.removeFile);
+router.get('/me/reminders', authMiddleware, reminderController.list);
+router.post('/me/reminders', authMiddleware, reminderController.create);
+router.patch('/me/reminders/:id', authMiddleware, reminderController.toggle);
+router.delete('/me/reminders/:id', authMiddleware, reminderController.remove);
 
 module.exports = router;
