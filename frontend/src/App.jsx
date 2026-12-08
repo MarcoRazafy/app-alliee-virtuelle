@@ -1,11 +1,14 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { heartbeatSession, signalSessionDisconnect } from './services/sessionService';
 import { getUser } from './services/auth';
 import useAuthStore, { FORCED_LOGOUT_KEY, SESSION_ENDED_MESSAGE, SESSION_LOST_EVENT } from './store/authStore';
-import { notifyWarning } from './utils/toast';
-import { limitCheckDelayMs, limitWarningMessage } from './utils/connectionLimit';
+import { formatDurationLabel, formatLimit, limitCheckDelayMs, limitWarningMessage } from './utils/connectionLimit';
+import { setNotificationSound, unlockAlarmSound } from './utils/alarmSound';
+import { enablePush, getPermission, isPushSupported, isSubscribed } from './services/push';
+import WorkAlarm from './components/WorkAlarm';
+import * as alarmSoundService from './services/alarmSoundService';
 import InstallPrompt from './components/InstallPrompt';
 import AnnouncementPopup from './components/AnnouncementPopup';
 import Login from './pages/Login';
@@ -83,21 +86,122 @@ function App() {
     };
   }, []);
 
+  const [workAlarm, setWorkAlarm] = useState(null);
+  const limitSecondsRef = useRef(8 * 3600);
+  const closeWorkAlarm = useCallback(() => setWorkAlarm(null), []);
+  const alarmSoundRef = useRef({ soundId: 'bip', customUrl: null });
+  const remindersRef = useRef([]);
+  const authUser = useAuthStore((state) => state.user);
+
+  useEffect(() => {
+    if (!authUser) return undefined;
+    let cancelled = false;
+    async function loadAlarmSound() {
+      try {
+        const pref = await alarmSoundService.getAlarmSound();
+        let customUrl = null;
+        if (pref.sound === 'custom' && pref.custom) customUrl = URL.createObjectURL(await alarmSoundService.getAlarmSoundFile());
+        if (cancelled) return;
+        if (alarmSoundRef.current.customUrl) URL.revokeObjectURL(alarmSoundRef.current.customUrl);
+        alarmSoundRef.current = { soundId: pref.sound, customUrl };
+        setNotificationSound(pref.notification_sound);
+        remindersRef.current = await alarmSoundService.getReminders().catch(() => []);
+      } catch {
+        // Sonnerie par défaut si la préférence ne se charge pas.
+      }
+    }
+    loadAlarmSound();
+    window.addEventListener(alarmSoundService.ALARM_SOUND_CHANGED, loadAlarmSound);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(alarmSoundService.ALARM_SOUND_CHANGED, loadAlarmSound);
+    };
+  }, [authUser?.id, authUser?.role]);
+
+  useEffect(() => {
+    if (!authUser || !isPushSupported()) return undefined;
+    const permission = getPermission();
+    if (permission === 'denied') return undefined;
+    if (permission === 'granted') {
+      isSubscribed().then((on) => !on && enablePush()).catch(() => {});
+      return undefined;
+    }
+    let asked = false;
+    try {
+      asked = localStorage.getItem('push-auto-asked') === '1';
+    } catch {
+      asked = false;
+    }
+    if (asked) return undefined;
+    function askOnce() {
+      window.removeEventListener('pointerdown', askOnce);
+      try {
+        localStorage.setItem('push-auto-asked', '1');
+      } catch {
+        // stockage indisponible : on redemandera à la prochaine visite
+      }
+      enablePush().catch(() => {});
+    }
+    window.addEventListener('pointerdown', askOnce);
+    return () => window.removeEventListener('pointerdown', askOnce);
+  }, [authUser?.id]);
+
+  useEffect(() => {
+    window.addEventListener('pointerdown', unlockAlarmSound, { passive: true });
+    window.addEventListener('keydown', unlockAlarmSound);
+    return () => {
+      window.removeEventListener('pointerdown', unlockAlarmSound);
+      window.removeEventListener('keydown', unlockAlarmSound);
+    };
+  }, []);
+
   useEffect(() => {
     let limitTimer = null;
     let warned = false;
+    const firedKey = () => `reminders-fired:${new Date().toLocaleDateString('fr-CA')}`;
+    const wasFired = (id) => { try { return JSON.parse(localStorage.getItem(firedKey()) || '[]').includes(id); } catch { return false; } };
+    function fireReminder(reminder, message) {
+      try { localStorage.setItem(firedKey(), JSON.stringify([...JSON.parse(localStorage.getItem(firedKey()) || '[]'), reminder.id])); } catch { /* stockage indisponible */ }
+      setWorkAlarm({ kind: 'reminder', sound: alarmSoundRef.current, title: reminder.label, message });
+    }
+    function checkTimeReminders() {
+      const now = new Date();
+      const minutes = now.getHours() * 60 + now.getMinutes();
+      remindersRef.current
+        .filter((r) => r.enabled && r.kind === 'time' && !wasFired(r.id))
+        .forEach((r) => {
+          const [h, m] = r.at_time.split(':').map(Number);
+          if (minutes >= h * 60 + m && minutes < h * 60 + m + 10) fireReminder(r, `Il est ${r.at_time}.`);
+        });
+    }
+    const reminderTimer = window.setInterval(checkTimeReminders, 15000);
 
     function applyHeartbeat(data) {
       clearTimeout(limitTimer);
       if (data?.forced_logout) {
+        setWorkAlarm({
+          kind: 'reached',
+          sound: alarmSoundRef.current,
+          title: `Vous avez déjà travaillé ${formatLimit(limitSecondsRef.current).replace(/ /g, '\u00a0')}`,
+          message: data.message,
+        });
         useAuthStore.getState().forceLogout(data.message);
         return;
       }
       const limit = data?.connection_limit;
       if (!limit) return;
+      if (limit.limit_seconds) limitSecondsRef.current = limit.limit_seconds;
+      remindersRef.current
+        .filter((r) => r.enabled && r.kind === 'worked' && !wasFired(r.id) && limit.connected_seconds >= r.after_minutes * 60)
+        .forEach((r) => fireReminder(r, `Vous êtes connecté depuis ${formatDurationLabel(r.after_minutes * 60)} aujourd’hui.`));
       if (limit.warn && !warned) {
         warned = true;
-        notifyWarning(limitWarningMessage(limit));
+        setWorkAlarm({
+          kind: 'warn',
+          sound: alarmSoundRef.current,
+          title: `Bientôt ${formatLimit(limit.limit_seconds).replace(/ /g, '\u00a0')} de travail`,
+          message: limitWarningMessage(limit),
+        });
       } else if (!limit.warn) {
         warned = false;
       }
@@ -122,6 +226,7 @@ function App() {
     window.addEventListener('focus', onVisible);
     window.addEventListener('pagehide', onPageHide);
     return () => {
+      window.clearInterval(reminderTimer);
       clearTimeout(limitTimer);
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisible);
@@ -133,6 +238,7 @@ function App() {
   return (
     <BrowserRouter>
       <Toaster position="top-right" />
+      <WorkAlarm alarm={workAlarm} onClose={closeWorkAlarm} />
       <InstallPrompt />
       <AnnouncementPopup />
       <Suspense fallback={<RouteFallback />}>

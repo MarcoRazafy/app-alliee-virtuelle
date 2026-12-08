@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import * as messageService from '../services/messageService';
 import { notifyInfo } from '../utils/toast';
+import { playNotificationSound } from '../utils/alarmSound';
 import { IconChat, IconSparkle } from './icons';
 import NotificationMenu from './NotificationMenu';
 
 function TopbarTools({ messagingPath, assistantPath, locked = false }) {
   const [unreadMessages, setUnreadMessages] = useState(0);
+  const lastMessagesRef = useRef(null);
   const previousUnreadRef = useRef(null);
   const location = useLocation();
 
@@ -23,7 +25,10 @@ function TopbarTools({ messagingPath, assistantPath, locked = false }) {
 
         const privateUnread = conversations.reduce((sum, conversation) => sum + (conversation.unread_count || 0), 0);
         const groupUnread = groups.reduce((sum, group) => sum + (group.unread_count || 0), 0);
-        setUnreadMessages(privateUnread + groupUnread);
+        const total = privateUnread + groupUnread;
+        if (lastMessagesRef.current !== null && total > lastMessagesRef.current) playNotificationSound();
+        lastMessagesRef.current = total;
+        setUnreadMessages(total);
 
         const previous = previousUnreadRef.current;
         if (previous && !location.pathname.startsWith(messagingPath)) {

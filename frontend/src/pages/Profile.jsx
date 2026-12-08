@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import NotificationToggle from '../components/NotificationToggle';
+import AlarmSoundSettings from '../components/AlarmSoundSettings';
 import MyEvaluations from '../components/employee/MyEvaluations';
 import useAuthStore from '../store/authStore';
 import api from '../services/api';
@@ -579,6 +580,8 @@ function Profile() {
             </article>
 
             <NotificationToggle />
+
+            {profile?.role === 'EMPLOYEE' && <AlarmSoundSettings />}
 
             <article className="profile-panel">
               <header className="profile-panel-header">

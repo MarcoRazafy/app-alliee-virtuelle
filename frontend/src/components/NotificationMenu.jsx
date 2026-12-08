@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as notificationService from '../services/notificationService';
 import { getSocket } from '../services/socket';
+import { playNotificationSound } from '../utils/alarmSound';
 import { getUser } from '../services/auth';
 import { formatRelativeTime } from '../utils/formatters';
 import {
@@ -124,6 +125,7 @@ function NotificationMenu() {
   const isAdmin = getUser()?.role === 'ADMIN';
   const [items, setItems] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const lastUnreadRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -140,7 +142,10 @@ function NotificationMenu() {
     try {
       const data = await notificationService.getNotifications();
       setItems(data.items || []);
-      setUnreadCount(data.unread_count || 0);
+      const next = data.unread_count || 0;
+      if (lastUnreadRef.current !== null && next > lastUnreadRef.current) playNotificationSound();
+      lastUnreadRef.current = next;
+      setUnreadCount(next);
       setLoadError(false);
       return data;
     } catch {
