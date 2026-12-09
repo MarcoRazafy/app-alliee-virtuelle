@@ -1,7 +1,7 @@
 const ALARM_SOUNDS = ['bip', 'reveil', 'carillon', 'telephone', 'sirene', 'coucou', 'canard', 'laser', 'boing'];
 const DEFAULT_ALARM_SOUND = 'bip';
 const NOTIFICATION_SOUNDS = ['ding', 'pop', 'clochette', 'gouttes', 'aucun'];
-const MAX_ALARM_FILE_BYTES = 1.5 * 1024 * 1024;
+const MAX_ALARM_FILE_BYTES = 8 * 1024 * 1024;
 
 function detectAudioType(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 12) return null;

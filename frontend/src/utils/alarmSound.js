@@ -65,10 +65,15 @@ export function playNotificationSound(id = notificationSoundId) {
   findNotificationSound(id).notes.forEach((note) => playNote(ctx, note, ctx.currentTime + 0.02));
 }
 
-export function startAlarm({ soundId, customUrl, maxSeconds = 90 } = {}) {
+// Une musique importée n'est jamais coupée en cours : elle va jusqu'au bout.
+// Avec `repeat`, elle est relancée tant que `maxSeconds` n'est pas atteint
+// (une sonnerie courte sonne donc assez longtemps). `onEnd` est appelé quand
+// le son s'arrête tout seul, pas quand on appelle `stop()`.
+export function startAlarm({ soundId, customUrl, maxSeconds = 90, repeat = true, onEnd } = {}) {
   let stopped = false;
   let timer = null;
   let audio = null;
+  const startedAt = Date.now();
   const vibrate = (pattern) => typeof navigator !== 'undefined' && navigator.vibrate && navigator.vibrate(pattern);
 
   function stop() {
@@ -78,18 +83,29 @@ export function startAlarm({ soundId, customUrl, maxSeconds = 90 } = {}) {
     vibrate(0);
   }
 
+  function finish() {
+    if (stopped) return;
+    stop();
+    if (onEnd) onEnd();
+  }
+
   if (customUrl) {
     audio = new Audio(customUrl);
-    audio.loop = true;
-    audio.play().catch(() => {});
-    timer = setTimeout(stop, maxSeconds * 1000);
+    audio.addEventListener('ended', () => {
+      if (stopped) return;
+      if (repeat && Date.now() - startedAt < maxSeconds * 1000) {
+        audio.currentTime = 0;
+        audio.play().catch(finish);
+      } else finish();
+    });
+    audio.addEventListener('error', finish);
+    audio.play().catch(finish);
   } else {
     const ctx = audioContext();
     const sound = findAlarmSound(soundId);
-    const startedAt = Date.now();
     const tick = () => {
       if (stopped || !ctx) return;
-      if (Date.now() - startedAt > maxSeconds * 1000) return stop();
+      if (Date.now() - startedAt > maxSeconds * 1000) return finish();
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       sound.notes.forEach((note) => playNote(ctx, note, ctx.currentTime + 0.02));
       timer = setTimeout(tick, sound.cycle * 1000);

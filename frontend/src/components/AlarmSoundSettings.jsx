@@ -7,7 +7,7 @@ import { notifyError, notifySuccess } from '../utils/toast';
 import { IconBell, IconClock, IconPlay, IconPlus, IconStop, IconTrash, IconX } from './icons';
 import '../styles/work-alarm.css';
 
-const MAX_BYTES = 1.5 * 1024 * 1024;
+const MAX_BYTES = 8 * 1024 * 1024;
 
 function Modal({ title, eyebrow, onClose, children, footer }) {
   useEffect(() => {
@@ -75,9 +75,15 @@ export default function AlarmSoundSettings() {
       if (!customUrl.current) customUrl.current = URL.createObjectURL(await service.getAlarmSoundFile());
       url = customUrl.current;
     }
-    preview.current = startAlarm({ soundId: id, customUrl: url, maxSeconds: 4 });
+    // Sonnerie intégrée : un extrait de 4 s. Musique importée : jouée en entier.
+    preview.current = startAlarm({
+      soundId: id,
+      customUrl: url,
+      maxSeconds: 4,
+      repeat: false,
+      onEnd: () => setPlaying((current) => (current === id ? null : current)),
+    });
     setPlaying(id);
-    setTimeout(() => setPlaying((current) => (current === id ? null : current)), 4000);
     return undefined;
   }
 
@@ -92,7 +98,7 @@ export default function AlarmSoundSettings() {
 
   async function importFile(file) {
     if (!file) return undefined;
-    if (file.size > MAX_BYTES) return notifyError('Sonnerie trop lourde (1,5 Mo au plus).');
+    if (file.size > MAX_BYTES) return notifyError('Sonnerie trop lourde (8 Mo au plus).');
     setBusy(true);
     try {
       setState(await service.uploadAlarmSoundFile(file));
@@ -257,7 +263,7 @@ export default function AlarmSoundSettings() {
               {busy ? 'Envoi…' : state.custom ? 'Remplacer ma sonnerie' : 'Importer une sonnerie (MP3, WAV…)'}
             </button>
             <input ref={inputRef} type="file" accept="audio/*" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; importFile(file); }} />
-            <p className="alarm-settings-hint">Téléchargez une sonnerie sur internet, puis importez le fichier (1,5 Mo au plus).</p>
+            <p className="alarm-settings-hint">Téléchargez une sonnerie sur internet, puis importez le fichier (8 Mo au plus). La musique est jouée jusqu’à la fin.</p>
           </section>
         </Modal>
       )}

@@ -7,7 +7,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX
 
 function handleUpload(req, res, next) {
   upload.single('file')(req, res, (err) => {
-    if (err?.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: 'Sonnerie trop lourde (1,5 Mo au plus).' });
+    if (err?.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: 'Sonnerie trop lourde (8 Mo au plus).' });
     if (err) return res.status(400).json({ error: 'Envoi invalide' });
     if (!req.file) return res.status(400).json({ error: 'Aucun fichier reçu' });
     return next();
@@ -65,7 +65,7 @@ async function getFile(req, res, next) {
     const file = await alarmSoundModel.findFile(req.user.id);
     if (!file) return res.status(404).json({ error: 'Aucune sonnerie importée' });
     res.setHeader('Content-Type', file.mime_type);
-    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Cache-Control', 'private, no-cache');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     return res.status(200).send(file.data);
   } catch (err) {

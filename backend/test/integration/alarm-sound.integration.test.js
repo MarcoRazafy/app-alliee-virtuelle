@@ -10,8 +10,7 @@ let employeeToken;
 let adminToken;
 const as = (token) => ({ Authorization: `Bearer ${token}` });
 
-function wavBuffer() {
-  const samples = 800;
+function wavBuffer(samples = 800) {
   const buf = Buffer.alloc(44 + samples * 2);
   buf.write('RIFF', 0);
   buf.writeUInt32LE(36 + samples * 2, 4);
@@ -77,6 +76,33 @@ test('sonnerie importée : vrai son accepté et relu, faux son refusé', async (
   assert.equal(file.headers['content-type'], 'audio/wav');
   assert.equal(file.headers['x-content-type-options'], 'nosniff');
   assert.equal(file.body.length, wavBuffer().length);
+});
+
+test('une vraie chanson (3 Mo) est acceptée, plus de 8 Mo refusé ; fichier non renvoyé s’il n’a pas changé', async () => {
+  const song = wavBuffer(1.5 * 1024 * 1024);
+  const ok = await request(app)
+    .post('/api/auth/me/alarm-sound/file')
+    .set(as(employeeToken))
+    .attach('file', song, { filename: 'chanson.wav', contentType: 'audio/wav' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+
+  const tooBig = await request(app)
+    .post('/api/auth/me/alarm-sound/file')
+    .set(as(employeeToken))
+    .attach('file', wavBuffer(4.5 * 1024 * 1024), { filename: 'enorme.wav', contentType: 'audio/wav' });
+  assert.equal(tooBig.status, 400);
+  assert.match(tooBig.body.error, /8 Mo/);
+
+  const first = await request(app).get('/api/auth/me/alarm-sound/file').set(as(employeeToken)).buffer(true);
+  assert.equal(first.body.length, song.length);
+  assert.ok(first.headers.etag);
+  const again = await request(app).get('/api/auth/me/alarm-sound/file').set(as(employeeToken)).set('If-None-Match', first.headers.etag);
+  assert.equal(again.status, 304, 'déjà dans le navigateur : rien à retélécharger');
+
+  await request(app)
+    .post('/api/auth/me/alarm-sound/file')
+    .set(as(employeeToken))
+    .attach('file', wavBuffer(), { filename: 'ma-sonnerie.wav', contentType: 'audio/wav' });
 });
 
 test('chaque compte a sa propre sonnerie, connexion obligatoire', async () => {
