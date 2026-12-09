@@ -17,6 +17,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import RouteFallback from './components/RouteFallback';
 
 const Register = lazy(() => import('./pages/Register'));
+const About = lazy(() => import('./pages/About'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Workspace = lazy(() => import('./pages/Workspace'));
 const MyTasks = lazy(() => import('./pages/MyTasks'));
@@ -256,6 +257,7 @@ function AppRoutes() {
       <Routes location={backgroundLocation || location}>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/a-propos" element={<About />} />
         <Route
           path="/dashboard"
           element={
