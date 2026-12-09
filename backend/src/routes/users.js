@@ -17,6 +17,7 @@ router.post('/users/:id/approve', authMiddleware.requireRole('ADMIN'), userContr
 router.post('/users/:id/reject', authMiddleware.requireRole('ADMIN'), userController.rejectUser);
 router.post('/users/:id/suspend', authMiddleware.requireRole('ADMIN'), userController.suspendUser);
 router.post('/users/:id/activate', authMiddleware.requireRole('ADMIN'), userController.activateUser);
+router.post('/users/:id/ring', authMiddleware.requireRole('ADMIN'), userController.ringUser);
 router.post('/users/:id/promote', authMiddleware.requireRole('ADMIN'), userController.promoteUser);
 router.put('/users/:id/all-tasks-access', authMiddleware.requireRole('ADMIN'), userController.setAllTasksAccess);
 

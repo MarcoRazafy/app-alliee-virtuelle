@@ -5,9 +5,15 @@ import { apiBaseUrl } from './api';
 let socket = null;
 
 export function getSocket() {
-  if (socket) return socket;
+  if (socket) {
+    // Refusé par le serveur (ex. créé sur la page de connexion, avant le jeton) : Socket.IO
+    // ne retente plus de lui-même. On relance la même instance pour garder ses écouteurs.
+    if (!socket.connected && !socket.active) socket.connect();
+    return socket;
+  }
   socket = io(apiBaseUrl || undefined, {
-    auth: { token: getToken() },
+    // Relu à chaque tentative : le jeton obtenu à la connexion est pris en compte.
+    auth: (cb) => cb({ token: getToken() }),
     withCredentials: true,
     reconnection: true,
   });

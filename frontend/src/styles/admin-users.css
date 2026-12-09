@@ -148,6 +148,23 @@
   color: var(--color-accent-lighter);
 }
 
+.ausers-ring-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 8px;
+}
+
+.ausers-ring-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ausers-ring-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .ausers-action-btn--warn:hover {
   border-color: var(--color-warning);
   color: var(--color-warning);

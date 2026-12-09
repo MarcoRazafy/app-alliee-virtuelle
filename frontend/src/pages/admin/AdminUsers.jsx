@@ -4,7 +4,7 @@ import useAuthStore from '../../store/authStore';
 import * as userService from '../../services/userService';
 import * as avatarService from '../../services/avatarService';
 import { notifySuccess, notifyError, notifyInfo } from '../../utils/toast';
-import { IconSearch, IconCheckCircle, IconArrowRight } from '../../components/icons';
+import { IconSearch, IconCheckCircle, IconArrowRight, IconBell } from '../../components/icons';
 import { PageSkeleton } from '../../components/Skeleton';
 import '../../styles/admin.css';
 import '../../styles/admin-users.css';
@@ -68,6 +68,7 @@ function EmployeesTab({ onSelect }) {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [positionFilter, setPositionFilter] = useState('');
+  const [ringingId, setRingingId] = useState(null);
 
   function load() {
     userService
@@ -94,6 +95,21 @@ function EmployeesTab({ onSelect }) {
       load();
     } catch (err) {
       notifyError(err.response?.data?.error || 'Impossible de suspendre ce compte');
+    }
+  }
+
+  async function handleRing(user) {
+    setRingingId(user.id);
+    try {
+      const { online, push } = await userService.ringUser(user.id);
+      if (online) notifySuccess(`La sonnerie de ${user.full_name} retentit`);
+      else if (push) notifyInfo(`${user.full_name} n'a pas l'application ouverte : une notification lui a été envoyée.`);
+      else notifyInfo(`${user.full_name} n'a pas l'application ouverte : la sonnerie n'a pas pu retentir.`);
+    } catch (err) {
+      notifyError(err.response?.data?.error || 'Impossible de faire sonner cet utilisateur');
+    } finally {
+      // Petit délai avant de pouvoir sonner à nouveau, pour éviter les rafales.
+      setTimeout(() => setRingingId((id) => (id === user.id ? null : id)), 3000);
     }
   }
 
@@ -190,6 +206,18 @@ function EmployeesTab({ onSelect }) {
                     </td>
                     <td onClick={stop}>
                       <div className="ausers-actions">
+                        {user.status === 'ACTIF' && user.id !== currentUserId && (
+                          <button
+                            type="button"
+                            className="ausers-action-btn ausers-ring-btn"
+                            onClick={() => handleRing(user)}
+                            disabled={ringingId === user.id}
+                            aria-label={`Faire sonner ${user.full_name}`}
+                            title={`Faire sonner ${user.full_name}`}
+                          >
+                            <IconBell />
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="ausers-action-btn"

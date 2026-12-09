@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { startAlarm } from '../utils/alarmSound';
-import { IconClock } from './icons';
+import { IconBell, IconClock } from './icons';
 import '../styles/work-alarm.css';
 
 export default function WorkAlarm({ alarm, onClose }) {
@@ -36,7 +36,7 @@ export default function WorkAlarm({ alarm, onClose }) {
         aria-describedby="work-alarm-text"
       >
         <span className="work-alarm-icon" aria-hidden="true">
-          <IconClock />
+          {alarm.kind === 'ring' ? <IconBell /> : <IconClock />}
         </span>
         <h2 id="work-alarm-title">{alarm.title}</h2>
         <p id="work-alarm-text">{alarm.message}</p>

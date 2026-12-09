@@ -40,6 +40,10 @@ export function suspendUser(id) {
   return api.post(`/api/users/${id}/suspend`).then((res) => res.data);
 }
 
+export function ringUser(id) {
+  return api.post(`/api/users/${id}/ring`).then((res) => res.data);
+}
+
 export function activateUser(id) {
   return api.post(`/api/users/${id}/activate`).then((res) => res.data);
 }

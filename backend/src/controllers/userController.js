@@ -3,6 +3,8 @@ const userModel = require('../models/user.model');
 const taskModel = require('../models/task.model');
 const avatarModel = require('../models/avatar.model');
 const mailService = require('../services/mail.service');
+const pushService = require('../services/push.service');
+const realtime = require('../realtime/io');
 const { sendFileOr404 } = require('../utils/sendFile');
 const { businessDayNow } = require('../utils/businessDay');
 
@@ -142,6 +144,43 @@ async function suspendUser(req, res, next) {
     });
 
     res.status(200).json({ status: userModel.USER_STATUS.SUSPENDED });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Fait retentir à distance la sonnerie choisie par l'utilisateur (fenêtre d'alarme côté client).
+// Hors ligne, une notification push prend le relais si elle est configurée.
+async function ringUser(req, res, next) {
+  try {
+    const { id } = req.params;
+
+    if (id === req.user.id) {
+      return res.status(400).json({ error: 'Vous ne pouvez pas faire sonner votre propre compte' });
+    }
+    if (!UUID_RE.test(id)) {
+      return res.status(404).json({ error: 'Utilisateur introuvable' });
+    }
+
+    const [user, admin] = await Promise.all([userModel.findById(id), userModel.findById(req.user.id)]);
+    if (!user) {
+      return res.status(404).json({ error: 'Utilisateur introuvable' });
+    }
+    if (user.status !== userModel.USER_STATUS.ACTIVE) {
+      return res.status(400).json({ error: 'Seul un compte actif peut être sonné' });
+    }
+
+    const from = admin?.full_name || 'Un administrateur';
+    const online = realtime.isUserConnected(id);
+    realtime.emitToUser(id, 'alarm:ring', { from, at: new Date().toISOString() });
+    if (!online) {
+      pushService
+        .notifyUsers([id], { title: 'On vous appelle', body: `${from} fait sonner votre alarme.`, tag: 'admin-ring', url: '/dashboard' })
+        .catch(() => {});
+    }
+    await taskModel.recordAudit({ userId: req.user.id, action: 'RING_USER', entityType: 'user', entityId: id });
+
+    res.status(200).json({ online, push: !online && pushService.isEnabled() });
   } catch (err) {
     next(err);
   }
@@ -436,6 +475,7 @@ module.exports = {
   approveUser,
   rejectUser,
   suspendUser,
+  ringUser,
   activateUser,
   promoteUser,
   setAllTasksAccess,

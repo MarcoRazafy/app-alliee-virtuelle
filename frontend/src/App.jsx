@@ -7,6 +7,7 @@ import useAuthStore, { FORCED_LOGOUT_KEY, SESSION_ENDED_MESSAGE, SESSION_LOST_EV
 import { formatDurationLabel, formatLimit, limitCheckDelayMs, limitWarningMessage } from './utils/connectionLimit';
 import { setNotificationSound, unlockAlarmSound } from './utils/alarmSound';
 import { enablePush, getPermission, isPushSupported, isSubscribed } from './services/push';
+import { getSocket } from './services/socket';
 import WorkAlarm from './components/WorkAlarm';
 import * as alarmSoundService from './services/alarmSoundService';
 import InstallPrompt from './components/InstallPrompt';
@@ -118,6 +119,22 @@ function App() {
       window.removeEventListener(alarmSoundService.ALARM_SOUND_CHANGED, loadAlarmSound);
     };
   }, [authUser?.id, authUser?.role]);
+
+  // Un administrateur peut faire retentir la sonnerie de l'utilisateur depuis la page Équipe.
+  useEffect(() => {
+    if (!authUser) return undefined;
+    const socket = getSocket();
+    function onRing({ from } = {}) {
+      setWorkAlarm({
+        kind: 'ring',
+        sound: alarmSoundRef.current,
+        title: 'On vous appelle',
+        message: `${from || 'Un administrateur'} fait sonner votre alarme.`,
+      });
+    }
+    socket.on('alarm:ring', onRing);
+    return () => socket.off('alarm:ring', onRing);
+  }, [authUser?.id]);
 
   useEffect(() => {
     if (!authUser || !isPushSupported()) return undefined;

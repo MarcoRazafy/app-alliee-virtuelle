@@ -38,6 +38,10 @@ function emitToUser(userId, event, payload) {
   if (io && userId) io.to(userRoom(userId)).emit(event, payload);
 }
 
+function isUserConnected(userId) {
+  return Boolean(io && userId && io.sockets.adapter.rooms.get(userRoom(userId))?.size);
+}
+
 function emitToUsers(userIds, event, payload) {
   if (!io || !Array.isArray(userIds)) return;
   const rooms = [...new Set(userIds.filter(Boolean))].map(userRoom);
@@ -48,4 +52,4 @@ function broadcast(event, payload) {
   if (io) io.emit(event, payload);
 }
 
-module.exports = { initRealtime, emitToUser, emitToUsers, broadcast, getIo: () => io };
+module.exports = { initRealtime, emitToUser, emitToUsers, broadcast, isUserConnected, getIo: () => io };
