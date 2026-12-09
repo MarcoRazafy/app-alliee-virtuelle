@@ -76,17 +76,34 @@
 }
 
 .alarm-settings-hint { margin: 6px 0 4px; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
-.alarm-current { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; border: 1px solid var(--color-border); border-radius: 14px; background: var(--input-bg); }
-.alarm-current-text { flex: 1; min-width: 140px; display: flex; flex-direction: column; gap: 2px; }
-.alarm-current-label { font-size: 12px; color: var(--color-text-muted); }
-.alarm-current-text strong { font-size: 15px; overflow-wrap: anywhere; }
+/* Carte « Sonnerie et rappels » du profil : même échelle et même style que les autres panneaux. */
+.alarm-rows { overflow: hidden; border: 1px solid var(--profile-border, var(--color-border)); border-radius: 14px; }
+.alarm-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 14px; }
+.alarm-row + .alarm-row { border-top: 1px solid var(--profile-border, var(--color-border)); }
+.alarm-row-text { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.alarm-row-label { color: var(--profile-muted, var(--color-text-muted)); font-size: 0.64rem; }
+.alarm-row-text strong { color: var(--profile-text, var(--color-text-primary)); font-size: 0.78rem; overflow-wrap: anywhere; }
+.alarm-row-text small { color: var(--profile-muted, var(--color-text-muted)); font-size: 0.67rem; line-height: 1.5; }
+.alarm-row-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.alarm-row-actions .alarm-icon-btn { width: 40px; height: 40px; }
+.alarm-row-actions .alarm-icon-btn svg { width: 15px; height: 15px; }
+.alarm-row-actions .profile-secondary-button { min-width: 150px; }
+.alarm-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; }
+.alarm-section-title { margin: 0; white-space: nowrap; color: var(--profile-muted, var(--color-text-muted)); font-size: 0.63rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
+.alarm-section-head .alarm-add { flex-shrink: 0; width: auto; }
+.alarm-add svg { width: 15px; height: 15px; }
+.alarm-empty { display: flex; align-items: center; gap: 12px; margin: 0; padding: 14px; border: 1px dashed var(--profile-border, var(--color-border)); border-radius: 14px; color: var(--profile-muted, var(--color-text-muted)); font-size: 0.67rem; line-height: 1.5; }
+.alarm-empty svg { flex-shrink: 0; width: 18px; height: 18px; opacity: 0.7; }
+.alarm-reminders .alarm-reminder-text strong { font-size: 0.78rem; }
+.alarm-reminders .alarm-reminder-text small { font-size: 0.67rem; }
+@media (pointer: coarse) {
+  .alarm-row-actions .alarm-icon-btn { width: 44px; height: 44px; }
+  .alarm-row-actions .profile-secondary-button, .alarm-section-head .alarm-add { min-height: 44px; }
+}
+
+/* Fenêtres de choix (sonnerie, son, rappel). */
 .alarm-choose { min-height: 44px; padding: 0 18px; }
-.alarm-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
 .alarm-group { margin: 14px 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-muted); }
-.alarm-section-head .alarm-group { margin: 0; }
-.alarm-add { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
-.alarm-add svg { width: 16px; height: 16px; }
-.alarm-empty { margin: 10px 0 0; padding: 14px; border: 1px dashed var(--color-border); border-radius: 12px; font-size: 13px; color: var(--color-text-muted); }
 .alarm-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .alarm-option { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border: 1px solid var(--color-border); border-radius: 12px; transition: border-color 0.15s ease, background-color 0.15s ease; }
 .alarm-option--active { border-color: var(--color-accent-light, #4da3ff); background: color-mix(in srgb, var(--color-accent, #256bff) 10%, transparent); }

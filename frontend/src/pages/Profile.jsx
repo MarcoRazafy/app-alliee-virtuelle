@@ -314,6 +314,40 @@ function Profile() {
     return <EmployeeLayout title='Profil' subtitle='Gérez vos informations personnelles et vos préférences' skeleton="form" />;
   }
 
+  // La carte « Sonnerie et rappels » (employés) allonge la colonne de droite :
+  // les informations professionnelles passent alors à gauche pour équilibrer.
+  const hasAlarm = profile?.role === 'EMPLOYEE';
+  const professionalPanel = (
+    <article className="profile-panel">
+      <header className="profile-panel-header">
+        <span><Icon type="calendar" /></span>
+        <div>
+          <p>Compte</p>
+          <h2>Informations professionnelles</h2>
+        </div>
+      </header>
+
+      <dl className="profile-professional-list">
+        <div>
+          <dt>Rôle</dt>
+          <dd>{profile?.role === 'ADMIN' ? 'Administrateur' : 'Employé'}</dd>
+        </div>
+        <div>
+          <dt>Poste</dt>
+          <dd>{profile?.position || 'Non renseigné'}</dd>
+        </div>
+        <div>
+          <dt>Statut du compte</dt>
+          <dd className="profile-active-value">Actif</dd>
+        </div>
+        <div>
+          <dt>Adresse courriel</dt>
+          <dd>{profile?.email || '—'}</dd>
+        </div>
+      </dl>
+    </article>
+  );
+
   return (
     <EmployeeLayout
       title='Profil'
@@ -500,6 +534,16 @@ function Profile() {
                 </div>
               </form>
             </article>
+
+            {hasAlarm && professionalPanel}
+
+            <article className="profile-help-card">
+              <span><Icon type="shield" /></span>
+              <div>
+                <strong>Protection des données</strong>
+                <p>Vos informations personnelles sont accessibles uniquement depuis votre compte authentifié.</p>
+              </div>
+            </article>
           </div>
 
           <div className="profile-column">
@@ -581,44 +625,9 @@ function Profile() {
 
             <NotificationToggle />
 
-            {profile?.role === 'EMPLOYEE' && <AlarmSoundSettings />}
+            {hasAlarm && <AlarmSoundSettings />}
 
-            <article className="profile-panel">
-              <header className="profile-panel-header">
-                <span><Icon type="calendar" /></span>
-                <div>
-                  <p>Compte</p>
-                  <h2>Informations professionnelles</h2>
-                </div>
-              </header>
-
-              <dl className="profile-professional-list">
-                <div>
-                  <dt>Rôle</dt>
-                  <dd>{profile?.role === 'ADMIN' ? 'Administrateur' : 'Employé'}</dd>
-                </div>
-                <div>
-                  <dt>Poste</dt>
-                  <dd>{profile?.position || 'Non renseigné'}</dd>
-                </div>
-                <div>
-                  <dt>Statut du compte</dt>
-                  <dd className="profile-active-value">Actif</dd>
-                </div>
-                <div>
-                  <dt>Adresse courriel</dt>
-                  <dd>{profile?.email || '—'}</dd>
-                </div>
-              </dl>
-            </article>
-
-            <article className="profile-help-card">
-              <span><Icon type="shield" /></span>
-              <div>
-                <strong>Protection des données</strong>
-                <p>Vos informations personnelles sont accessibles uniquement depuis votre compte authentifié.</p>
-              </div>
-            </article>
+            {!hasAlarm && professionalPanel}
           </div>
         </div>
 

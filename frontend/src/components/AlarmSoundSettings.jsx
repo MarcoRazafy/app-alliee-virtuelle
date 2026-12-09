@@ -189,44 +189,53 @@ export default function AlarmSoundSettings() {
         </div>
       </header>
 
-      <div className="alarm-current">
-        <div className="alarm-current-text">
-          <span className="alarm-current-label">Sonnerie</span>
-          <strong>{state ? soundLabel(state.sound) : '…'}</strong>
+      <div className="alarm-rows">
+        <div className="alarm-row">
+          <div className="alarm-row-text">
+            <span className="alarm-row-label">Sonnerie</span>
+            <strong>{state ? soundLabel(state.sound) : '…'}</strong>
+            <small>Pour l’alarme des 8 h et vos rappels.</small>
+          </div>
+          <div className="alarm-row-actions">
+            {state && listenButton(state.sound, soundLabel(state.sound))}
+            <button type="button" className="profile-secondary-button" onClick={() => setPicker(true)} disabled={!state}>
+              Choisir la sonnerie
+            </button>
+          </div>
         </div>
-        {state && listenButton(state.sound, soundLabel(state.sound))}
-        <button type="button" className="btn-primary alarm-choose" onClick={() => setPicker(true)} disabled={!state}>
-          Choisir la sonnerie
-        </button>
-      </div>
-      <p className="alarm-settings-hint">Elle sonne pour l’alarme des 8 h et pour vos rappels.</p>
 
-      <div className="alarm-current">
-        <div className="alarm-current-text">
-          <span className="alarm-current-label">Son des notifications</span>
-          <strong>{state ? findNotificationSound(state.notification_sound).label : '…'}</strong>
+        <div className="alarm-row">
+          <div className="alarm-row-text">
+            <span className="alarm-row-label">Son des notifications</span>
+            <strong>{state ? findNotificationSound(state.notification_sound).label : '…'}</strong>
+            <small>À l’arrivée d’une notification ou d’un message.</small>
+          </div>
+          <div className="alarm-row-actions">
+            {state && state.notification_sound !== 'aucun' && (
+              <button type="button" className="alarm-icon-btn" onClick={() => { unlockAlarmSound(); playNotificationSound(state.notification_sound); }} aria-label="Écouter le son des notifications">
+                <IconPlay />
+              </button>
+            )}
+            <button type="button" className="profile-secondary-button" onClick={() => setNotifPicker(true)} disabled={!state}>
+              Choisir le son
+            </button>
+          </div>
         </div>
-        {state && state.notification_sound !== 'aucun' && (
-          <button type="button" className="alarm-icon-btn" onClick={() => { unlockAlarmSound(); playNotificationSound(state.notification_sound); }} aria-label="Écouter le son des notifications">
-            <IconPlay />
-          </button>
-        )}
-        <button type="button" className="btn-outline alarm-choose" onClick={() => setNotifPicker(true)} disabled={!state}>
-          Choisir le son
-        </button>
       </div>
-      <p className="alarm-settings-hint">Il joue à l’arrivée d’une notification ou d’un message.</p>
 
       <div className="alarm-section-head">
-        <h3 className="alarm-group">Mes rappels</h3>
-        <button type="button" className="btn-outline alarm-add" onClick={() => setReminderForm({ kind: 'time', label: '', at_time: '12:00', hours: 4, minutes: 0 })}>
+        <h3 className="alarm-section-title">Mes rappels</h3>
+        <button type="button" className="profile-secondary-button alarm-add" onClick={() => setReminderForm({ kind: 'time', label: '', at_time: '12:00', hours: 4, minutes: 0 })}>
           <IconPlus /> Ajouter un rappel
         </button>
       </div>
       {reminders.length === 0 ? (
-        <p className="alarm-empty">Aucun rappel. Ajoutez un réveil à une heure précise ou une alerte après un temps de travail.</p>
+        <p className="alarm-empty">
+          <IconBell />
+          <span>Aucun rappel. Ajoutez un réveil à une heure précise ou une alerte après un temps de travail.</span>
+        </p>
       ) : (
-        <ul className="alarm-options">
+        <ul className="alarm-options alarm-reminders">
           {reminders.map((r) => (
             <li key={r.id} className={`alarm-option alarm-reminder${r.enabled ? '' : ' alarm-reminder--off'}`}>
               <span className="alarm-reminder-icon" aria-hidden="true">{r.kind === 'time' ? <IconBell /> : <IconClock />}</span>
