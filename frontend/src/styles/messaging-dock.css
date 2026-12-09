@@ -1,0 +1,486 @@
+/* Messagerie flottante (façon LinkedIn) : barre en bas à droite, fenêtres de discussion à sa gauche. */
+
+.mdock-root {
+  position: fixed;
+  right: 20px;
+  bottom: 0;
+  z-index: 450;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+  font-family: var(--font-family);
+}
+
+.mdock-panel,
+.mdock-win {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-primary);
+}
+
+.mdock-panel {
+  width: 300px;
+}
+.mdock-panel--open {
+  height: min(560px, calc(100vh - 110px));
+}
+
+.mdock-win {
+  width: 340px;
+  height: min(460px, calc(100vh - 110px));
+}
+.mdock-win--min {
+  height: auto;
+}
+
+/* En-tête commun (barre et fenêtres) */
+.mdock-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px 6px 12px;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+}
+.mdock-win--min .mdock-head,
+.mdock-panel:not(.mdock-panel--open) .mdock-head {
+  border-bottom: none;
+}
+.mdock-head:hover {
+  background: color-mix(in srgb, var(--color-accent) 6%, transparent);
+}
+.mdock-head-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.mdock-head-title {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mdock-head-sub {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+.mdock-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.mdock-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.mdock-icon-btn:hover,
+.mdock-icon-btn:focus-visible {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-text-primary);
+}
+.mdock-icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.mdock-chevron svg {
+  transition: transform 0.2s ease;
+}
+.mdock-chevron--up svg {
+  transform: rotate(180deg);
+}
+
+.mdock-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--color-error);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.mdock-badge--sm {
+  min-width: 18px;
+  height: 18px;
+  font-size: 10.5px;
+}
+
+/* Avatars */
+.mdock-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-accent) 22%, var(--color-bg-primary));
+  color: var(--color-accent-lighter);
+  font-size: 12px;
+  font-weight: 700;
+}
+.mdock-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.mdock-avatar svg {
+  width: 55%;
+  height: 55%;
+}
+.mdock-avatar-online {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--color-success);
+  border: 2px solid var(--color-bg-secondary);
+}
+
+/* Recherche */
+.mdock-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 12px 6px;
+  padding: 0 10px;
+  min-height: 36px;
+  border-radius: 8px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+}
+.mdock-search:focus-within {
+  border-color: var(--color-accent-light);
+}
+.mdock-search svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.mdock-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* Liste des conversations */
+.mdock-list,
+.mdock-picker-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mdock-row,
+.mdock-picker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mdock-row:hover,
+.mdock-picker-row:hover,
+.mdock-row:focus-visible,
+.mdock-picker-row:focus-visible {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  outline: none;
+}
+.mdock-row-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.mdock-row-top,
+.mdock-row-bottom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mdock-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mdock-row-time {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+.mdock-row-preview {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mdock-row--unread .mdock-row-name {
+  font-weight: 700;
+}
+.mdock-row--unread .mdock-row-preview {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+.mdock-picker-name {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.mdock-picker {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.mdock-footer {
+  padding: 10px 12px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-accent-lighter);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mdock-footer:hover {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+
+.mdock-empty {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* Fil de discussion */
+.mdock-messages {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--color-bg-primary);
+}
+.mdock-day {
+  align-self: center;
+  margin: 8px 0 4px;
+  padding: 2px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-border) 60%, transparent);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mdock-day::first-letter {
+  text-transform: uppercase;
+}
+.mdock-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 85%;
+}
+.mdock-msg--mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.mdock-msg-author {
+  margin: 6px 0 2px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-accent-lighter);
+}
+.mdock-bubble {
+  padding: 7px 11px;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--color-bg-secondary);
+  border: 1px solid color-mix(in srgb, var(--color-border) 70%, transparent);
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.mdock-msg--mine .mdock-bubble {
+  border-radius: 14px 14px 4px 14px;
+  border-color: transparent;
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+}
+.mdock-msg-text p,
+.mdock-msg-text ul,
+.mdock-msg-text ol {
+  margin: 0;
+}
+.mdock-msg-text ul,
+.mdock-msg-text ol {
+  padding-left: 18px;
+}
+.mdock-link {
+  color: inherit;
+  text-decoration: underline;
+}
+.mdock-msg-deleted {
+  opacity: 0.7;
+}
+.mdock-msg-time {
+  margin: 2px 4px 4px;
+  font-size: 10.5px;
+  color: var(--color-text-muted);
+}
+.mdock-reactions {
+  display: inline-flex;
+  gap: 4px;
+  margin-top: -4px;
+  font-size: 11px;
+}
+.mdock-reactions span {
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+}
+.mdock-poll {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.mdock-poll svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mdock-attach-img img {
+  display: block;
+  max-width: 220px;
+  max-height: 200px;
+  margin-top: 4px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.mdock-attach-audio {
+  display: block;
+  width: 230px;
+  height: 36px;
+  margin-top: 4px;
+}
+.mdock-attach-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.mdock-attach-file svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.mdock-attach-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mdock-attach-size {
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+.mdock-attach-placeholder {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.mdock-composer {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+}
+
+/* Le chrono de connexion (bas droite par défaut) passe au-dessus de la barre.
+   Une position choisie à la souris reste prioritaire (style en ligne). */
+@media (min-width: 900px) {
+  html.has-msg-dock .connection-chrono {
+    bottom: 68px;
+  }
+  html.has-msg-dock-open .connection-chrono {
+    bottom: calc(min(560px, 100vh - 110px) + 16px);
+  }
+}
+
+/* Sur petit écran, la page Messagerie prend le relais. */
+@media (max-width: 899px) {
+  .mdock-root {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mdock-chevron svg {
+    transition: none;
+  }
+}
