@@ -13,14 +13,6 @@ import { IconSearch, IconPlus } from '../components/icons';
 import { matchesTerms } from '../utils/textSearch';
 import { mergeFilteredMove } from '../utils/filteredDrag';
 
-const today = new Date().toLocaleDateString('fr-FR', {
-  weekday: 'long',
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-});
-const todayShort = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-
 const isSelectable = (task) => task.status === 'VALIDEE' || task.status === 'EN_COURS';
 
 function formatSubmit(ts) {
@@ -48,6 +40,9 @@ function TaskSearch({ value, onChange, hidden, placeholder, label }) {
 }
 
 function MyDay() {
+  const now = new Date();
+  const today = now.toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  const todayShort = now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
   const location = useLocation();
   const navigate = useNavigate();
   const [available, setAvailable] = useState([]);

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { deadlineInfo, formatDeadlineDate } from '../utils/deadlineBadge';
 
 const ITEM_TYPE = 'TASK';
 const OPEN_DELAY_MS = 250;
@@ -11,28 +12,6 @@ const PRIORITY_DOT_CLASS = {
   NORMALE: 'priority-dot--normale',
   FAIBLE: 'priority-dot--faible',
 };
-
-function deadlineInfo(raw) {
-  if (!raw) return null;
-  const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
-  let target;
-  if (m) {
-    target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  } else {
-    const d = new Date(raw);
-    if (Number.isNaN(d.getTime())) return null;
-    target = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  }
-  const now = new Date();
-  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffDays = Math.round((target - startToday) / 86400000);
-
-  if (diffDays < 0) return { urgency: 'overdue', label: `Retard ${Math.abs(diffDays)} j`, diffDays };
-  if (diffDays === 0) return { urgency: 'today', label: "Aujourd'hui", diffDays };
-  if (diffDays === 1) return { urgency: 'soon', label: 'Demain', diffDays };
-  if (diffDays <= 3) return { urgency: 'soon', label: `Dans ${diffDays} j`, diffDays };
-  return { urgency: 'normal', label: target.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), diffDays };
-}
 
 function IconClock() {
   return (
@@ -156,7 +135,7 @@ function DraggableTask({ task, index, column, order, moveTask, onToggleTask, onO
       {dl && (
         <span
           className={`task-card-deadline task-card-deadline--${dl.urgency}`}
-          title={`Échéance : ${task.deadline ? new Date(task.deadline).toLocaleDateString('fr-FR') : ''}`}
+          title={`Échéance : ${formatDeadlineDate(dl.date)}`}
         >
           <IconClock />
           {dl.label}
