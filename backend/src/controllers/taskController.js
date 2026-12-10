@@ -1237,6 +1237,18 @@ async function getLateTasks(req, res, next) {
   }
 }
 
+async function getDeadlineReminder(req, res, next) {
+  try {
+    const tasks = await taskModel.findDeadlineReminder(req.user.id);
+    res.status(200).json({
+      today: tasks.filter((task) => task.days_late <= 0),
+      late: tasks.filter((task) => task.days_late > 0),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function getAttachments(req, res, next) {
   try {
     const { id } = req.params;
@@ -1624,6 +1636,7 @@ module.exports = {
   deleteComment,
   toggleCommentReaction,
   getLateTasks,
+  getDeadlineReminder,
   getAttachments,
   uploadAttachment,
   downloadAttachment,

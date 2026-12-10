@@ -2,7 +2,7 @@ const db = require('../config/database');
 const { planSelection } = require('../utils/myDay');
 
 const { sqlBusinessDay: DAY, sqlToday } = require('../utils/businessDay');
-const { sqlIsLate } = require('../utils/lateTasks');
+const { sqlIsLate, FINISHED_STATUSES } = require('../utils/lateTasks');
 const TODAY = sqlToday();
 const sessionModel = require('./session.model');
 const realtime = require('../realtime/io');
@@ -663,6 +663,30 @@ async function findLateTasks() {
   return result.rows;
 }
 
+// Rappel à la connexion : tâches de l'utilisateur à rendre aujourd'hui (days_late = 0)
+// ou déjà en retard (days_late > 0), hors tâches terminées ou confirmées.
+async function findDeadlineReminder(userId) {
+  const result = await db.query(
+    `SELECT t.id, t.title, t.priority, t.status, t.deadline::text AS deadline,
+            tl.name AS list_name, tf.name AS folder_name, ts.name AS space_name,
+            EXISTS (SELECT 1 FROM timelog tlog WHERE tlog.task_id = t.id AND tlog.end_time IS NULL)
+              AS has_active_session,
+            (${TODAY} - t.deadline) AS days_late
+     FROM tasks t
+     LEFT JOIN task_lists tl ON tl.id = t.list_id
+     LEFT JOIN task_folders tf ON tf.id = tl.folder_id
+     LEFT JOIN task_spaces ts ON ts.id = tf.space_id
+     WHERE EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = $1)
+       AND t.deadline <= ${TODAY}
+       AND t.status <> ALL($2::text[])
+     ORDER BY t.deadline ASC,
+              CASE t.priority WHEN 'URGENT' THEN 0 WHEN 'HAUTE' THEN 1 WHEN 'NORMALE' THEN 2 ELSE 3 END,
+              t.title ASC`,
+    [userId, FINISHED_STATUSES]
+  );
+  return result.rows;
+}
+
 async function findTasksForEmployee(userId) {
   const result = await db.query(
     `SELECT t.id, t.title, t.priority, t.status, t.deadline, t.list_id,
@@ -891,6 +915,7 @@ module.exports = {
   deleteTask,
   addManualTimelog,
   findLateTasks,
+  findDeadlineReminder,
   findTasksForEmployee,
   computeEmployeeStats,
   findRecentAuditForUser,

@@ -8,6 +8,7 @@ const router = express.Router();
 router.use(authMiddleware);
 
 router.get('/tasks/late', authMiddleware.requireRole('ADMIN'), taskController.getLateTasks);
+router.get('/tasks/deadline-reminder', authMiddleware.requireRole('EMPLOYEE'), taskController.getDeadlineReminder);
 
 router.post('/tasks/extra-requests', taskController.createExtraTaskRequest);
 router.get('/tasks/extra-requests/me', taskController.getMyExtraTaskRequests);

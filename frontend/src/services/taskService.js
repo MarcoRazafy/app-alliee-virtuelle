@@ -132,6 +132,10 @@ export function getTimelogHistory(taskId) {
   return api.get(`/api/timelog/${taskId}`).then((res) => res.data);
 }
 
+export function getDeadlineReminder() {
+  return api.get('/api/tasks/deadline-reminder').then((res) => res.data);
+}
+
 export function getMyDay() {
   return api.get('/api/my-day').then((res) => res.data);
 }

@@ -12,6 +12,7 @@ import WorkAlarm from './components/WorkAlarm';
 import * as alarmSoundService from './services/alarmSoundService';
 import InstallPrompt from './components/InstallPrompt';
 import AnnouncementPopup from './components/AnnouncementPopup';
+import DeadlineReminder from './components/DeadlineReminder';
 import MessagingDock from './components/messaging/MessagingDock';
 import Login from './pages/Login';
 import AdminLayout from './components/admin/AdminLayout';
@@ -260,6 +261,7 @@ function App() {
       <WorkAlarm alarm={workAlarm} onClose={closeWorkAlarm} />
       <InstallPrompt />
       <AnnouncementPopup />
+      <DeadlineReminder />
       <MessagingDock />
       <Suspense fallback={<RouteFallback />}>
         <AppRoutes />
