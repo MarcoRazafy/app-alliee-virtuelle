@@ -7,6 +7,7 @@ const router = express.Router();
 router.use(authMiddleware);
 
 router.get('/users/directory', userController.listDirectory);
+router.get('/users/birthdays/today', userController.listTodayBirthdays);
 router.get('/users/me/evaluations', userController.listMyEvaluations);
 router.get('/users/:id/avatar', userController.getUserAvatar);
 

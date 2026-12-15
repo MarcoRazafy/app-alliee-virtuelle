@@ -456,9 +456,19 @@
 }
 
 .mdock-composer {
+  position: relative;
   padding: 8px 10px 10px;
   border-top: 1px solid var(--color-border);
   background: var(--color-bg-secondary);
+}
+.mdock-win .msgr-emoji-anchor {
+  position: static;
+}
+.mdock-win .msgr-emoji-picker {
+  left: 8px;
+  right: 8px;
+  bottom: calc(100% + 4px);
+  width: auto;
 }
 
 /* Le chrono de connexion (bas droite par défaut) passe au-dessus de la barre.

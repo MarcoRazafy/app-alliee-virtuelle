@@ -22,6 +22,7 @@ import useAuthStore from '../../store/authStore';
 import { notifyError, notifyInfo, notifySuccess } from '../../utils/toast';
 import '../../styles/messaging.css';
 import { SendIcon, PlusIcon, UsersIcon, BackIcon, InfoIcon, SmileyIcon, ImageIcon, MicIcon } from './messagingIcons';
+import { MESSAGE_REACTIONS } from '../../utils/emojiCatalog';
 import LottieIcon from '../LottieIcon';
 import { sanitizeHtml, linkifyHtml, htmlToText } from '../../utils/sanitizeHtml';
 import {
@@ -37,7 +38,6 @@ import {
 import MessageComposer from './MessageComposer';
 import MediaPreview from '../MediaPreview';
 
-const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 
 function PollBubble({ poll, onVote }) {
   const total = poll.total_voters || 0;
@@ -1044,7 +1044,7 @@ function MessagingView({ enableBulk = false, initialRecipientId = null, initialC
                     {canDelete && <button type="button" onClick={() => handleDelete(message.id)} title="Supprimer" aria-label="Supprimer"><IconTrash /></button>}
                     {reactPickerId === message.id && (
                       <div className="msgr-react-picker">
-                        {REACTIONS.map((emoji) => (
+                        {MESSAGE_REACTIONS.map((emoji) => (
                           <button type="button" key={emoji} onClick={() => handleReact(message.id, emoji)}>{emoji}</button>
                         ))}
                       </div>

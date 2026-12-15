@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
+import useLoginPopupStore from '../store/loginPopupStore';
 import { getDeadlineReminder } from '../services/taskService';
 import { IconAlert, IconCalendarCheck, IconX } from './icons';
 import { STATUS_PILL, displayStatusOf, priorityLabel, priorityPillClass } from '../utils/taskStatus';
@@ -43,6 +44,8 @@ export default function DeadlineReminder() {
   const location = useLocation();
   const navigate = useNavigate();
   const [reminder, setReminder] = useState(null);
+  const waitingForBirthday = useLoginPopupStore((state) => state.birthday !== 'idle');
+  const visible = Boolean(reminder && user && !waitingForBirthday);
 
   useEffect(() => {
     if (!user || location.pathname === '/login') return;
@@ -62,15 +65,15 @@ export default function DeadlineReminder() {
   }, [user]);
 
   useEffect(() => {
-    if (!reminder) return undefined;
+    if (!visible) return undefined;
     function onKeyDown(event) {
       if (event.key === 'Escape') setReminder(null);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [reminder]);
+  }, [visible]);
 
-  if (!reminder || !user) return null;
+  if (!visible) return null;
 
   const today = reminder.today || [];
   const late = reminder.late || [];

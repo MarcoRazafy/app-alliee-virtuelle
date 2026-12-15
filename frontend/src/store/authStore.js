@@ -3,6 +3,7 @@ import api from '../services/api';
 import * as authService from '../services/auth';
 import { disconnectSocket } from '../services/socket';
 import { markReminderPending } from '../utils/deadlineReminder';
+import { markBirthdayPending } from '../utils/birthdayPoster';
 
 function extractErrorMessage(err, fallback) {
   const data = err.response?.data;
@@ -28,7 +29,10 @@ const useAuthStore = create((set, get) => ({
       const response = await api.post('/api/auth/login', { identifier, password });
       const { user } = response.data;
       authService.setUser(user);
-      if (user.role === 'EMPLOYEE' && typeof window !== 'undefined') markReminderPending(window.sessionStorage);
+      if (typeof window !== 'undefined') {
+        markBirthdayPending(window.sessionStorage);
+        if (user.role === 'EMPLOYEE') markReminderPending(window.sessionStorage);
+      }
       set({ user, isAuthenticated: true, dayValidated: user.role === 'EMPLOYEE' ? null : true });
       return true;
     } catch (err) {

@@ -4,6 +4,10 @@ export function getUsers() {
   return api.get('/api/users/directory').then((res) => res.data);
 }
 
+export function getTodayBirthdays() {
+  return api.get('/api/users/birthdays/today').then((res) => res.data);
+}
+
 export function getAllUsers(filters = {}) {
   return api.get('/api/users', { params: filters }).then((res) => res.data);
 }

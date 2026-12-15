@@ -5,12 +5,8 @@ import { isAudioType, isImageType, formatFileSize, formatDuration } from './mess
 import { htmlToText } from '../../utils/sanitizeHtml';
 import { notifyError, notifyInfo } from '../../utils/toast';
 import { filesFromPaste } from '../../utils/clipboardFiles';
+import { EMOJI_CATEGORIES } from '../../utils/emojiCatalog';
 
-const COMPOSER_EMOJIS = [
-  '😀', '😁', '😂', '🤣', '😊', '😍', '😘', '😎', '🤔', '😅',
-  '😉', '🙂', '😢', '😭', '😡', '👍', '👎', '👏', '🙏', '💪',
-  '❤️', '🔥', '🎉', '✅', '❌', '⭐', '💯', '👌', '🤝', '😮',
-];
 
 const PASTE_ACCEPTED_TYPES = [
   'image/png',
@@ -26,6 +22,7 @@ const PASTE_ACCEPTED_TYPES = [
 function MessageComposer({ value, onChange, onSend, disabled, placeholder, onCreatePoll }) {
   const [file, setFile] = useState(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [emojiTab, setEmojiTab] = useState(EMOJI_CATEGORIES[0].id);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSec, setRecordSec] = useState(0);
@@ -275,11 +272,29 @@ function MessageComposer({ value, onChange, onSend, disabled, placeholder, onCre
             </button>
             {emojiOpen && (
               <div className="msgr-emoji-picker">
-                {COMPOSER_EMOJIS.map((emoji) => (
-                  <button type="button" key={emoji} onMouseDown={(e) => { e.preventDefault(); insertEmoji(emoji); }}>
-                    {emoji}
-                  </button>
-                ))}
+                <div className="msgr-emoji-tabs" role="tablist" aria-label="Catégories d'emojis">
+                  {EMOJI_CATEGORIES.map((category) => (
+                    <button
+                      type="button"
+                      key={category.id}
+                      role="tab"
+                      aria-selected={emojiTab === category.id}
+                      className={emojiTab === category.id ? 'is-active' : ''}
+                      title={category.label}
+                      aria-label={category.label}
+                      onMouseDown={(e) => { e.preventDefault(); setEmojiTab(category.id); }}
+                    >
+                      {category.icon}
+                    </button>
+                  ))}
+                </div>
+                <div className="msgr-emoji-grid" role="tabpanel">
+                  {(EMOJI_CATEGORIES.find((category) => category.id === emojiTab) || EMOJI_CATEGORIES[0]).emojis.map((emoji) => (
+                    <button type="button" key={emoji} onMouseDown={(e) => { e.preventDefault(); insertEmoji(emoji); }}>
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </div>

@@ -6,8 +6,8 @@ const userModel = require('../models/user.model');
 const sessionModel = require('../models/session.model');
 const realtime = require('../realtime/io');
 const pushService = require('../services/push.service');
+const { MESSAGE_REACTIONS } = require('../utils/reactions');
 
-const ALLOWED_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '👏'];
 
 function safeUnlink(filePath) {
   if (filePath) fs.promises.unlink(filePath).catch(() => {});
@@ -290,7 +290,7 @@ async function deleteMessage(req, res, next) {
 async function reactMessage(req, res, next) {
   try {
     const emoji = typeof req.body.emoji === 'string' ? req.body.emoji : '';
-    if (!ALLOWED_REACTIONS.includes(emoji)) {
+    if (!MESSAGE_REACTIONS.includes(emoji)) {
       return res.status(400).json({ error: 'Réaction non autorisée' });
     }
     const raw = await messageModel.findRawMessageById(req.params.id);

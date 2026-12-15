@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NIKE, findReaction, reactorsLabel, reactorsTitle, toggleReactionLocally } from './commentReactions.js';
+import { NIKE, emojiReactions, findReaction, reactorsLabel, reactorsNames, reactorsTitle, toggleReactionLocally } from './commentReactions.js';
 
 const ME = { id: 'me', name: 'admin GmAdmin' };
 const SOPHIE = { id: 's', name: 'Sophie Martin' };
@@ -71,4 +71,16 @@ test('findReaction : trouve la bonne, ou null', () => {
   assert.equal(findReaction(list, NIKE).count, 1);
   assert.equal(findReaction(list, '👍'), null);
   assert.equal(findReaction(undefined, NIKE), null);
+});
+
+test('noms : la liste complète sans préfixe, lecteur en tête', () => {
+  assert.equal(reactorsNames([SOPHIE, ME], ME.id), 'Vous, Sophie Martin');
+  assert.equal(reactorsNames([], ME.id), '');
+  assert.equal(reactorsTitle([], ME.id), '');
+});
+
+test('emojis : le ✔️ « vu » est mis à part', () => {
+  const list = [{ emoji: NIKE, count: 1 }, { emoji: '🥰', count: 2 }, { emoji: '🎉', count: 1 }];
+  assert.deepEqual(emojiReactions(list).map((r) => r.emoji), ['🥰', '🎉']);
+  assert.deepEqual(emojiReactions(null), []);
 });

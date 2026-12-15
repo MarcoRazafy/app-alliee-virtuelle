@@ -2325,6 +2325,57 @@
   background: color-mix(in srgb, var(--color-success) 14%, transparent);
   color: var(--color-text-primary);
 }
+.cmt-reactions {
+  flex-wrap: wrap;
+}
+.cmt-reaction--emoji:hover,
+.cmt-reaction--emoji.cmt-reaction--mine {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+}
+.cmt-reaction--emoji.cmt-reaction--mine {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+.cmt-reaction-emoji {
+  font-size: 14px;
+  line-height: 1;
+}
+.cmt-react-anchor {
+  position: relative;
+  display: inline-flex;
+}
+.cmt-react-picker {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 30px);
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-secondary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.cmt-react-picker button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.cmt-react-picker button:hover,
+.cmt-react-picker button:focus-visible {
+  transform: scale(1.2);
+  background: var(--glass-overlay);
+  outline: none;
+}
+.cmt-actions:has(.cmt-react-picker) {
+  opacity: 1;
+}
 .cmt-reaction-who {
   min-width: 0;
   overflow: hidden;

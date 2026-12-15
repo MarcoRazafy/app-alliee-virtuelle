@@ -18,6 +18,16 @@ async function listDirectory(req, res, next) {
 }
 
 
+async function listTodayBirthdays(req, res, next) {
+  try {
+    const date = businessDayNow();
+    const people = await userModel.findBirthdaysOn(date);
+    res.status(200).json({ date, people });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function getUserAvatar(req, res, next) {
   try {
     const { id } = req.params;
@@ -468,6 +478,7 @@ async function listMyEvaluations(req, res, next) {
 }
 
 module.exports = {
+  listTodayBirthdays,
   listDirectory,
   getUserAvatar,
   listUsers,

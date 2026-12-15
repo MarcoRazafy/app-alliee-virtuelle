@@ -9,7 +9,9 @@ import useAuthStore from '../store/authStore';
 import { IconPaperclip, IconX, IconFileText, IconDownload, IconTrash, IconPencil, IconCheck } from './icons';
 import Markdown from './Markdown';
 import MarkdownToolbar from './MarkdownToolbar';
-import { NIKE, findReaction, reactorsLabel, reactorsTitle, toggleReactionLocally } from '../utils/commentReactions';
+import { NIKE, emojiReactions, findReaction, reactorsLabel, reactorsNames, reactorsTitle, toggleReactionLocally } from '../utils/commentReactions';
+import { COMMENT_REACTIONS } from '../utils/emojiCatalog';
+import { SmileyIcon } from './messaging/messagingIcons';
 import { filesFromPaste } from '../utils/clipboardFiles';
 import MediaPreview from './MediaPreview';
 
@@ -139,13 +141,33 @@ function CommentSection({ taskId, focusCommentId = null }) {
     else setComments(patch);
   }
 
-  async function toggleNike(item) {
+  const [reactPickerFor, setReactPickerFor] = useState(null);
+
+  useEffect(() => {
+    if (!reactPickerFor) return undefined;
+    function onPointerDown(event) {
+      if (!event.target.closest?.('.cmt-react-anchor')) setReactPickerFor(null);
+    }
+    function onKeyDown(event) {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      setReactPickerFor(null);
+    }
+    document.addEventListener('mousedown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [reactPickerFor]);
+
+  async function toggleReaction(item, emoji) {
     if (!user || reactingRef.current.has(item.id)) return;
     reactingRef.current.add(item.id);
     const previous = item.reactions || [];
-    setItemReactions(item, toggleReactionLocally(previous, NIKE, { id: user.id, name: user.full_name }));
+    setItemReactions(item, toggleReactionLocally(previous, emoji, { id: user.id, name: user.full_name }));
     try {
-      const { reactions } = await taskService.toggleCommentReaction(taskId, item.id, NIKE);
+      const { reactions } = await taskService.toggleCommentReaction(taskId, item.id, emoji);
       setItemReactions(item, reactions);
     } catch (err) {
       setItemReactions(item, previous);
@@ -364,13 +386,43 @@ function CommentSection({ taskId, focusCommentId = null }) {
                       <button
                         type="button"
                         className="icon-link-btn cmt-action cmt-action--nike"
-                        onClick={() => toggleNike(it)}
+                        onClick={() => toggleReaction(it, NIKE)}
                         aria-label="Réagir avec ✔️"
                         title="Marquer d'un ✔️ (vu)"
                       >
                         <IconCheck />
                       </button>
                     )}
+                    <span className="cmt-react-anchor">
+                      <button
+                        type="button"
+                        className="icon-link-btn cmt-action"
+                        onClick={() => setReactPickerFor((id) => (id === it.id ? null : it.id))}
+                        aria-label="Réagir avec un emoji"
+                        aria-expanded={reactPickerFor === it.id}
+                        title="Réagir"
+                      >
+                        <SmileyIcon />
+                      </button>
+                      {reactPickerFor === it.id && (
+                        <span className="cmt-react-picker" role="menu">
+                          {COMMENT_REACTIONS.filter((emoji) => emoji !== NIKE).map((emoji) => (
+                            <button
+                              type="button"
+                              key={emoji}
+                              role="menuitem"
+                              aria-label={`Réagir avec ${emoji}`}
+                              onClick={() => {
+                                setReactPickerFor(null);
+                                toggleReaction(it, emoji);
+                              }}
+                            >
+                              {emoji}
+                            </button>
+                          ))}
+                        </span>
+                      )}
+                    </span>
                     {it.author_id === user?.id && !editing && (
                       <button
                         type="button"
@@ -491,20 +543,38 @@ function CommentSection({ taskId, focusCommentId = null }) {
                 )}
                 {(() => {
                   const nike = findReaction(it.reactions, NIKE);
-                  if (!nike) return null;
+                  const others = emojiReactions(it.reactions);
+                  if (!nike && others.length === 0) return null;
                   return (
                     <div className="cmt-reactions">
-                      <button
-                        type="button"
-                        className={`cmt-reaction${nike.mine ? ' cmt-reaction--mine' : ''}`}
-                        onClick={() => toggleNike(it)}
-                        aria-pressed={nike.mine}
-                        title={`${reactorsTitle(nike.users, user?.id)} — ${nike.mine ? 'cliquer pour retirer' : 'cliquer pour ajouter'}`}
-                      >
-                        <IconCheck />
-                        <span className="cmt-reaction-count">{nike.count}</span>
-                      </button>
-                      <span className="cmt-reaction-who">{reactorsLabel(nike.users, user?.id)}</span>
+                      {nike && (
+                        <>
+                          <button
+                            type="button"
+                            className={`cmt-reaction${nike.mine ? ' cmt-reaction--mine' : ''}`}
+                            onClick={() => toggleReaction(it, NIKE)}
+                            aria-pressed={nike.mine}
+                            title={`${reactorsTitle(nike.users, user?.id)} — ${nike.mine ? 'cliquer pour retirer' : 'cliquer pour ajouter'}`}
+                          >
+                            <IconCheck />
+                            <span className="cmt-reaction-count">{nike.count}</span>
+                          </button>
+                          <span className="cmt-reaction-who">{reactorsLabel(nike.users, user?.id)}</span>
+                        </>
+                      )}
+                      {others.map((reaction) => (
+                        <button
+                          type="button"
+                          key={reaction.emoji}
+                          className={`cmt-reaction cmt-reaction--emoji${reaction.mine ? ' cmt-reaction--mine' : ''}`}
+                          onClick={() => toggleReaction(it, reaction.emoji)}
+                          aria-pressed={reaction.mine}
+                          title={`${reaction.emoji} ${reactorsNames(reaction.users, user?.id)} — ${reaction.mine ? 'cliquer pour retirer' : 'cliquer pour ajouter'}`}
+                        >
+                          <span className="cmt-reaction-emoji" aria-hidden="true">{reaction.emoji}</span>
+                          <span className="cmt-reaction-count">{reaction.count}</span>
+                        </button>
+                      ))}
                     </div>
                   );
                 })()}

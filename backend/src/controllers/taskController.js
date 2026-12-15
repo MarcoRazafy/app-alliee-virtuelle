@@ -7,6 +7,7 @@ const mailService = require('../services/mail.service');
 const { isValidTitle, isValidPriority, isTodayOrFuture, isValidEmail } = require('../utils/validators');
 const { businessDayNow } = require('../utils/businessDay');
 const { FINISHED_STATUSES } = require('../utils/lateTasks');
+const { COMMENT_REACTIONS } = require('../utils/reactions');
 const { DateTime } = require('luxon');
 const dailyModel = require('../models/daily.model');
 const hierarchyModel = require('../models/hierarchy.model');
@@ -1106,8 +1107,6 @@ async function updateComment(req, res, next) {
     next(err);
   }
 }
-
-const COMMENT_REACTIONS = ['✔️'];
 
 async function toggleCommentReaction(req, res, next) {
   try {

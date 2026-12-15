@@ -113,6 +113,27 @@ async function findActiveExcept(userId) {
   return result.rows;
 }
 
+async function findBirthdaysOn(day) {
+  const result = await db.query(
+    `SELECT u.id, u.first_name, u.full_name, u.position,
+            EXISTS (SELECT 1 FROM user_avatars av WHERE av.user_id = u.id) AS has_avatar
+     FROM users u
+     WHERE u.status = $1
+       AND u.birth_date IS NOT NULL
+       AND (
+         to_char(u.birth_date, 'MM-DD') = to_char($2::date, 'MM-DD')
+         OR (
+           to_char(u.birth_date, 'MM-DD') = '02-29'
+           AND to_char($2::date, 'MM-DD') = '02-28'
+           AND to_char($2::date + 1, 'MM-DD') = '03-01'
+         )
+       )
+     ORDER BY COALESCE(u.first_name, u.full_name) ASC, u.full_name ASC`,
+    [USER_STATUS.ACTIVE, day]
+  );
+  return result.rows;
+}
+
 async function findAllFiltered({ status, role, search } = {}) {
   const conditions = [];
   const params = [];
@@ -367,6 +388,7 @@ async function listEvaluationsForEmployee(userId) {
 }
 
 module.exports = {
+  findBirthdaysOn,
   findByEmail,
   findByUsername,
   findByEmailOrUsername,

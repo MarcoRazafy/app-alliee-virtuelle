@@ -1384,10 +1384,11 @@
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(6, 30px);
   gap: 2px;
-  padding: 5px 8px;
-  border-radius: 999px;
+  padding: 6px 8px;
+  border-radius: 16px;
   background: var(--color-bg-secondary);
   border: 1px solid var(--color-border);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -1576,11 +1577,11 @@
   position: absolute;
   bottom: 46px;
   left: 0;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding: 8px;
-  width: 250px;
+  width: min(312px, calc(100vw - 32px));
   border-radius: 14px;
   background: var(--color-bg-secondary);
   border: 1px solid var(--color-border);
@@ -1589,6 +1590,29 @@
 }
 .msgr-emoji-picker button { border: none; background: transparent; font-size: 1.25rem; cursor: pointer; border-radius: 8px; padding: 4px; }
 .msgr-emoji-picker button:hover { background: var(--glass-overlay); }
+.msgr-emoji-tabs {
+  display: flex;
+  gap: 2px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+.msgr-emoji-tabs button {
+  flex: 1;
+  font-size: 1.1rem;
+  opacity: 0.55;
+}
+.msgr-emoji-tabs button.is-active {
+  opacity: 1;
+  background: var(--glass-overlay);
+}
+.msgr-emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  max-height: 216px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
 .msgr-tools-anchor {
   position: relative;

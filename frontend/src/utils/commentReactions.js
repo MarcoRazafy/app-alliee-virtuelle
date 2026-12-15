@@ -16,12 +16,20 @@ export function reactorsLabel(users, meId) {
   return `${names[0]} et ${names.length - 1} autres`;
 }
 
-export function reactorsTitle(users, meId) {
+export function reactorsNames(users, meId) {
   const list = users || [];
-  if (list.length === 0) return '';
   const mine = list.filter((u) => u.id === meId).map(() => 'Vous');
   const others = list.filter((u) => u.id !== meId).map((u) => u.name);
-  return `Vu par : ${[...mine, ...others].join(', ')}`;
+  return [...mine, ...others].join(', ');
+}
+
+export function reactorsTitle(users, meId) {
+  const names = reactorsNames(users, meId);
+  return names ? `Vu par : ${names}` : '';
+}
+
+export function emojiReactions(reactions) {
+  return (reactions || []).filter((r) => r.emoji !== NIKE);
 }
 
 export function toggleReactionLocally(reactions, emoji, me) {
