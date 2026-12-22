@@ -334,9 +334,9 @@ JWT_EXPIRY=7d
 NODE_ENV=development
 API_PORT=3001
 
-# Assistant IA (Groq) — GROQ_MODEL facultatif
-GROQ_API_KEY=your_groq_key_here
-GROQ_MODEL=
+# Assistant IA (Google Gemini) — GEMINI_MODEL facultatif
+GEMINI_API_KEY=your_gemini_key_here
+GEMINI_MODEL=
 ```
 
 ### .env (Frontend)

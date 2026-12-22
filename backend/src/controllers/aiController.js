@@ -7,7 +7,7 @@ const userModel = require('../models/user.model');
 const planningModel = require('../models/planning.model');
 const planningDates = require('../utils/planningDates');
 const { businessDayNow, businessDayShifted } = require('../utils/businessDay');
-const groq = require('../config/groq');
+const gemini = require('../config/gemini');
 
 const TASK_STATUSES = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'TERMINEE', 'CONFIRMEE'];
 const WEEKDAYS_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
@@ -295,10 +295,10 @@ async function generateAnswer(question, attachmentName, requester, sessionId = n
     { role: 'user', content: userContent },
   ];
   try {
-    return { answer: await groq.askGroq(build(historyMessages)), context };
+    return { answer: await gemini.askGemini(build(historyMessages)), context };
   } catch (err) {
     if (!err.tooLarge || historyMessages.length <= 4) throw err;
-    return { answer: await groq.askGroq(build(historyMessages.slice(-4))), context };
+    return { answer: await gemini.askGemini(build(historyMessages.slice(-4))), context };
   }
 }
 

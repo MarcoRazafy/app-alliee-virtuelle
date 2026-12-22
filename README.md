@@ -19,7 +19,7 @@ Une plateforme centralisée pour administrer les tâches, suivre le temps en dir
 - ✅ Messagerie (chat global + conversations privées)
 - ✅ Gestion des ressources (dossiers, fichiers, partages)
 - ✅ Statistiques et rapports
-- ✅ Assistant IA pour analyse des données (Groq)
+- ✅ Assistant IA pour analyse des données (Google Gemini)
 - ✅ Audit trail complet (traçabilité)
 
 ---
@@ -265,9 +265,9 @@ JWT_EXPIRY=7d
 NODE_ENV=development
 API_PORT=3001
 
-# Assistant IA (Groq) — GROQ_MODEL facultatif
-GROQ_API_KEY=your_groq_key_here
-GROQ_MODEL=
+# Assistant IA (Google Gemini) — GEMINI_MODEL facultatif
+GEMINI_API_KEY=your_gemini_key_here
+GEMINI_MODEL=
 ```
 
 ### Frontend (.env)

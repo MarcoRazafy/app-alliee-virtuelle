@@ -15,7 +15,7 @@
 | 2 | **Définition des KPI** | Les deux comptent séparément (taux termination vs taux validation) |
 | 3 | **Notes vs Commentaires** | Notes = admin seul \| Commentaires = employé visible |
 | 4 | **Messagerie privée** | Non - Conversations privées totalement fermées aux admins |
-| 5 | **Assistant IA** | API externe (Groq, auparavant Mistral.ai) - Dépendance externe |
+| 5 | **Assistant IA** | API externe (Google Gemini, auparavant Groq puis Mistral.ai) - Dépendance externe |
 | 6 | **Modèle de données** | Approche hybride - 12-15 tables bien dimensionnées |
 | 7 | **Partage de dossier** | Droits d'accès granulaires (sélectionner employés + permissions) |
 
@@ -166,13 +166,14 @@ Audit log conservé pour chaque conversation :
 
 ## 5️⃣ Assistant IA - Architecture
 
-### API externe (Groq, auparavant Mistral.ai) - Dépendance externe
+### API externe (Google Gemini, auparavant Groq puis Mistral.ai) - Dépendance externe
 
 > Novembre 2026 : passage de Mistral à Groq — le compte Mistral demandait un abonnement payant (erreur 402), Groq propose un niveau gratuit sans entraînement sur les données envoyées.
+> Décembre 2026 : passage de Groq à Google Gemini (API directe `generativelanguage.googleapis.com`, modèle Flash choisi automatiquement), à la demande du propriétaire. Attention : sur le niveau gratuit de Gemini, Google peut utiliser les données envoyées pour améliorer ses produits ; activer la facturation sur le projet Google Cloud l'évite.
 
 **Configuration :**
 - Appels directs à l'API Mistral.ai (mistral-api.com)
-- Clé API stockée en variable d'environnement `GROQ_API_KEY` (anciennement `MISTRAL_API_KEY`)
+- Clé API stockée en variable d'environnement `GEMINI_API_KEY` (anciennement `GROQ_API_KEY`, puis `MISTRAL_API_KEY`)
 - Données transmises à Mistral (données d'équipe, tâches, temps)
 
 **Implications :**
