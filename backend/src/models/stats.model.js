@@ -379,24 +379,26 @@ function weekRange(weekStartDate) {
 
 const ENTRY_SECONDS = `COALESCE(tle.duration_seconds, GREATEST(0, EXTRACT(EPOCH FROM (now() - tle.start_time))))`;
 
-async function computeWeeklyProjects(weekStartDate) {
+async function computeWeeklyProjects(weekStartDate, { onlyUserId = null } = {}) {
   const { days, start, end } = weekRange(weekStartDate);
   const timeResult = await db.query(
     `SELECT t.list_id, ${DAYN('tle.start_time')} AS business_day, SUM(${ENTRY_SECONDS}) AS seconds
      FROM timelog tle
      JOIN tasks t ON t.id = tle.task_id
      WHERE tle.start_time >= $1 AND tle.start_time < $2
+       AND ($3::uuid IS NULL OR tle.employee_id = $3)
      GROUP BY t.list_id, business_day`,
-    [start, end]
+    [start, end, onlyUserId]
   );
   const listIdsWithTime = [...new Set(timeResult.rows.map((row) => row.list_id).filter(Boolean))];
+  // Un employé ne voit que les projets sur lesquels il a lui-même du temps cette semaine.
   const listsResult = await db.query(
     `SELECT l.id, l.name, f.name AS folder_name, s.name AS space_name
      FROM task_lists l
      JOIN task_folders f ON f.id = l.folder_id
      JOIN task_spaces s ON s.id = f.space_id
-     WHERE (l.deleted_at IS NULL AND f.deleted_at IS NULL AND s.deleted_at IS NULL)
-        OR l.id = ANY($1::uuid[])`,
+     WHERE ${onlyUserId ? 'l.id = ANY($1::uuid[])' : `(l.deleted_at IS NULL AND f.deleted_at IS NULL AND s.deleted_at IS NULL)
+        OR l.id = ANY($1::uuid[])`}`,
     [listIdsWithTime]
   );
 
@@ -430,7 +432,7 @@ async function computeWeeklyProjects(weekStartDate) {
   return { week_start_date: days[0], days, projects: list };
 }
 
-async function computeProjectTimelog(projectId, weekStartDate) {
+async function computeProjectTimelog(projectId, weekStartDate, { onlyUserId = null } = {}) {
   const { days, start, end } = weekRange(weekStartDate);
   let project;
   if (projectId === NO_PROJECT) {
@@ -445,6 +447,14 @@ async function computeProjectTimelog(projectId, weekStartDate) {
       [projectId]
     );
     if (!rows[0]) return null;
+    if (onlyUserId) {
+      const own = await db.query(
+        `SELECT 1 FROM timelog tle JOIN tasks t ON t.id = tle.task_id
+         WHERE t.list_id = $1 AND tle.employee_id = $2 LIMIT 1`,
+        [projectId, onlyUserId]
+      );
+      if (!own.rows[0]) return null;
+    }
     project = { id: rows[0].id, name: rows[0].name, path: [rows[0].space_name, rows[0].folder_name].filter(Boolean) };
   }
 
@@ -459,10 +469,11 @@ async function computeProjectTimelog(projectId, weekStartDate) {
      FROM timelog tle
      JOIN tasks t ON t.id = tle.task_id
      LEFT JOIN users worker ON worker.id = tle.employee_id
-     WHERE ${projectId === NO_PROJECT ? 't.list_id IS NULL' : 't.list_id = $3'}
+     WHERE ${projectId === NO_PROJECT ? 't.list_id IS NULL' : 't.list_id = $4'}
        AND tle.start_time >= $1 AND tle.start_time < $2
+       AND ($3::uuid IS NULL OR tle.employee_id = $3)
      ORDER BY tle.start_time ASC`,
-    projectId === NO_PROJECT ? [start, end] : [start, end, projectId]
+    projectId === NO_PROJECT ? [start, end, onlyUserId] : [start, end, onlyUserId, projectId]
   );
 
   const byDay = Object.fromEntries(days.map((day) => [day, []]));
@@ -471,7 +482,8 @@ async function computeProjectTimelog(projectId, weekStartDate) {
     if (!byDay[day]) return;
     const assignees = Array.isArray(row.assignees) ? row.assignees : [];
     const worker = row.employee_id ? [{ id: row.employee_id, full_name: row.employee_name }] : [];
-    const people = assignees.length ? assignees : worker;
+    // Un employé ne voit pas les autres personnes de la tâche.
+    const people = onlyUserId ? worker : assignees.length ? assignees : worker;
     byDay[day].push({
       id: row.id,
       task_id: row.task_id,

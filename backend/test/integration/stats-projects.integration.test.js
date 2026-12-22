@@ -13,6 +13,7 @@ let employeeId;
 let adminId;
 let bilanId;
 let paieId;
+let otherListId;
 
 const as = (token) => ({ Authorization: `Bearer ${token}` });
 
@@ -61,6 +62,11 @@ before(async () => {
   await logTime(todo, employeeId, '2026-11-26 09:00:00', 600);
   await logTime(loose, employeeId, '2026-11-24 11:00:00', 300);
   await logTime(todo, employeeId, '2026-11-17 10:00:00', 999);
+  await logTime(todo, adminId, '2026-11-25 10:00:00', 700);
+  otherListId = (await db.query("INSERT INTO task_lists (folder_id, name) VALUES ($1, 'Secret') RETURNING id", [folder.rows[0].id]))
+    .rows[0].id;
+  const secret = await task('Tâche admin', otherListId, [adminId]);
+  await logTime(secret, adminId, '2026-11-24 09:00:00', 400);
 
   adminToken = await login(ADMIN.email);
   employeeToken = await login(EMPLOYEE.email);
@@ -79,7 +85,7 @@ test('temps par projet et par jour : tous les projets, ceux qui ont du temps en 
   assert.deepEqual(first.path, ['Clients actifs', 'Paule Voisard', 'Bilan']);
   assert.equal(first.by_day['2026-11-24'], 4800);
   assert.equal(first.by_day['2026-11-26'], 600);
-  assert.equal(first.total_seconds, 5400, 'le temps de la semaine précédente n’est pas compté');
+  assert.equal(first.total_seconds, 6100, 'le temps de la semaine précédente n’est pas compté');
   const paie = others.find((p) => p.id === paieId);
   assert.equal(paie.total_seconds, 0, 'un projet sans temps est quand même listé');
   const none = others.find((p) => p.id === 'sans-projet');
@@ -98,7 +104,7 @@ test('relevé d’un projet : tâches par jour avec les personnes assignées', a
   assert.equal(monday[0].task_title, 'TO DO journalier');
   assert.deepEqual(monday[0].people, ['Admin Integration', 'Employe Integration']);
   assert.deepEqual([...monday[0].people_ids].sort(), [adminId, employeeId].sort());
-  assert.equal(res.body.total_seconds, 5400);
+  assert.equal(res.body.total_seconds, 6100);
 
   const none = await request(app)
     .get(`/api/stats/project-timelog?list_id=sans-projet&week_start_date=${WEEK}`)
@@ -107,9 +113,34 @@ test('relevé d’un projet : tâches par jour avec les personnes assignées', a
   assert.equal(none.body.total_seconds, 300);
 });
 
-test('réservé à l’admin, paramètres contrôlés', async () => {
-  assert.equal((await request(app).get('/api/stats/weekly-projects').set(as(employeeToken))).status, 403);
-  assert.equal((await request(app).get(`/api/stats/project-timelog?list_id=${bilanId}`).set(as(employeeToken))).status, 403);
+test('employé : seulement ses projets et son propre temps', async () => {
+  const res = await request(app).get(`/api/stats/weekly-projects?week_start_date=${WEEK}`).set(as(employeeToken));
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  const ids = res.body.projects.map((p) => p.id);
+  assert.ok(ids.includes(bilanId));
+  assert.ok(!ids.includes(paieId), 'un projet où il n’a pas travaillé n’est pas listé');
+  assert.equal(res.body.projects.find((p) => p.id === bilanId).total_seconds, 5400);
+  assert.ok(!ids.includes(otherListId), 'le projet d’un autre n’apparaît pas');
+  const adminView = await request(app).get(`/api/stats/weekly-projects?week_start_date=${WEEK}`).set(as(adminToken));
+  assert.equal(adminView.body.projects.find((p) => p.id === bilanId).total_seconds, 6100);
+
+  const sheet = await request(app)
+    .get(`/api/stats/project-timelog?list_id=${bilanId}&week_start_date=${WEEK}`)
+    .set(as(employeeToken));
+  assert.equal(sheet.status, 200);
+  assert.equal(sheet.body.total_seconds, 5400, 'le temps de l’admin sur le même projet est exclu');
+  const monday = sheet.body.entries_by_day['2026-11-24'];
+  assert.ok(monday.every((e) => e.employee_id === employeeId));
+  assert.deepEqual(monday[0].people, ['Employe Integration']);
+
+  const forbidden = await request(app)
+    .get(`/api/stats/project-timelog?list_id=${otherListId}&week_start_date=${WEEK}`)
+    .set(as(employeeToken));
+  assert.equal(forbidden.status, 404);
+  assert.equal((await request(app).get(`/api/stats/project-timelog?list_id=${paieId}`).set(as(employeeToken))).status, 404);
+});
+
+test('paramètres contrôlés', async () => {
   assert.equal((await request(app).get('/api/stats/project-timelog?list_id=x').set(as(adminToken))).status, 400);
   assert.equal(
     (await request(app).get('/api/stats/project-timelog?list_id=00000000-0000-0000-0000-000000000000').set(as(adminToken))).status,

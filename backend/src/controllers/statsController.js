@@ -86,7 +86,8 @@ async function getWeeklyProjects(req, res, next) {
   try {
     const weekStart = requestedWeekStart(req, res);
     if (!weekStart) return undefined;
-    return res.status(200).json(await statsModel.computeWeeklyProjects(weekStart));
+    const onlyUserId = req.user.role === 'ADMIN' ? null : req.user.id;
+    return res.status(200).json(await statsModel.computeWeeklyProjects(weekStart, { onlyUserId }));
   } catch (err) {
     return next(err);
   }
@@ -100,7 +101,8 @@ async function getProjectTimelog(req, res, next) {
     }
     const weekStart = requestedWeekStart(req, res);
     if (!weekStart) return undefined;
-    const data = await statsModel.computeProjectTimelog(projectId.toLowerCase(), weekStart);
+    const onlyUserId = req.user.role === 'ADMIN' ? null : req.user.id;
+    const data = await statsModel.computeProjectTimelog(projectId.toLowerCase(), weekStart, { onlyUserId });
     if (!data) return res.status(404).json({ error: 'Projet introuvable' });
     return res.status(200).json(data);
   } catch (err) {

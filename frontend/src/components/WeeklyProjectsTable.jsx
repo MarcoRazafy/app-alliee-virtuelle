@@ -38,7 +38,7 @@ function rangeLabel(days) {
 
 const duration = (seconds) => (seconds > 0 ? formatDurationShort(seconds) : <span className="wkc-zero">0h</span>);
 
-export default function WeeklyProjectsTable({ initialWeek, onOpenProject }) {
+export default function WeeklyProjectsTable({ initialWeek, onOpenProject, title = 'Temps par projet', emptyLabel = 'Aucun projet.' }) {
   const [weekStart, setWeekStart] = useState(initialWeek || businessDayNow());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +79,7 @@ export default function WeeklyProjectsTable({ initialWeek, onOpenProject }) {
       <header className="wkc-head">
         <div>
           <p className="astat-panel-eyebrow">Détail</p>
-          <h2>Temps par projet</h2>
+          <h2>{title}</h2>
         </div>
 
         <div className="wkc-nav">
@@ -137,7 +137,7 @@ export default function WeeklyProjectsTable({ initialWeek, onOpenProject }) {
             {projects.length === 0 ? (
               <tr>
                 <td colSpan={days.length + 2} className="wkc-empty">
-                  {loading ? 'Chargement…' : search.trim() ? `Aucun projet ne correspond à « ${search.trim()} ».` : 'Aucun projet.'}
+                  {loading ? 'Chargement…' : search.trim() ? `Aucun projet ne correspond à « ${search.trim()} ».` : emptyLabel}
                 </td>
               </tr>
             ) : (

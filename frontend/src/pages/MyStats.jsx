@@ -7,6 +7,7 @@ import { notifyError } from '../utils/toast';
 import '../styles/my-stats.css';
 import WeeklyTimesheet from '../components/WeeklyTimesheet';
 import WeeklyConnectionsTable from '../components/WeeklyConnectionsTable';
+import WeeklyProjectsTable from '../components/WeeklyProjectsTable';
 
 const PRESETS = [
   { id: 'day', label: "Aujourd'hui" },
@@ -259,6 +260,9 @@ function MyStats() {
   const initialRange = computeRange('month');
   const [preset, setPreset] = useState('month');
   const [selectedPerson, setSelectedPerson] = useState(null);
+  const [detailTab, setDetailTab] = useState('people');
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [projectWeek, setProjectWeek] = useState(undefined);
   const [from, setFrom] = useState(initialRange.from);
   const [to, setTo] = useState(initialRange.to);
   const [stats, setStats] = useState(null);
@@ -531,19 +535,61 @@ function MyStats() {
           </>
         )}
 
-        {selectedPerson ? (
-          <WeeklyTimesheet
-            employee={selectedPerson.employee}
-            initialWeek={selectedPerson.week}
-            onBack={() => setSelectedPerson(null)}
-            readOnly
-          />
-        ) : (
-          <WeeklyConnectionsTable
-            readOnly
-            onOpenEmployee={(employee, week) => setSelectedPerson({ employee, week })}
-          />
-        )}
+        <div className="astat-segmented wkc-detail-tabs" role="tablist" aria-label="Détail du temps">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={detailTab === 'people'}
+            className={detailTab === 'people' ? 'is-active' : ''}
+            onClick={() => setDetailTab('people')}
+          >
+            Ma semaine
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={detailTab === 'projects'}
+            className={detailTab === 'projects' ? 'is-active' : ''}
+            onClick={() => setDetailTab('projects')}
+          >
+            Mes projets
+          </button>
+        </div>
+
+        {detailTab === 'people' &&
+          (selectedPerson ? (
+            <WeeklyTimesheet
+              employee={selectedPerson.employee}
+              initialWeek={selectedPerson.week}
+              onBack={() => setSelectedPerson(null)}
+              readOnly
+            />
+          ) : (
+            <WeeklyConnectionsTable
+              readOnly
+              onOpenEmployee={(employee, week) => setSelectedPerson({ employee, week })}
+            />
+          ))}
+
+        {detailTab === 'projects' &&
+          (selectedProject ? (
+            <WeeklyTimesheet
+              project={selectedProject.project}
+              initialWeek={selectedProject.week}
+              onBack={() => {
+                setProjectWeek(selectedProject.week);
+                setSelectedProject(null);
+              }}
+              readOnly
+            />
+          ) : (
+            <WeeklyProjectsTable
+              title="Mon temps par projet"
+              emptyLabel="Aucun temps enregistré sur un projet cette semaine."
+              initialWeek={projectWeek}
+              onOpenProject={(project, week) => setSelectedProject({ project, week })}
+            />
+          ))}
       </section>
     </EmployeeLayout>
   );

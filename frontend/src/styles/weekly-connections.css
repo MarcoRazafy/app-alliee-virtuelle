@@ -721,6 +721,37 @@
   margin: 8px 0 14px;
 }
 
+/* Onglets aussi utilisés hors de la page admin (Mes statistiques) */
+.wkc-detail-tabs.astat-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+.wkc-detail-tabs.astat-segmented button {
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.wkc-detail-tabs.astat-segmented button:hover {
+  color: var(--color-text-primary);
+}
+.wkc-detail-tabs.astat-segmented button.is-active {
+  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-light));
+  color: var(--color-on-accent);
+}
+
 .wkc-search {
   display: flex;
   align-items: center;
