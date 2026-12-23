@@ -193,11 +193,19 @@ async function computeEmployeeStats(employeeId, from, to) {
     total_connected_seconds: Number(connectedResult.rows[0].total_seconds),
   };
 
-  const confirmedByDayResult = await db.query(
-    `SELECT ${DAYN('t.updated_at')} AS date, COUNT(*)::INTEGER AS tasks_confirmed
-     FROM tasks t JOIN task_assignees ta ON ta.task_id = t.id
-     WHERE ta.user_id = $1 AND t.status = 'CONFIRMEE' AND ${DAYN('t.updated_at')} BETWEEN $2 AND $3
-     GROUP BY ${DAYN('t.updated_at')}`,
+  // Courbes « terminées » et « confirmées » : datées par l'historique du statut
+  // (jour du passage en TERMINEE / CONFIRMEE), pas par la dernière modification
+  // de la tâche, qui bouge dès qu'on change l'échéance ou la description.
+  const statusByDayResult = await db.query(
+    `SELECT ${DAYN('h.changed_at')} AS date,
+            COUNT(DISTINCT h.task_id) FILTER (WHERE h.new_value = 'TERMINEE')::INTEGER AS tasks_completed,
+            COUNT(DISTINCT h.task_id) FILTER (WHERE h.new_value = 'CONFIRMEE')::INTEGER AS tasks_confirmed
+     FROM task_history h JOIN task_assignees ta ON ta.task_id = h.task_id
+     WHERE ta.user_id = $1
+       AND h.field_changed = 'status'
+       AND h.new_value IN ('TERMINEE', 'CONFIRMEE')
+       AND ${DAYN('h.changed_at')} BETWEEN $2 AND $3
+     GROUP BY ${DAYN('h.changed_at')}`,
     [employeeId, from, to]
   );
   const hoursByDayResult = await db.query(
@@ -208,13 +216,18 @@ async function computeEmployeeStats(employeeId, from, to) {
   );
 
   const byDayMap = {};
-  confirmedByDayResult.rows.forEach((row) => {
+  const emptyEmployeeDay = (date) => ({ date, tasks_completed: 0, tasks_confirmed: 0, hours_worked_seconds: 0 });
+  statusByDayResult.rows.forEach((row) => {
     const date = formatDbDate(row.date);
-    byDayMap[date] = { date, tasks_confirmed: row.tasks_confirmed, hours_worked_seconds: 0 };
+    byDayMap[date] = {
+      ...emptyEmployeeDay(date),
+      tasks_completed: row.tasks_completed,
+      tasks_confirmed: row.tasks_confirmed,
+    };
   });
   hoursByDayResult.rows.forEach((row) => {
     const date = formatDbDate(row.date);
-    if (!byDayMap[date]) byDayMap[date] = { date, tasks_confirmed: 0, hours_worked_seconds: 0 };
+    if (!byDayMap[date]) byDayMap[date] = emptyEmployeeDay(date);
     byDayMap[date].hours_worked_seconds = Number(row.hours_worked_seconds);
   });
   const by_day = Object.values(byDayMap).sort((a, b) => a.date.localeCompare(b.date));

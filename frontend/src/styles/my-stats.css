@@ -467,6 +467,15 @@
   transform: translate(-50%, -50%);
 }
 
+/* Tâches confirmées : vert, pointillés, repère carré (pas seulement la couleur) */
+.employee-stats-legend-line--confirmed {
+  background: repeating-linear-gradient(90deg, var(--employee-stats-green) 0 4px, transparent 4px 7px);
+}
+.employee-stats-legend-line--confirmed::after {
+  border-radius: 1px;
+  background: var(--employee-stats-green);
+}
+
 .employee-stats-chart-scroll {
   min-width: 0;
   overflow-x: auto;
@@ -535,6 +544,21 @@
 
 .employee-stats-chart-point {
   fill: var(--employee-stats-cyan);
+}
+
+.employee-stats-chart-line--confirmed {
+  stroke: var(--employee-stats-green);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 6;
+  stroke-dashoffset: 0;
+  opacity: 0;
+  animation: employee-stats-point-in 520ms ease-out 360ms forwards;
+}
+.employee-stats-chart-point-group--confirmed .employee-stats-chart-point-halo {
+  stroke: var(--employee-stats-green-soft);
+}
+.employee-stats-chart-point-group--confirmed .employee-stats-chart-point {
+  fill: var(--employee-stats-green);
 }
 
 .employee-stats-chart-label {

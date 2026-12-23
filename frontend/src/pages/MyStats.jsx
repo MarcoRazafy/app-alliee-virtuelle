@@ -171,7 +171,7 @@ function ActivityChart({ rows }) {
       <div className="employee-stats-empty-chart">
         <span className="employee-stats-empty-icon"><Icon type="trend" /></span>
         <h3>Aucune activité sur cette période</h3>
-        <p>Les tâches confirmées et le temps travaillé apparaîtront ici.</p>
+        <p>Les tâches terminées, les tâches confirmées et le temps travaillé apparaîtront ici.</p>
       </div>
     );
   }
@@ -182,22 +182,28 @@ function ActivityChart({ rows }) {
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
   const maxHours = Math.max(1, ...displayedRows.map((row) => Number(row.hours_worked_seconds || 0) / 3600));
-  const maxTasks = Math.max(1, ...displayedRows.map((row) => Number(row.tasks_confirmed || 0)));
+  const maxTasks = Math.max(
+    1,
+    ...displayedRows.map((row) => Math.max(Number(row.tasks_completed || 0), Number(row.tasks_confirmed || 0)))
+  );
   const step = innerWidth / displayedRows.length;
   const barWidth = Math.max(12, Math.min(34, step * 0.44));
 
-  const points = displayedRows.map((row, index) => {
-    const tasks = Number(row.tasks_confirmed || 0);
-    const x = padding.left + step * index + step / 2;
-    const y = padding.top + innerHeight - (tasks / maxTasks) * innerHeight;
-    return { x, y, tasks, row };
-  });
+  const seriesPoints = (field) =>
+    displayedRows.map((row, index) => {
+      const tasks = Number(row[field] || 0);
+      const x = padding.left + step * index + step / 2;
+      const y = padding.top + innerHeight - (tasks / maxTasks) * innerHeight;
+      return { x, y, tasks, row };
+    });
+  const toPath = (list) => list.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
 
-  const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+  const completedPoints = seriesPoints('tasks_completed');
+  const confirmedPoints = seriesPoints('tasks_confirmed');
   const labelEvery = displayedRows.length > 10 ? 2 : 1;
 
   return (
-    <div className="employee-stats-chart-scroll" role="img" aria-label="Évolution des tâches confirmées et du temps travaillé">
+    <div className="employee-stats-chart-scroll" role="img" aria-label="Évolution des tâches terminées, des tâches confirmées et du temps travaillé">
       <svg className="employee-stats-activity-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet">
         {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
           const y = padding.top + innerHeight - ratio * innerHeight;
@@ -212,7 +218,7 @@ function ActivityChart({ rows }) {
 
           return (
             <g key={row.date}>
-              <title>{`${formatLongDate(row.date)} — ${row.tasks_confirmed} tâche(s) confirmée(s), ${formatDurationShort(row.hours_worked_seconds)}`}</title>
+              <title>{`${formatLongDate(row.date)} — ${row.tasks_completed || 0} tâche(s) terminée(s), ${row.tasks_confirmed || 0} confirmée(s), ${formatDurationShort(row.hours_worked_seconds)}`}</title>
               <rect
                 className="employee-stats-chart-bar"
                 x={x}
@@ -231,9 +237,23 @@ function ActivityChart({ rows }) {
           );
         })}
 
-        <path className="employee-stats-chart-line" d={path} pathLength="1" />
-        {points.map((point, index) => (
-          <g key={`point-${point.row.date}`} className="employee-stats-chart-point-group" style={{ '--chart-delay': `${300 + index * 35}ms` }}>
+        {/* Confirmées : ligne verte en pointillés et points carrés, sous la courbe des terminées */}
+        <path className="employee-stats-chart-line employee-stats-chart-line--confirmed" d={toPath(confirmedPoints)} />
+        {confirmedPoints.map((point, index) => (
+          <g
+            key={`confirmed-${point.row.date}`}
+            className="employee-stats-chart-point-group employee-stats-chart-point-group--confirmed"
+            style={{ '--chart-delay': `${420 + index * 35}ms` }}
+          >
+            <rect className="employee-stats-chart-point-halo" x={point.x - 6} y={point.y - 6} width="12" height="12" rx="2" />
+            <rect className="employee-stats-chart-point" x={point.x - 3.5} y={point.y - 3.5} width="7" height="7" rx="1" />
+          </g>
+        ))}
+
+        {/* Terminées : ligne pleine et points ronds */}
+        <path className="employee-stats-chart-line" d={toPath(completedPoints)} pathLength="1" />
+        {completedPoints.map((point, index) => (
+          <g key={`completed-${point.row.date}`} className="employee-stats-chart-point-group" style={{ '--chart-delay': `${300 + index * 35}ms` }}>
             <circle className="employee-stats-chart-point-halo" cx={point.x} cy={point.y} r="7" />
             <circle className="employee-stats-chart-point" cx={point.x} cy={point.y} r="3.5" />
           </g>
@@ -315,7 +335,10 @@ function MyStats() {
     const rows = stats?.by_day || [];
     const periodDays = getPeriodDayCount(from, to);
     const activeDays = rows.filter(
-      (row) => Number(row.tasks_confirmed || 0) > 0 || Number(row.hours_worked_seconds || 0) > 0
+      (row) =>
+        Number(row.tasks_completed || 0) > 0 ||
+        Number(row.tasks_confirmed || 0) > 0 ||
+        Number(row.hours_worked_seconds || 0) > 0
     ).length;
 
     const bestDay = rows.reduce((best, row) => {
@@ -475,12 +498,13 @@ function MyStats() {
                     <p>
                       {stats.by_day.length > 14
                         ? 'Affichage des 14 derniers jours avec activité.'
-                        : 'Comparaison du temps travaillé et des tâches confirmées.'}
+                        : 'Comparaison du temps travaillé, des tâches terminées et des tâches confirmées.'}
                     </p>
                   </div>
                   <div className="employee-stats-chart-legend" aria-label="Légende du graphique">
                     <span><i className="employee-stats-legend-bar" /> Temps travaillé</span>
-                    <span><i className="employee-stats-legend-line" /> Tâches confirmées</span>
+                    <span><i className="employee-stats-legend-line" /> Tâches terminées</span>
+                    <span><i className="employee-stats-legend-line employee-stats-legend-line--confirmed" /> Tâches confirmées</span>
                   </div>
                 </header>
                 <ActivityChart rows={stats.by_day} />
