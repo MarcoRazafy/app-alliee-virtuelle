@@ -1,0 +1,67 @@
+import { deadlineInfo } from './deadlineBadge.js';
+
+const FINISHED = ['TERMINEE', 'CONFIRMEE'];
+
+const timeOf = (iso) => (iso ? new Date(iso).getTime() : 0);
+
+export function entrySeconds(entry, now = Date.now()) {
+  if (entry.running || !entry.end_time) {
+    return Math.max(0, Math.round((now - timeOf(entry.start_time)) / 1000));
+  }
+  return Number(entry.duration_seconds) || 0;
+}
+
+export function workedSecondsToday(entries = [], now = Date.now()) {
+  return entries.reduce((sum, entry) => sum + entrySeconds(entry, now), 0);
+}
+
+// La journée : le temps réellement passé (chrono), puis ce qui reste prévu, puis les échéances du jour.
+export function buildTimeline({ entries = [], myDay = [], tasks = [], today, now = Date.now() }) {
+  const worked = [...entries]
+    .sort((a, b) => timeOf(a.start_time) - timeOf(b.start_time))
+    .map((entry) => ({
+      key: `entry-${entry.id}`,
+      kind: entry.running || !entry.end_time ? 'running' : 'done',
+      taskId: entry.task_id,
+      title: entry.task_title || 'Tâche',
+      start: entry.start_time,
+      end: entry.running ? null : entry.end_time,
+      seconds: entrySeconds(entry, now),
+    }));
+
+  const workedTaskIds = new Set(entries.map((entry) => entry.task_id));
+  const planned = myDay
+    .map((item) => item.task_data || item)
+    .filter((task) => task?.id && !workedTaskIds.has(task.id) && !FINISHED.includes(task.status))
+    .map((task) => ({ key: `plan-${task.id}`, kind: 'planned', taskId: task.id, title: task.title }));
+
+  const plannedIds = new Set(planned.map((item) => item.taskId));
+  const deadlines = tasks
+    .filter((task) => !FINISHED.includes(task.status) && deadlineInfo(task.deadline, today)?.urgency === 'today')
+    .filter((task) => !plannedIds.has(task.id))
+    .map((task) => ({ key: `due-${task.id}`, kind: 'deadline', taskId: task.id, title: task.title }));
+
+  return [...worked, ...planned, ...deadlines];
+}
+
+function byDeadline(a, b) {
+  const da = a.deadline ? String(a.deadline) : '9999';
+  const db = b.deadline ? String(b.deadline) : '9999';
+  return da.localeCompare(db) || String(a.title).localeCompare(String(b.title), 'fr');
+}
+
+export function groupTasksByColumn(tasks = []) {
+  const columns = { todo: [], inProgress: [], review: [] };
+  tasks.forEach((task) => {
+    if (task.status === 'DECLAREE' || task.status === 'VALIDEE') columns.todo.push(task);
+    else if (task.status === 'EN_COURS') columns.inProgress.push(task);
+    else if (task.status === 'TERMINEE') columns.review.push(task);
+  });
+  Object.values(columns).forEach((list) => list.sort(byDeadline));
+  return columns;
+}
+
+export function countOverdue(tasks = [], today) {
+  return tasks.filter((task) => !FINISHED.includes(task.status) && deadlineInfo(task.deadline, today)?.urgency === 'overdue')
+    .length;
+}

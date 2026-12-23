@@ -109,7 +109,11 @@ async function requestMyDisconnect(req, res, next) {
 async function getMyCurrentSession(req, res, next) {
   try {
     const session = await sessionModel.findOpenSession(req.user.id);
-    res.status(200).json({ login_at: session ? session.login_at : null });
+    const limitHours = req.user.role === 'EMPLOYEE' ? env.employeeDailyConnectionLimitHours : 0;
+    res.status(200).json({
+      login_at: session ? session.login_at : null,
+      daily_limit_seconds: limitHours ? Math.round(limitHours * 3600) : null,
+    });
   } catch (err) {
     next(err);
   }

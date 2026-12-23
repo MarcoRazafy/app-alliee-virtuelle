@@ -1,48 +1,20 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import * as taskService from '../services/taskService';
 import * as statsService from '../services/statsService';
-import * as messageService from '../services/messageService';
+import * as sessionService from '../services/sessionService';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
-import AnimatedNumber from '../components/AnimatedNumber';
-import LottieIcon from '../components/LottieIcon';
+import NewTaskModal from '../components/employee/NewTaskModal';
 import { formatDurationShort, formatRelativeTime } from '../utils/formatters';
-import { STATUS_PILL, priorityPillClass, formatRelativeDeadline } from '../utils/taskStatus';
-import {
-  IconWorkspace,
-  IconCalendarCheck,
-  IconChecklist,
-  IconChat,
-  IconBarChart,
-  IconCalendarWeek,
-  IconFolder,
-  IconUser,
-  IconAlert,
-  IconCheckCircle,
-  IconClock,
-  IconExternalLink,
-  IconArrowRight,
-  IconPlay,
-  IconStop,
-  IconLayers,
-  IconMegaphone,
-} from '../components/icons';
+import { deadlineInfo } from '../utils/deadlineBadge';
 import { businessDayNow } from '../utils/businessDay';
+import { buildTimeline, countOverdue, groupTasksByColumn, workedSecondsToday } from '../utils/dashboardTimeline';
+import { IconCheckCircle, IconClock, IconPlay, IconStop, IconArrowRight } from '../components/icons';
+import '../styles/dashboard-timeline.css';
 
-const todayDateString = businessDayNow;
-
-const QUICK_LINKS = [
-  { to: '/workspace', label: 'Mon espace', icon: IconWorkspace },
-  { to: '/my-day', label: 'Ma journée', icon: IconCalendarCheck },
-  { to: '/tasks', label: 'Mes tâches', icon: IconChecklist },
-  { to: '/messaging', label: 'Messagerie', icon: IconChat, badgeKey: 'messages' },
-  { to: '/stats', label: 'Stats', icon: IconBarChart },
-  { to: '/planning', label: 'Planning', icon: IconCalendarWeek },
-  { to: '/resources', label: 'Ressources', icon: IconFolder },
-  { to: '/announcements', label: 'Annonces', icon: IconMegaphone },
-  { to: '/profile', label: 'Profil', icon: IconUser },
-];
+const COLUMN_LIMIT = 4;
+const TICK_MS = 30000;
 
 const ACTIVITY_META = {
   VALIDATE_MY_DAY: { icon: IconCheckCircle, variant: 'success', label: () => 'Vous avez validé votre journée' },
@@ -57,287 +29,309 @@ const ACTIVITY_META = {
   COMPLETE_TASK: { icon: IconCheckCircle, variant: 'success', label: (a) => `Tâche « ${a.task_title || ''} » terminée` },
 };
 
-function isLate(deadline) {
-  return new Date(deadline) < new Date(new Date().toDateString());
+const COLUMNS = [
+  { key: 'todo', label: 'À faire', tone: 'todo' },
+  { key: 'inProgress', label: 'En cours', tone: 'progress' },
+  { key: 'review', label: 'En attente de validation', tone: 'review' },
+];
+
+function clock(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function hoursLabel(seconds) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.round((seconds % 3600) / 60);
+  return minutes ? `${hours}h${String(minutes).padStart(2, '0')}` : `${hours}h`;
+}
+
+function longToday() {
+  const text = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+function ProgressRing({ value, max }) {
+  const ratio = max > 0 ? Math.min(1, value / max) : 0;
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  return (
+    <svg className="dbt-ring" viewBox="0 0 64 64" role="img" aria-label={`${Math.round(ratio * 100)} % du temps prévu`}>
+      <circle className="dbt-ring-track" cx="32" cy="32" r={radius} />
+      <circle
+        className="dbt-ring-value"
+        cx="32"
+        cy="32"
+        r={radius}
+        strokeDasharray={`${ratio * circumference} ${circumference}`}
+        transform="rotate(-90 32 32)"
+      />
+    </svg>
+  );
+}
+
+function TimelineItem({ item, location }) {
+  let time = '';
+  let meta = '';
+  if (item.kind === 'done') {
+    time = clock(item.start);
+    meta = `${clock(item.start)} – ${clock(item.end)} · ${formatDurationShort(item.seconds)}`;
+  } else if (item.kind === 'running') {
+    time = clock(item.start);
+    meta = `en cours · ${formatDurationShort(item.seconds)}`;
+  } else if (item.kind === 'planned') {
+    meta = 'prévu aujourd’hui';
+  } else {
+    meta = 'à rendre aujourd’hui';
+  }
+  const title = item.kind === 'deadline' ? `Échéance : ${item.title}` : item.title;
+  return (
+    <li className={`dbt-tl-item dbt-tl-item--${item.kind}`}>
+      <span className="dbt-tl-time">{time}</span>
+      <div className="dbt-tl-rail">
+        <Link to={`/tasks/${item.taskId}`} state={{ backgroundLocation: location }} className="dbt-tl-card">
+          <span className="dbt-tl-title">{title}</span>
+          <span className="dbt-tl-meta">{meta}</span>
+        </Link>
+      </div>
+    </li>
+  );
+}
+
+function TaskCard({ task, tone, today, location }) {
+  const info = task.status === 'TERMINEE' ? null : deadlineInfo(task.deadline, today);
+  return (
+    <Link
+      to={`/tasks/${task.id}`}
+      state={{ backgroundLocation: location }}
+      className={`dbt-task${tone === 'progress' && task.has_active_session ? ' dbt-task--active' : ''}`}
+    >
+      <span className="dbt-task-title">{task.title}</span>
+      {task.list_name && <span className="dbt-task-project">{task.list_name}</span>}
+      {task.status === 'DECLAREE' && <span className="dbt-task-meta">Pas encore validée par l’admin</span>}
+      {task.status === 'TERMINEE' && <span className="dbt-task-meta">Terminée, en attente de confirmation</span>}
+      {info && (
+        <span className={`dbt-task-due dbt-task-due--${info.urgency}`}>
+          {info.urgency === 'normal' ? `Échéance ${info.label}` : info.label}
+        </span>
+      )}
+    </Link>
+  );
 }
 
 function Dashboard() {
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [dayValidated, setDayValidated] = useState(false);
-  const [noTasksAvailable, setNoTasksAvailable] = useState(false);
-  const [todoCount, setTodoCount] = useState(0);
-  const [inProgressCount, setInProgressCount] = useState(0);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [secondsWorkedToday, setSecondsWorkedToday] = useState(0);
-  const [secondsConnectedToday, setSecondsConnectedToday] = useState(0);
-  const [urgentTasks, setUrgentTasks] = useState([]);
+  const [myDay, setMyDay] = useState([]);
+  const [tasks, setTasks] = useState([]);
+  const [entries, setEntries] = useState([]);
+  const [session, setSession] = useState(null);
+  const [weekConfirmed, setWeekConfirmed] = useState(0);
   const [activity, setActivity] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(Date.now());
+  const [createOpen, setCreateOpen] = useState(false);
 
-  const firstName = user?.full_name?.split(' ')[0] || '';
+  const today = businessDayNow();
+  const firstName = user?.first_name || user?.full_name?.split(' ')[0] || '';
+
+  const load = useCallback(async () => {
+    if (!user?.id) return;
+    const day = businessDayNow();
+    const [dayResult, tasksResult, timelogResult, sessionResult, activityResult] = await Promise.allSettled([
+      taskService.getMyDay(),
+      taskService.getTasks(),
+      statsService.getWeeklyTimelog(user.id, day),
+      sessionService.getMyCurrentSession(),
+      taskService.getMyActivity(),
+    ]);
+    if (dayResult.status === 'fulfilled') setMyDay(dayResult.value || []);
+    if (tasksResult.status === 'fulfilled') setTasks(tasksResult.value || []);
+    if (timelogResult.status === 'fulfilled') {
+      setEntries(timelogResult.value?.entries_by_day?.[day] || []);
+      const weekStart = timelogResult.value?.week_start_date;
+      if (weekStart) {
+        statsService
+          .getMyStats(weekStart, day)
+          .then((stats) => setWeekConfirmed(Number(stats?.summary?.tasks_confirmed) || 0))
+          .catch(() => {});
+      }
+    }
+    if (sessionResult.status === 'fulfilled') setSession(sessionResult.value);
+    if (activityResult.status === 'fulfilled') setActivity(activityResult.value || []);
+    setNow(Date.now());
+    setLoading(false);
+  }, [user?.id]);
 
   useEffect(() => {
     if (user?.role === 'ADMIN') {
       navigate('/admin', { replace: true });
-      return;
+      return undefined;
     }
-    if (user?.role !== 'EMPLOYEE') return;
+    if (user?.role !== 'EMPLOYEE') return undefined;
 
-    Promise.all([taskService.getMyDay(), taskService.getTasks()])
-      .then(([selection, allTasks]) => {
-        const selectionValidated = selection.length > 0 && selection.every((item) => item.validated_at);
-        const hasAvailableTasks = allTasks.some((task) => task.status === 'VALIDEE' || task.status === 'EN_COURS');
-        setNoTasksAvailable(!hasAvailableTasks);
-        setDayValidated(selectionValidated || !hasAvailableTasks);
-        setTodoCount(selection.filter((item) => item.task_data.status === 'VALIDEE').length);
-        setInProgressCount(selection.filter((item) => item.task_data.status === 'EN_COURS').length);
-      })
-      .finally(() => setLoading(false));
+    load();
+    const tick = window.setInterval(() => setNow(Date.now()), TICK_MS);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') load();
+    };
+    window.addEventListener('timelog:changed', load);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(tick);
+      window.removeEventListener('timelog:changed', load);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user?.role, navigate, load]);
 
-    taskService.getTasks({ priority: 'URGENT' }).then(setUrgentTasks);
-
-    Promise.all([messageService.getConversations(), messageService.getMessageGroups()]).then(([conversations, groups]) => {
-      const privateUnread = conversations.reduce((sum, conversation) => sum + (conversation.unread_count || 0), 0);
-      const groupUnread = groups.reduce((sum, group) => sum + (group.unread_count || 0), 0);
-      setUnreadCount(privateUnread + groupUnread);
-    });
-
-    const date = todayDateString();
-    statsService.getMyStats(date, date).then((stats) => {
-      setSecondsWorkedToday(stats.summary.total_hours_worked_seconds);
-      setSecondsConnectedToday(stats.summary.total_connected_seconds);
-    });
-
-    taskService.getMyActivity().then(setActivity);
-  }, [user, navigate]);
+  const timeline = useMemo(() => buildTimeline({ entries, myDay, tasks, today, now }), [entries, myDay, tasks, today, now]);
+  const columns = useMemo(() => groupTasksByColumn(tasks), [tasks]);
+  const overdue = useMemo(() => countOverdue(tasks, today), [tasks, today]);
+  const worked = workedSecondsToday(entries, now);
+  const limitSeconds = Number(session?.daily_limit_seconds) || 0;
+  const connectedSince = session?.login_at ? clock(session.login_at) : null;
+  const dayValidated = myDay.length > 0 && myDay.every((item) => item.validated_at);
 
   if (user?.role !== 'EMPLOYEE') {
     return null;
   }
 
   return (
-    <EmployeeLayout title="Dashboard" breadcrumb={[{ label: 'Accueil' }]} subtitle="Bienvenue sur votre espace employé" skeleton={loading ? 'dashboard' : null}>
-      <div className="dashboard-top-grid">
-        <div className="dash-hero">
-          <div className="dash-hero-watermark">
-            <img src="/logo-mark.png" alt="" />
-          </div>
-          <div className="dash-hero-info">
-            <h2 className="dash-hero-title">
-              Bonjour, {firstName}{' '}
-              <span className="wave-emoji" role="img" aria-label="Bonjour">👋</span>
+    <EmployeeLayout
+      title="Dashboard"
+      breadcrumb={[{ label: 'Accueil' }]}
+      subtitle={firstName ? `Bonjour ${firstName}, voici votre journée` : 'Voici votre journée'}
+      skeleton={loading ? 'dashboard' : null}
+    >
+      <div className="dbt-grid">
+        <section className="dbt-card dbt-day" aria-labelledby="dbt-day-title">
+          <p className="dbt-eyebrow">{longToday()}</p>
+          <div className="dbt-day-head">
+            <h2 id="dbt-day-title" className="dbt-day-title">
+              Ma journée
             </h2>
-            <p className="dash-hero-text">
-              {dayValidated
-                ? noTasksAvailable
-                  ? "Aucune tâche ne vous est assignée. Profitez-en pour parcourir librement la plateforme."
-                  : 'Heureux de vous revoir ! Voici un aperçu de votre journée.'
-                : 'Validez votre journée pour commencer à travailler sur vos tâches.'}
-            </p>
-          </div>
-          <div className="dash-hero-status">
             {dayValidated ? (
-              <>
-                <LottieIcon
-                  src="/icone/success.json"
-                  className="dash-hero-lottie"
-                  style={{ width: 72, height: 72 }}
-                  loop
-                  fallback={
-                    <span className="dash-hero-check">
-                      <IconCheckCircle />
-                    </span>
-                  }
-                />
-                <p className="dash-hero-status-title">
-                  {noTasksAvailable ? 'Plateforme accessible' : 'Journée validée'}
-                </p>
-                <p className="dash-hero-status-text">
-                  {noTasksAvailable ? 'Vous pouvez consulter tous vos espaces.' : 'Belle journée productive !'}
-                </p>
-              </>
+              <span className="dbt-badge dbt-badge--ok">
+                <IconCheckCircle /> Validée
+              </span>
             ) : (
-              <>
-                <span className="dash-hero-check dash-hero-check--pending">
-                  <IconCalendarCheck />
-                </span>
-                <p className="dash-hero-status-title">Journée non validée</p>
-                <Link to="/my-day" className="app-link">
-                  Valider ma journée <IconArrowRight />
-                </Link>
-              </>
+              <Link to="/my-day" className="dbt-badge dbt-badge--todo">
+                À valider
+              </Link>
             )}
           </div>
-          <span className="status-badge status-badge--validated dash-hero-badge">
-            <span className="status-dot" />
-            Compte actif
-          </span>
-        </div>
+          <p className="dbt-day-sub">
+            {connectedSince ? `Connecté depuis ${connectedSince} · ` : ''}
+            {formatDurationShort(worked)} travaillées
+          </p>
 
-        <div className="side-card">
-          <div className="side-card-header">
-            <p className="side-card-title">Aujourd'hui</p>
-            <Link to="/my-day" className="app-link">
-              Voir ma journée <IconArrowRight />
-            </Link>
-          </div>
-          <div className="stat-tile-grid">
-            <div className="stat-tile">
-              <span className="stat-tile-icon stat-tile-icon--blue">
-                <IconChecklist />
-              </span>
-              <div>
-                <AnimatedNumber className="stat-tile-value" value={todoCount} />
-                <div className="stat-tile-label">Tâches à faire</div>
-              </div>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-tile-icon stat-tile-icon--amber">
-                <IconClock />
-              </span>
-              <div>
-                <AnimatedNumber className="stat-tile-value" value={inProgressCount} />
-                <div className="stat-tile-label">En cours</div>
-              </div>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-tile-icon stat-tile-icon--purple">
-                <IconChat />
-              </span>
-              <div>
-                <AnimatedNumber className="stat-tile-value" value={unreadCount} />
-                <div className="stat-tile-label">Messages non lus</div>
-              </div>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-tile-icon stat-tile-icon--green">
-                <IconLayers />
-              </span>
-              <div>
-                <AnimatedNumber
-                  className="stat-tile-value"
-                  value={secondsWorkedToday}
-                  format={(value) => formatDurationShort(Math.round(value))}
-                />
-                <div className="stat-tile-label">Temps travaillé</div>
-              </div>
-            </div>
-            <div className="stat-tile">
-              <span className="stat-tile-icon stat-tile-icon--cyan">
-                <IconClock />
-              </span>
-              <div>
-                <AnimatedNumber
-                  className="stat-tile-value"
-                  value={secondsConnectedToday}
-                  format={(value) => formatDurationShort(Math.round(value))}
-                />
-                <div className="stat-tile-label">Temps de connexion</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="workspace-grid">
-        <div className="workspace-main">
-          <div className="side-card">
-            <div className="side-card-header">
-              <p className="side-card-title">Tâches urgentes</p>
-              <Link to="/tasks" className="app-link">
-                Voir toutes les tâches <IconArrowRight />
+          {timeline.length === 0 ? (
+            <div className="dbt-empty">
+              <p>Rien encore aujourd’hui.</p>
+              <Link to="/my-day" className="app-link">
+                Choisir mes tâches du jour <IconArrowRight />
               </Link>
             </div>
-            {urgentTasks.length === 0 && <div className="empty-state">Aucune tâche urgente pour le moment.</div>}
-            {urgentTasks.length > 0 && (
-              <div className="task-table-wrap">
-                <table className="task-table">
-                  <thead>
-                    <tr>
-                      <th>Tâche</th>
-                      <th>Projet / Contexte</th>
-                      <th>Échéance</th>
-                      <th>Statut</th>
-                      <th>Priorité</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {urgentTasks.map((task) => (
-                      <tr key={task.id}>
-                        <td>
-                          <Link to={`/tasks/${task.id}`} className="task-table-title">
-                            {task.title}
-                          </Link>
-                        </td>
-                        <td>{task.list_name && <span className="task-table-project">{task.list_name}</span>}</td>
-                        <td className={isLate(task.deadline) ? 'urgent-card-deadline--late' : ''}>
-                          {formatRelativeDeadline(task.deadline)}
-                        </td>
-                        <td>
-                          <span className={`pill ${STATUS_PILL[task.status]?.className || ''}`}>
-                            {STATUS_PILL[task.status]?.label || task.status}
-                          </span>
-                        </td>
-                        <td>
-                          <span className={`pill ${priorityPillClass(task.priority)}`}>{task.priority}</span>
-                        </td>
-                        <td>
-                          <Link to={`/tasks/${task.id}`} className="icon-link-btn" aria-label="Ouvrir la tâche">
-                            <IconExternalLink />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="workspace-side">
-          <div className="side-card">
-            <div className="side-card-header">
-              <p className="side-card-title">Accès rapides</p>
-            </div>
-            <div className="quick-grid">
-              {QUICK_LINKS.map(({ to, label, icon: Icon, badgeKey }) => (
-                <Link key={to} to={to} className="quick-card">
-                  <span className="quick-card-icon">
-                    <Icon />
-                  </span>
-                  <span className="quick-card-label">{label}</span>
-                  {badgeKey === 'messages' && unreadCount > 0 && <span className="quick-card-badge">{unreadCount}</span>}
-                </Link>
+          ) : (
+            <ol className="dbt-tl">
+              {timeline.map((item) => (
+                <TimelineItem key={item.key} item={item} location={location} />
               ))}
+            </ol>
+          )}
+          <Link to="/my-day" className="app-link dbt-day-link">
+            Voir ma journée complète <IconArrowRight />
+          </Link>
+        </section>
+
+        <div className="dbt-main">
+          <section className="dbt-kpis" aria-label="Chiffres clés">
+            <div className="dbt-card dbt-kpi dbt-kpi--ring">
+              <ProgressRing value={worked} max={limitSeconds || Math.max(worked, 1)} />
+              <div>
+                <p className="dbt-kpi-value">{formatDurationShort(worked)}</p>
+                <p className="dbt-kpi-label">
+                  {limitSeconds ? `sur ${hoursLabel(limitSeconds)} prévues` : 'travaillées aujourd’hui'}
+                </p>
+              </div>
             </div>
-          </div>
+            <Link to="/stats" className="dbt-card dbt-kpi">
+              <p className="dbt-kpi-value">
+                {weekConfirmed} tâche{weekConfirmed > 1 ? 's' : ''}
+              </p>
+              <p className="dbt-kpi-label">confirmée{weekConfirmed > 1 ? 's' : ''} cette semaine</p>
+            </Link>
+            <Link to="/tasks" className={`dbt-card dbt-kpi${overdue > 0 ? ' dbt-kpi--alert' : ''}`}>
+              <p className="dbt-kpi-value">{overdue > 0 ? `${overdue} en retard` : 'Aucun retard'}</p>
+              <p className="dbt-kpi-label">{overdue > 0 ? 'à traiter en priorité' : 'toutes les échéances sont tenues'}</p>
+            </Link>
+          </section>
+
+          <section className="dbt-card" aria-labelledby="dbt-tasks-title">
+            <div className="dbt-card-head">
+              <h2 id="dbt-tasks-title" className="dbt-card-title">
+                Mes tâches
+              </h2>
+              <div className="dbt-card-actions">
+                <Link to="/tasks" className="app-link">
+                  Toutes mes tâches <IconArrowRight />
+                </Link>
+                <button type="button" className="btn btn-primary dbt-new" onClick={() => setCreateOpen(true)}>
+                  + Nouvelle tâche
+                </button>
+              </div>
+            </div>
+            <div className="dbt-board">
+              {COLUMNS.map((column) => {
+                const list = columns[column.key];
+                return (
+                  <div key={column.key} className={`dbt-col dbt-col--${column.tone}`}>
+                    <p className="dbt-col-title">
+                      {column.label} · {list.length}
+                    </p>
+                    {list.length === 0 && <p className="dbt-col-empty">Rien ici.</p>}
+                    {list.slice(0, COLUMN_LIMIT).map((task) => (
+                      <TaskCard key={task.id} task={task} tone={column.tone} today={today} location={location} />
+                    ))}
+                    {list.length > COLUMN_LIMIT && (
+                      <Link to="/tasks" className="dbt-col-more">
+                        + {list.length - COLUMN_LIMIT} autre{list.length - COLUMN_LIMIT > 1 ? 's' : ''}
+                      </Link>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="dbt-card" aria-labelledby="dbt-activity-title">
+            <h2 id="dbt-activity-title" className="dbt-card-title">
+              Activité récente
+            </h2>
+            {activity.length === 0 && <p className="dbt-col-empty">Aucune activité récente.</p>}
+            <ul className="dbt-activity">
+              {activity.slice(0, 6).map((entry, index) => {
+                const meta = ACTIVITY_META[entry.action];
+                if (!meta) return null;
+                const Icon = meta.icon;
+                return (
+                  <li key={`${entry.timestamp}-${index}`} className="dbt-activity-item">
+                    <span className={`activity-icon activity-icon--${meta.variant}`}>
+                      <Icon />
+                    </span>
+                    <span className="dbt-activity-text">{meta.label(entry)}</span>
+                    <span className="dbt-activity-time">{formatRelativeTime(entry.timestamp)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
       </div>
 
-      <div className="side-card dashboard-activity">
-        <div className="side-card-header">
-          <p className="side-card-title">Activité récente</p>
-        </div>
-        {activity.length === 0 && <div className="empty-state">Aucune activité récente.</div>}
-        {activity.map((entry, index) => {
-          const meta = ACTIVITY_META[entry.action];
-          if (!meta) return null;
-          const Icon = meta.icon;
-          return (
-            <div key={index} className="activity-item">
-              <span className={`activity-icon activity-icon--${meta.variant}`}>
-                <Icon />
-              </span>
-              <span className="activity-text">{meta.label(entry)}</span>
-              <span className="activity-time">{formatRelativeTime(entry.timestamp)}</span>
-            </div>
-          );
-        })}
-      </div>
+      <NewTaskModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={load} />
     </EmployeeLayout>
   );
 }
