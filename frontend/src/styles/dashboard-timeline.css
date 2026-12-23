@@ -350,6 +350,36 @@ a.dbt-kpi:focus-visible {
   border-color: var(--color-accent);
 }
 
+/* Glisser-déposer entre colonnes */
+.dbt-task[draggable='true'] {
+  cursor: grab;
+}
+.dbt-task[draggable='true']:active {
+  cursor: grabbing;
+}
+.dbt-task--dragging {
+  opacity: 0.4;
+}
+.dbt-col {
+  border: 1px dashed transparent;
+  transition: border-color 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+}
+.dbt-col--droppable {
+  border-color: var(--color-accent);
+}
+.dbt-col--over {
+  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg-primary-alt));
+}
+.dbt-col--blocked {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dbt-col,
+  .dbt-task {
+    transition: none;
+  }
+}
+
 .dbt-task-title {
   font-size: 14px;
   font-weight: 600;

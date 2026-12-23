@@ -9,7 +9,8 @@ import NewTaskModal from '../components/employee/NewTaskModal';
 import { formatDurationShort, formatRelativeTime } from '../utils/formatters';
 import { deadlineInfo } from '../utils/deadlineBadge';
 import { businessDayNow } from '../utils/businessDay';
-import { buildTimeline, countOverdue, groupTasksByColumn, workedSecondsToday } from '../utils/dashboardTimeline';
+import { boardMove, buildTimeline, countOverdue, groupTasksByColumn, workedSecondsToday } from '../utils/dashboardTimeline';
+import { notifyError, notifySuccess } from '../utils/toast';
 import { IconCheckCircle, IconClock, IconPlay, IconStop, IconArrowRight } from '../components/icons';
 import '../styles/dashboard-timeline.css';
 
@@ -98,13 +99,23 @@ function TimelineItem({ item, location }) {
   );
 }
 
-function TaskCard({ task, tone, today, location }) {
+function TaskCard({ task, tone, today, location, dragging, onDragStart, onDragEnd }) {
   const info = task.status === 'TERMINEE' ? null : deadlineInfo(task.deadline, today);
+  const classes = ['dbt-task'];
+  if (tone === 'progress' && task.has_active_session) classes.push('dbt-task--active');
+  if (dragging) classes.push('dbt-task--dragging');
   return (
     <Link
       to={`/tasks/${task.id}`}
       state={{ backgroundLocation: location }}
-      className={`dbt-task${tone === 'progress' && task.has_active_session ? ' dbt-task--active' : ''}`}
+      className={classes.join(' ')}
+      draggable
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', String(task.id));
+        onDragStart(task);
+      }}
+      onDragEnd={onDragEnd}
     >
       <span className="dbt-task-title">{task.title}</span>
       {task.list_name && <span className="dbt-task-project">{task.list_name}</span>}
@@ -188,6 +199,53 @@ function Dashboard() {
 
   const timeline = useMemo(() => buildTimeline({ entries, myDay, tasks, today, now }), [entries, myDay, tasks, today, now]);
   const columns = useMemo(() => groupTasksByColumn(tasks), [tasks]);
+  const [dragTask, setDragTask] = useState(null);
+  const [dropTarget, setDropTarget] = useState(null);
+
+  const endDrag = () => {
+    setDragTask(null);
+    setDropTarget(null);
+  };
+
+  const dropOn = async (columnKey) => {
+    const task = dragTask;
+    endDrag();
+    if (!task) return;
+    const { action, reason } = boardMove(task, columnKey);
+    if (!action) {
+      if (reason) notifyError(reason);
+      return;
+    }
+    const nextStatus = action === 'start' ? 'EN_COURS' : 'TERMINEE';
+    const previous = tasks;
+    setTasks((list) =>
+      list.map((item) => {
+        if (item.id === task.id) return { ...item, status: nextStatus, has_active_session: action === 'start' };
+        if (action === 'start') return { ...item, has_active_session: false };
+        return item;
+      })
+    );
+    try {
+      if (action === 'start') {
+        const result = await taskService.startTimelog(task.id);
+        notifySuccess(
+          result?.switchedFromTaskId
+            ? `Chrono précédent arrêté (${formatDurationShort(result.switchedFromDuration)}), chrono démarré sur « ${task.title} »`
+            : `Chrono démarré sur « ${task.title} »`
+        );
+      } else {
+        await taskService.completeTask(task.id);
+        notifySuccess(`« ${task.title} » est terminée et attend la validation`);
+      }
+    } catch (err) {
+      setTasks(previous);
+      const data = err.response?.data;
+      const message = typeof data?.error === 'string' ? data.error : data?.error?.message;
+      notifyError(typeof message === 'string' ? message : 'Impossible de déplacer la tâche');
+    } finally {
+      load();
+    }
+  };
   const overdue = useMemo(() => countOverdue(tasks, today), [tasks, today]);
   const worked = workedSecondsToday(entries, now);
   const limitSeconds = Number(session?.daily_limit_seconds) || 0;
@@ -286,14 +344,44 @@ function Dashboard() {
             <div className="dbt-board">
               {COLUMNS.map((column) => {
                 const list = columns[column.key];
+                const move = dragTask ? boardMove(dragTask, column.key) : null;
+                const colClasses = [`dbt-col dbt-col--${column.tone}`];
+                if (move?.action) colClasses.push('dbt-col--droppable');
+                if (move?.action && dropTarget === column.key) colClasses.push('dbt-col--over');
+                if (move && !move.action && move.reason) colClasses.push('dbt-col--blocked');
                 return (
-                  <div key={column.key} className={`dbt-col dbt-col--${column.tone}`}>
+                  <div
+                    key={column.key}
+                    className={colClasses.join(' ')}
+                    onDragOver={(event) => {
+                      if (!dragTask) return;
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = 'move';
+                      if (dropTarget !== column.key) setDropTarget(column.key);
+                    }}
+                    onDragLeave={(event) => {
+                      if (!event.currentTarget.contains(event.relatedTarget)) setDropTarget(null);
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      dropOn(column.key);
+                    }}
+                  >
                     <p className="dbt-col-title">
                       {column.label} · {list.length}
                     </p>
                     {list.length === 0 && <p className="dbt-col-empty">Rien ici.</p>}
                     {list.slice(0, COLUMN_LIMIT).map((task) => (
-                      <TaskCard key={task.id} task={task} tone={column.tone} today={today} location={location} />
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        tone={column.tone}
+                        today={today}
+                        location={location}
+                        dragging={dragTask?.id === task.id}
+                        onDragStart={setDragTask}
+                        onDragEnd={endDrag}
+                      />
                     ))}
                     {list.length > COLUMN_LIMIT && (
                       <Link to="/tasks" className="dbt-col-more">

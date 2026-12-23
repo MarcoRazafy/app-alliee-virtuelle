@@ -90,12 +90,16 @@ export function updateTaskDescription(id, description) {
   });
 }
 
-export function completeTask(id) {
-  return api.post(`/api/tasks/${id}/complete`).then((res) => res.data);
-}
-
 function notifyTimelogChanged() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('timelog:changed'));
+}
+
+export function completeTask(id) {
+  // Terminer arrête aussi le chrono de la tâche : le widget du chrono doit se rafraîchir.
+  return api.post(`/api/tasks/${id}/complete`).then((res) => {
+    notifyTimelogChanged();
+    return res.data;
+  });
 }
 
 export function startTimelog(taskId) {

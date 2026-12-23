@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTimeline, countOverdue, groupTasksByColumn, workedSecondsToday } from './dashboardTimeline.js';
+import { boardMove, buildTimeline, countOverdue, groupTasksByColumn, workedSecondsToday } from './dashboardTimeline.js';
 
 process.env.TZ = 'Indian/Antananarivo';
 
@@ -66,4 +66,16 @@ test('retards : seulement les tâches non terminées dont l’échéance est pas
     { status: 'VALIDEE', deadline: null },
   ];
   assert.equal(countOverdue(tasks, TODAY), 2);
+});
+
+test('glisser-déposer : seuls les passages autorisés à un employé', () => {
+  assert.deepEqual(boardMove({ status: 'VALIDEE' }, 'inProgress'), { action: 'start', reason: null });
+  assert.deepEqual(boardMove({ status: 'TERMINEE' }, 'inProgress'), { action: 'start', reason: null });
+  assert.deepEqual(boardMove({ status: 'EN_COURS' }, 'review'), { action: 'complete', reason: null });
+  assert.equal(boardMove({ status: 'EN_COURS' }, 'inProgress').action, null);
+  assert.equal(boardMove({ status: 'EN_COURS' }, 'inProgress').reason, null);
+  assert.match(boardMove({ status: 'DECLAREE' }, 'inProgress').reason, /validée par l’admin/);
+  assert.match(boardMove({ status: 'VALIDEE' }, 'review').reason, /Démarrez d’abord/);
+  assert.match(boardMove({ status: 'EN_COURS' }, 'todo').reason, /revenir/);
+  assert.equal(boardMove({ status: 'DECLAREE' }, 'todo').reason, null);
 });

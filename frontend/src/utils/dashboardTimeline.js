@@ -61,6 +61,30 @@ export function groupTasksByColumn(tasks = []) {
   return columns;
 }
 
+const COLUMN_OF_STATUS = { DECLAREE: 'todo', VALIDEE: 'todo', EN_COURS: 'inProgress', TERMINEE: 'review' };
+
+/**
+ * Ce que fait le dépôt d'une tâche dans une colonne du tableau « Mes tâches ».
+ * Seuls les passages que le serveur autorise à un employé sont acceptés :
+ * démarrer le chrono (→ En cours) et terminer (En cours → En attente).
+ * Retourne { action: 'start' | 'complete' | null, reason }.
+ */
+export function boardMove(task, target) {
+  const from = COLUMN_OF_STATUS[task?.status];
+  if (!from || from === target) return { action: null, reason: null };
+  if (target === 'inProgress') {
+    if (task.status === 'DECLAREE') {
+      return { action: null, reason: 'Cette tâche doit d’abord être validée par l’admin.' };
+    }
+    return { action: 'start', reason: null };
+  }
+  if (target === 'review') {
+    if (task.status === 'EN_COURS') return { action: 'complete', reason: null };
+    return { action: null, reason: 'Démarrez d’abord la tâche : seule une tâche En cours peut passer en attente de validation.' };
+  }
+  return { action: null, reason: 'Une tâche commencée ne peut pas revenir dans « À faire ».' };
+}
+
 export function countOverdue(tasks = [], today) {
   return tasks.filter((task) => !FINISHED.includes(task.status) && deadlineInfo(task.deadline, today)?.urgency === 'overdue')
     .length;
