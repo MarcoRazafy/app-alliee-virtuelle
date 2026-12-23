@@ -14,6 +14,7 @@ function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSplash, setShowSplash] = useState(false);
   const login = useAuthStore((state) => state.login);
+  const user = useAuthStore((state) => state.user);
   const error = useAuthStore((state) => state.error);
   const navigate = useNavigate();
   const timerRef = useRef(null);
@@ -23,7 +24,10 @@ function Login() {
   async function handleSubmit(e) {
     e.preventDefault();
     setIsSubmitting(true);
-    const success = await login(identifier, password);
+    const form = new FormData(e.currentTarget);
+    const id = String(form.get('identifier') || identifier).trim();
+    const pwd = String(form.get('password') || password);
+    const success = await login(id, pwd);
     if (success) {
       setShowSplash(true);
       timerRef.current = setTimeout(() => navigate('/dashboard'), SPLASH_DURATION);
@@ -33,7 +37,7 @@ function Login() {
   }
 
   if (showSplash) {
-    return <SplashScreen duration={SPLASH_DURATION} />;
+    return <SplashScreen duration={SPLASH_DURATION} user={user} />;
   }
 
   return (
@@ -51,7 +55,9 @@ function Login() {
           <label htmlFor="identifier">Email ou nom d'utilisateur</label>
           <input
             id="identifier"
+            name="identifier"
             type="text"
+            autoComplete="username"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             placeholder="vous@exemple.com"
@@ -62,6 +68,7 @@ function Login() {
           <label htmlFor="password">Mot de passe</label>
           <PasswordInput
             id="password"
+            name="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
