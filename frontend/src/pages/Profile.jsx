@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import NotificationToggle from '../components/NotificationToggle';
 import AlarmSoundSettings from '../components/AlarmSoundSettings';
@@ -91,10 +92,23 @@ function MetricCard({ icon, label, value, helper, variant = 'blue' }) {
   );
 }
 
+const PROFILE_TABS = [
+  { id: 'profil', label: 'Mon profil' },
+  { id: 'evaluations', label: 'Mes évaluations' },
+];
+
 function Profile() {
   const authUser = useAuthStore((state) => state.user);
   const fileInputRef = useRef(null);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('onglet') === 'evaluations' ? 'evaluations' : 'profil';
+  const selectTab = (tab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'evaluations') next.set('onglet', 'evaluations');
+    else next.delete('onglet');
+    setSearchParams(next, { replace: true });
+  };
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({
     first_name: '',
@@ -355,6 +369,32 @@ function Profile() {
       subtitle='Gérez vos informations personnelles et vos préférences'
     >
       <section className="employee-profile-page">
+        <div className="profile-tabs" role="tablist" aria-label="Sections du profil">
+          {PROFILE_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`profile-tab-${tab.id}`}
+              aria-selected={activeTab === tab.id}
+              aria-controls={`profile-panel-${tab.id}`}
+              tabIndex={activeTab === tab.id ? 0 : -1}
+              className="profile-tab"
+              onClick={() => selectTab(tab.id)}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                const other = PROFILE_TABS.find((t) => t.id !== tab.id);
+                selectTab(other.id);
+                document.getElementById(`profile-tab-${other.id}`)?.focus();
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === 'profil' && (
+        <div id="profile-panel-profil" role="tabpanel" aria-labelledby="profile-tab-profil" className="profile-tabpanel">
         <div className="profile-top-grid">
           <article className="profile-hero-card">
             <div className="profile-avatar-wrap">
@@ -631,9 +671,14 @@ function Profile() {
           </div>
         </div>
 
-        <div className="profile-evaluations">
-          <MyEvaluations />
         </div>
+        )}
+
+        {activeTab === 'evaluations' && (
+          <div id="profile-panel-evaluations" role="tabpanel" aria-labelledby="profile-tab-evaluations" className="profile-tabpanel profile-evaluations">
+            <MyEvaluations />
+          </div>
+        )}
       </section>
     </EmployeeLayout>
   );
