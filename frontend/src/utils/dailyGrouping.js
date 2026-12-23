@@ -5,6 +5,12 @@ export function priorityRank(priority) {
   return rank === undefined ? 99 : rank;
 }
 
+export function shortProjectLabel(project) {
+  const parts = String(project || '').split(' › ').filter(Boolean);
+  if (parts.length === 0) return 'Sans projet';
+  return parts.length > 2 ? parts.slice(-2).join(' › ') : parts.join(' › ');
+}
+
 export function projectPath(task) {
   const parts = [task?.space_name, task?.folder_name, task?.list_name].filter(Boolean);
   return parts.length > 0 ? parts.join(' › ') : 'Sans projet';

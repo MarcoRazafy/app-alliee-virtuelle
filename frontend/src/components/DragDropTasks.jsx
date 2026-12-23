@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { deadlineInfo, formatDeadlineDate } from '../utils/deadlineBadge';
+import { IconPlus, IconX } from './icons';
 
 const ITEM_TYPE = 'TASK';
 const OPEN_DELAY_MS = 250;
@@ -145,6 +146,17 @@ function DraggableTask({ task, index, column, order, moveTask, onToggleTask, onO
         <RequestControl task={task} requestState={requestState} onRequest={onRequest} />
       ) : (
         <span className="task-card-priority">{task.priority}</span>
+      )}
+      {canToggle && (
+        <button
+          type="button"
+          className={`task-card-toggle task-card-toggle--${column === 'available' ? 'add' : 'remove'}`}
+          aria-label={column === 'available' ? `Ajouter « ${task.title} »` : `Retirer « ${task.title} »`}
+          title={column === 'available' ? 'Ajouter' : 'Retirer'}
+          onClick={() => onToggleTask(column, index)}
+        >
+          {column === 'available' ? <IconPlus /> : <IconX />}
+        </button>
       )}
     </div>
   );

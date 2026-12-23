@@ -222,3 +222,241 @@
   font-size: 12.5px;
   color: var(--color-text-muted);
 }
+
+/* ---------- Ma journée : deux étapes (To do du matin → Daily du soir) ---------- */
+.day-stepper {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--color-bg-secondary);
+}
+.day-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 18px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+.day-step + .day-step {
+  border-left: 1px solid var(--color-border);
+}
+.day-step:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+}
+.day-step:focus-visible {
+  outline: 3px solid var(--color-accent-light);
+  outline-offset: -3px;
+}
+.day-step:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.day-step--active {
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+.day-step-dot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text-muted) 22%, transparent);
+  color: var(--color-text-primary);
+  font-weight: 800;
+  font-size: 14px;
+}
+.day-step-dot svg {
+  width: 16px;
+  height: 16px;
+}
+.day-step--active .day-step-dot {
+  background: var(--color-accent);
+  color: #fff;
+}
+.day-step--done .day-step-dot {
+  background: var(--color-success);
+  color: #06210f;
+}
+.day-step-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.day-step-label {
+  font-size: 15px;
+  font-weight: 700;
+}
+.day-step-info {
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+.day-panel > .info-banner {
+  margin-bottom: 16px;
+}
+
+/* Récap « To do du 23/12 · 5 tâches » */
+.day-recap {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-primary);
+}
+.day-recap-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.day-recap-meta {
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.day-recap-status {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+.day-recap-status--pending {
+  color: var(--color-warning);
+  font-weight: 600;
+}
+.day-recap-group + .day-recap-group {
+  margin-top: 10px;
+}
+.day-recap-project {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-accent-lighter);
+}
+.day-recap-list {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+.day-recap-list li::marker {
+  color: var(--color-text-secondary);
+}
+
+/* Barre d'actions collée en bas */
+.day-actionbar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-bg-secondary) 94%, transparent);
+  backdrop-filter: blur(8px);
+}
+.day-actionbar-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-right: auto;
+}
+.day-actionbar-hint {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.day-actionbar .btn-primary svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Bouton + / × sur chaque tâche (alternative au glisser-déposer) */
+.task-card-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: -4px -6px -4px 0;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.task-card-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+.task-card-toggle--add:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+}
+.task-card-toggle--remove:hover {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+.task-card-toggle:focus-visible {
+  outline: 3px solid var(--color-accent-light);
+  outline-offset: 2px;
+}
+
+@media (max-width: 720px) {
+  .day-stepper {
+    grid-template-columns: 1fr;
+  }
+  .day-step + .day-step {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .day-actionbar {
+    bottom: 8px;
+  }
+  .day-actionbar-secondary {
+    width: 100%;
+    margin-right: 0;
+  }
+  .day-actionbar-secondary > * {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+  }
+  .day-actionbar .btn-primary {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-step,
+  .task-card-toggle {
+    transition: none;
+  }
+}

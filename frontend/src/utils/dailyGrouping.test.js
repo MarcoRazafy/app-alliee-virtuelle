@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupByProject, projectPath, priorityRank } from './dailyGrouping.js';
+import { groupByProject, projectPath, priorityRank, shortProjectLabel } from './dailyGrouping.js';
 
 const task = (title, priority, space, folder, list) => ({
   title,
@@ -72,4 +72,11 @@ test('une priorité inconnue ou absente ne remonte pas en tête', () => {
 test('une liste vide ne fait pas planter le regroupement', () => {
   assert.deepEqual(groupByProject([]), []);
   assert.deepEqual(groupByProject(null), []);
+});
+
+test('shortProjectLabel garde les deux derniers niveaux du chemin', () => {
+  assert.equal(shortProjectLabel('Espace Opérations › Interne › Marketing'), 'Interne › Marketing');
+  assert.equal(shortProjectLabel('Clients › Facturation'), 'Clients › Facturation');
+  assert.equal(shortProjectLabel('Sans projet'), 'Sans projet');
+  assert.equal(shortProjectLabel(''), 'Sans projet');
 });
