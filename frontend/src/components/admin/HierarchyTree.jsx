@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useState } from 'react';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
-import { IconLayers, IconFolder, IconChecklist, IconChevronDown, IconPlus, IconPencil, IconTrash, IconDots } from '../icons';
+import { IconLayers, IconFolder, IconChecklist, IconChevronDown, IconPlus, IconPencil, IconTrash, IconDots, IconSearch } from '../icons';
+import { filterTree } from '../../utils/projectOverview';
 
 function NodeActionsMenu({ open, onToggle, onClose, actions, disabled, triggerLabel }) {
   return (
@@ -46,9 +47,13 @@ function HierarchyTree({
   onAddTask,
   onHierarchyDeleted,
   selectedListId,
+  selectedSpaceId = null,
+  onSelectSpace,
+  onTreeLoaded,
   refreshKey = 0,
 }) {
   const [tree, setTree] = useState([]);
+  const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(null);
   const [newName, setNewName] = useState('');
   const [renaming, setRenaming] = useState(null);
@@ -69,7 +74,10 @@ function HierarchyTree({
   function loadTree() {
     hierarchyService
       .getSpacesTree()
-      .then(setTree)
+      .then((data) => {
+        setTree(data);
+        onTreeLoaded?.(data);
+      })
       .catch((err) => notifyError(err.response?.data?.error || "Impossible de charger l'arborescence"));
   }
 
@@ -199,6 +207,9 @@ function HierarchyTree({
     );
   }
 
+  const visibleTree = filterTree(tree, query);
+  const searching = query.trim().length > 0;
+
   return (
     <div className="lists-tree">
       <button type="button" className="tree-add-root" onClick={() => startCreating('space', null)}>
@@ -206,10 +217,25 @@ function HierarchyTree({
       </button>
       {renderCreateForm('space', null, "Nom de l'espace")}
 
-      {tree.length === 0 && <p className="tree-empty">Aucun espace créé pour le moment.</p>}
+      {tree.length > 0 && (
+        <label className="tree-search">
+          <IconSearch />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filtrer les listes…"
+            aria-label="Filtrer l’arborescence"
+          />
+        </label>
+      )}
 
-      {tree.map((space) => {
-        const spaceOpen = !collapsed.has(space.id);
+      {tree.length === 0 && <p className="tree-empty">Aucun espace créé pour le moment.</p>}
+      {tree.length > 0 && visibleTree.length === 0 && <p className="tree-empty">Aucun résultat pour « {query.trim()} ».</p>}
+
+      {visibleTree.map((space) => {
+        // Pendant une recherche, tout est déplié pour montrer les résultats.
+        const spaceOpen = searching || !collapsed.has(space.id);
         return (
           <div key={space.id} className="tree-space">
             <div className="tree-row tree-row--space">
@@ -224,7 +250,14 @@ function HierarchyTree({
               <span className="tree-icon">
                 <IconLayers />
               </span>
-              <span className="tree-label" title={space.name}>{space.name}</span>
+              <button
+                type="button"
+                className={`tree-space-select${selectedSpaceId === space.id && !selectedListId ? ' tree-space-select--active' : ''}`}
+                onClick={() => onSelectSpace?.(space)}
+                title={`Vue d’ensemble de ${space.name}`}
+              >
+                <span className="tree-label">{space.name}</span>
+              </button>
               <NodeActionsMenu
                 open={openMenu === `space:${space.id}`}
                 onToggle={() => setOpenMenu((cur) => (cur === `space:${space.id}` ? null : `space:${space.id}`))}
@@ -243,7 +276,7 @@ function HierarchyTree({
 
             {spaceOpen &&
               space.folders.map((folder) => {
-                const folderOpen = !collapsed.has(folder.id);
+                const folderOpen = searching || !collapsed.has(folder.id);
                 return (
                   <div key={folder.id} className="tree-folder">
                     <div className="tree-row tree-row--folder">
@@ -296,6 +329,13 @@ function HierarchyTree({
                               <IconChecklist />
                             </span>
                             <span className="tree-label" title={list.name}>{list.name}</span>
+                            {list.late_count > 0 && (
+                              <span
+                                className="tree-late-dot"
+                                title={`${list.late_count} tâche${list.late_count > 1 ? 's' : ''} en retard`}
+                                aria-label={`${list.late_count} en retard`}
+                              />
+                            )}
                             <span className="tree-count">{list.task_count}</span>
                           </button>
                           <NodeActionsMenu

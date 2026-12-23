@@ -1,12 +1,24 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import HierarchyTree from '../../components/admin/HierarchyTree';
 import * as taskService from '../../services/taskService';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
-import { formatDate } from '../../utils/formatters';
 import MoveTasksDialog from '../../components/MoveTasksDialog';
-import { IconChecklist, IconExternalLink, IconFolder, IconPlus, IconTrash } from '../../components/icons';
+import {
+  IconAlert,
+  IconArrowLeft,
+  IconArrowRight,
+  IconChecklist,
+  IconChevronDown,
+  IconExternalLink,
+  IconFolder,
+  IconPlus,
+  IconTrash,
+} from '../../components/icons';
+import { STATUS_ORDER, confirmedPercent, defaultSpaceId, spaceOverview, statusSegments } from '../../utils/projectOverview';
+import { deadlineCell, isLateTask } from '../../utils/myTasksView';
+import { businessDayNow } from '../../utils/businessDay';
 import '../../styles/admin.css';
 
 const STATUS_GROUPS = [
@@ -19,6 +31,121 @@ const STATUS_GROUPS = [
 
 const PRIORITY_CLS = { URGENT: 'urgent', HAUTE: 'haute', NORMALE: 'normale', FAIBLE: 'faible' };
 
+/** Barre empilée des statuts (couleur + motif pour « Terminée », détail au survol et pour les lecteurs d'écran). */
+function StatusBar({ counts, label }) {
+  const segments = statusSegments(counts);
+  const summary = STATUS_ORDER.map((s) => `${Number(counts?.[s.key] || 0)} ${s.label.toLowerCase()}`).join(', ');
+  return (
+    <div className="lists-sbar" role="img" aria-label={`${label} : ${summary}`}>
+      {segments.map((seg, index) => (
+        <span
+          key={seg.key}
+          className={`lists-sbar-seg lists-sbar-seg--${seg.tone}`}
+          style={{ width: `${seg.percent}%`, animationDelay: `${index * 60}ms` }}
+          title={`${seg.label} : ${seg.count}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function StatusLegend() {
+  return (
+    <div className="lists-legend" aria-hidden="true">
+      {STATUS_ORDER.map((s) => (
+        <span key={s.key}>
+          <i className={`lists-sbar-seg--${s.tone}`} />
+          {s.label}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function SpaceOverview({ space, onOpenList }) {
+  const { lists, totals, folderCount } = useMemo(() => spaceOverview(space), [space]);
+  return (
+    <div className="lists-overview">
+      <div className="lists-content-header">
+        <div>
+          <span className="lists-content-eyebrow">{space.name}</span>
+          <h2 className="lists-content-title">Vue d’ensemble</h2>
+        </div>
+      </div>
+
+      {lists.length === 0 ? (
+        <div className="lists-empty lists-empty--inline">
+          <span className="lists-empty-icon">
+            <IconFolder />
+          </span>
+          <h3>{folderCount === 0 ? 'Cet espace est vide' : 'Aucune liste dans cet espace'}</h3>
+          <p>
+            {folderCount === 0
+              ? 'Ajoutez un projet depuis le menu ⋮ de l’espace, puis une liste pour y ranger des tâches.'
+              : 'Ajoutez une liste depuis le menu ⋮ d’un projet pour y ranger des tâches.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="lists-kpis">
+            <div className="lists-kpi">
+              <span>Listes</span>
+              <strong>{totals.lists}</strong>
+            </div>
+            <div className="lists-kpi">
+              <span>Tâches</span>
+              <strong>{totals.tasks}</strong>
+            </div>
+            <div className="lists-kpi lists-kpi--warn">
+              <span>À valider</span>
+              <strong>{totals.declared}</strong>
+            </div>
+            <div className={`lists-kpi${totals.late > 0 ? ' lists-kpi--late' : ''}`}>
+              <span>En retard</span>
+              <strong>{totals.late}</strong>
+            </div>
+          </div>
+
+          <div className="lists-ov">
+            <div className="lists-ov-head">
+              <h3>Avancement par liste</h3>
+              <StatusLegend />
+            </div>
+            <ul className="lists-ov-list">
+              {lists.map((list) => (
+                <li key={list.id}>
+                  <button type="button" className="lists-ov-row" onClick={() => onOpenList(list)}>
+                    <span className="lists-ov-name">
+                      <strong>{list.name}</strong>
+                      <small>{list.folderName}</small>
+                    </span>
+                    <span className="lists-ov-bar">
+                      <StatusBar counts={list.status_counts} label={list.name} />
+                    </span>
+                    <span className="lists-ov-count">
+                      {list.task_count} tâche{list.task_count > 1 ? 's' : ''}
+                    </span>
+                    <span className="lists-ov-late">
+                      {list.late_count > 0 ? (
+                        <span className="lists-late">{list.late_count} en retard</span>
+                      ) : (
+                        <span className="lists-ok">À jour</span>
+                      )}
+                    </span>
+                    <span className="lists-ov-go" aria-hidden="true">
+                      <IconArrowRight />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function AdminListView() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -29,6 +156,33 @@ function AdminListView() {
   const [deletingProject, setDeletingProject] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [moveOpen, setMoveOpen] = useState(false);
+  const [tree, setTree] = useState([]);
+  const [selectedSpaceId, setSelectedSpaceId] = useState(null);
+  const [collapsedGroups, setCollapsedGroups] = useState(() => new Set(['CONFIRMEE']));
+  const today = businessDayNow();
+
+  const selectedSpace = tree.find((space) => space.id === selectedSpaceId) || null;
+  const listSpace = selectedList ? tree.find((space) => space.id === selectedList.spaceId) : null;
+  const listFolder = listSpace?.folders.find((folder) => folder.id === selectedList?.folderId) || null;
+  const listCounts = useMemo(
+    () => Object.fromEntries(STATUS_ORDER.map((s) => [s.key, tasks.filter((t) => t.status === s.key).length])),
+    [tasks]
+  );
+  const lateCount = useMemo(() => tasks.filter((task) => isLateTask(task, today)).length, [tasks, today]);
+
+  function handleTreeLoaded(data) {
+    setTree(data);
+    setSelectedSpaceId((current) => (current && data.some((space) => space.id === current) ? current : defaultSpaceId(data)));
+  }
+
+  function toggleGroupOpen(key) {
+    setCollapsedGroups((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   const selectedTasks = tasks.filter((task) => selectedIds.includes(task.id));
 
@@ -49,6 +203,7 @@ function AdminListView() {
   }
 
   function handleSelectList(listId, list) {
+    if (list?.spaceId) setSelectedSpaceId(list.spaceId);
     setSelectedIds([]);
     setSelectedListId(listId);
     setSelectedList(list);
@@ -110,8 +265,13 @@ function AdminListView() {
     }
   }
 
+  function handleSelectSpace(space) {
+    clearHierarchySelection();
+    setSelectedSpaceId(space.id);
+  }
+
   return (
-    <div className="lists-shell">
+    <div className={`lists-shell${selectedList ? ' lists-shell--detail' : ''}`}>
       <aside className="lists-panel lists-panel--tree">
         <div className="lists-panel-header">
           <h2 className="lists-panel-title">Arborescence</h2>
@@ -121,24 +281,44 @@ function AdminListView() {
           onAddTask={(listId, list) => goToCreateTask(list)}
           onHierarchyDeleted={clearHierarchySelection}
           selectedListId={selectedListId}
+          selectedSpaceId={selectedSpaceId}
+          onSelectSpace={handleSelectSpace}
+          onTreeLoaded={handleTreeLoaded}
           refreshKey={treeRefreshKey}
         />
       </aside>
 
       <section className="lists-panel lists-panel--content">
-        {!selectedList ? (
+        {!selectedList && selectedSpace && (
+          <SpaceOverview
+            space={selectedSpace}
+            onOpenList={(list) => handleSelectList(list.id, list)}
+          />
+        )}
+        {!selectedList && !selectedSpace && (
           <div className="lists-empty">
             <span className="lists-empty-icon">
               <IconChecklist />
             </span>
-            <h3>Aucune liste sélectionnée</h3>
-            <p>Choisissez une liste dans l'arborescence pour voir ses tâches, regroupées par statut.</p>
+            <h3>Aucun espace pour le moment</h3>
+            <p>Créez un espace avec « + Nouvel espace », puis un projet et une liste pour y ranger des tâches.</p>
           </div>
-        ) : (
+        )}
+        {selectedList && (
           <>
             <div className="lists-content-header">
               <div>
-                <span className="lists-content-eyebrow">Projet</span>
+                <button type="button" className="lists-back" onClick={clearHierarchySelection}>
+                  <IconArrowLeft /> {listSpace ? `Vue d’ensemble de ${listSpace.name}` : 'Vue d’ensemble'}
+                </button>
+                <nav className="lists-crumb" aria-label="Emplacement">
+                  {listSpace && (
+                    <button type="button" onClick={() => handleSelectSpace(listSpace)}>
+                      {listSpace.name}
+                    </button>
+                  )}
+                  {listFolder && <span>{listFolder.name}</span>}
+                </nav>
                 <h2 className="lists-content-title">{selectedList.name}</h2>
               </div>
               <div className="lists-content-actions">
@@ -155,9 +335,9 @@ function AdminListView() {
                     </button>
                   </div>
                 )}
-                <span className="lists-content-total">
-                  {tasks.length} tâche{tasks.length > 1 ? 's' : ''}
-                </span>
+                <button type="button" className="btn btn-primary lists-add-task" onClick={() => goToCreateTask(selectedList)}>
+                  <IconPlus /> Ajouter une tâche
+                </button>
                 <button
                   type="button"
                   className="lists-delete-project-btn"
@@ -170,33 +350,51 @@ function AdminListView() {
               </div>
             </div>
 
+            <div className="lists-summary">
+              <div className="lists-summary-line">
+                <span>
+                  <strong>{tasks.length}</strong> tâche{tasks.length > 1 ? 's' : ''} · {confirmedPercent(listCounts)} % confirmées
+                </span>
+                {lateCount > 0 && (
+                  <span className="lists-late">
+                    <IconAlert /> {lateCount} en retard
+                  </span>
+                )}
+              </div>
+              <StatusBar counts={listCounts} label={selectedList.name} />
+              <StatusLegend />
+            </div>
+
+            {tasks.length === 0 && (
+              <p className="lists-group-empty">Aucune tâche dans cette liste. Utilisez « Ajouter une tâche » pour commencer.</p>
+            )}
+
             {STATUS_GROUPS.map((group) => {
               const groupTasks = tasks.filter((t) => t.status === group.key);
-              const isDeclared = group.key === 'DECLAREE';
-              const groupChecked = groupTasks.length > 0 && groupTasks.every((t) => selectedIds.includes(t.id));
+              if (groupTasks.length === 0) return null;
+              const groupChecked = groupTasks.every((t) => selectedIds.includes(t.id));
+              const open = !collapsedGroups.has(group.key);
               return (
                 <div key={group.key} className="lists-group">
                   <div className="lists-group-header">
-                    <span className={`pill pill--${group.pill}`}>{group.label}</span>
-                    <span className="lists-group-count">{groupTasks.length}</span>
+                    <button
+                      type="button"
+                      className={`lists-group-toggle${open ? ' lists-group-toggle--open' : ''}`}
+                      onClick={() => toggleGroupOpen(group.key)}
+                      aria-expanded={open}
+                      aria-controls={`lists-group-${group.key}`}
+                    >
+                      <IconChevronDown />
+                      <span className={`pill pill--${group.pill}`}>{group.label}</span>
+                      <span className="lists-group-count">{groupTasks.length}</span>
+                    </button>
                     {group.key === 'CONFIRMEE' && (
                       <span className="lists-auto-hide-hint">Masquées automatiquement après 5 jours</span>
                     )}
-                    {isDeclared && (
-                      <button
-                        type="button"
-                        className="lists-add-btn"
-                        onClick={() => goToCreateTask(selectedList)}
-                      >
-                        <IconPlus /> Ajouter une tâche
-                      </button>
-                    )}
                   </div>
 
-                  {groupTasks.length === 0 ? (
-                    <p className="lists-group-empty">Aucune tâche.</p>
-                  ) : (
-                    <div className="task-table-wrap">
+                  {open && (
+                    <div className="task-table-wrap" id={`lists-group-${group.key}`}>
                       <table className="task-table">
                         <thead>
                           <tr>
@@ -241,7 +439,12 @@ function AdminListView() {
                                 </Link>
                               </td>
                               <td>{task.assigned_to_name || '—'}</td>
-                              <td>{task.deadline ? formatDate(task.deadline) : '—'}</td>
+                              <td>
+                                {(() => {
+                                  const due = deadlineCell(task, today);
+                                  return <span className={`lists-due lists-due--${due.tone}`}>{due.text}</span>;
+                                })()}
+                              </td>
                               <td>
                                 <span className="lists-priority">
                                   <span

@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { sqlIsLate } = require('../utils/lateTasks');
 
 async function findAllSpaces() {
   const result = await db.query(
@@ -168,13 +169,29 @@ async function getTree() {
       s.id AS space_id, s.name AS space_name,
       f.id AS folder_id, f.name AS folder_name,
       l.id AS list_id, l.name AS list_name,
-      (SELECT COUNT(*)::INTEGER
-         FROM tasks
-        WHERE tasks.list_id = l.id
-          AND (tasks.status != 'CONFIRMEE' OR tasks.updated_at > now() - INTERVAL '5 days')) AS task_count
+      COALESCE(c.task_count, 0) AS task_count,
+      COALESCE(c.declared, 0) AS declared,
+      COALESCE(c.todo, 0) AS todo,
+      COALESCE(c.in_progress, 0) AS in_progress,
+      COALESCE(c.done, 0) AS done,
+      COALESCE(c.confirmed, 0) AS confirmed,
+      COALESCE(c.late, 0) AS late
     FROM task_spaces s
     LEFT JOIN task_folders f ON f.space_id = s.id AND f.deleted_at IS NULL
     LEFT JOIN task_lists l ON l.folder_id = f.id AND l.deleted_at IS NULL
+    -- Mêmes tâches que la vue d'une liste : les confirmées disparaissent après 5 jours.
+    LEFT JOIN LATERAL (
+      SELECT COUNT(*)::INTEGER AS task_count,
+             COUNT(*) FILTER (WHERE t.status = 'DECLAREE')::INTEGER AS declared,
+             COUNT(*) FILTER (WHERE t.status = 'VALIDEE')::INTEGER AS todo,
+             COUNT(*) FILTER (WHERE t.status = 'EN_COURS')::INTEGER AS in_progress,
+             COUNT(*) FILTER (WHERE t.status = 'TERMINEE')::INTEGER AS done,
+             COUNT(*) FILTER (WHERE t.status = 'CONFIRMEE')::INTEGER AS confirmed,
+             COUNT(*) FILTER (WHERE ${sqlIsLate('t')})::INTEGER AS late
+        FROM tasks t
+       WHERE t.list_id = l.id
+         AND (t.status != 'CONFIRMEE' OR t.updated_at > now() - INTERVAL '5 days')
+    ) c ON l.id IS NOT NULL
     WHERE s.deleted_at IS NULL
     ORDER BY s.name ASC, f.name ASC, l.name ASC
   `);
@@ -195,7 +212,19 @@ async function getTree() {
     }
 
     if (!row.list_id) continue;
-    folder.lists.push({ id: row.list_id, name: row.list_name, task_count: row.task_count });
+    folder.lists.push({
+      id: row.list_id,
+      name: row.list_name,
+      task_count: row.task_count,
+      late_count: row.late,
+      status_counts: {
+        DECLAREE: row.declared,
+        VALIDEE: row.todo,
+        EN_COURS: row.in_progress,
+        TERMINEE: row.done,
+        CONFIRMEE: row.confirmed,
+      },
+    });
   }
 
   return Array.from(spacesById.values());
