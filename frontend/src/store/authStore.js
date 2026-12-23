@@ -8,8 +8,10 @@ import { markBirthdayPending } from '../utils/birthdayPoster';
 function extractErrorMessage(err, fallback) {
   const data = err.response?.data;
   if (!data) return fallback;
-  if (data.errors) return data.errors.join(', ');
-  if (data.error) return data.error;
+  if (Array.isArray(data.errors)) return data.errors.map((e) => (typeof e === 'string' ? e : e?.message)).filter(Boolean).join(', ') || fallback;
+  if (typeof data.error === 'string') return data.error;
+  if (typeof data.error?.message === 'string') return data.error.message;
+  if (typeof data.message === 'string') return data.message;
   return fallback;
 }
 
