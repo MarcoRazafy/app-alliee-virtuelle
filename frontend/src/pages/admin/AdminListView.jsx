@@ -285,9 +285,6 @@ function AdminListView() {
   return (
     <div className={`lists-shell${selectedList ? ' lists-shell--detail' : ''}`}>
       <aside className="lists-panel lists-panel--tree">
-        <div className="lists-panel-header">
-          <h2 className="lists-panel-title">Arborescence</h2>
-        </div>
         <HierarchyTree
           onSelectList={handleSelectList}
           onAddTask={(listId, list) => goToCreateTask(list)}
@@ -310,9 +307,16 @@ function AdminListView() {
           <ClientReport
             folderId={selectedClient.id}
             refreshKey={treeRefreshKey}
-            onOpenProject={(project) =>
-              handleSelectList(project.id, { ...project, spaceId: selectedClient.spaceId, folderId: selectedClient.id })
-            }
+            onOpenProject={(project) => {
+              // Un projet ouvre sa première liste ; une liste sans projet s'ouvre directement.
+              const listId = project.list_ids?.[0];
+              if (!listId) return;
+              const folder = tree
+                .find((s) => s.id === selectedClient.spaceId)
+                ?.folders.find((f) => f.id === selectedClient.id);
+              const list = folder?.lists.find((l) => l.id === listId) || { id: listId, name: project.name };
+              handleSelectList(listId, { ...list, spaceId: selectedClient.spaceId, folderId: selectedClient.id });
+            }}
           />
         )}
         {!selectedList && !selectedClient && selectedSpace && (
@@ -356,6 +360,10 @@ function AdminListView() {
                     ) : (
                       <span>{listFolder.name}</span>
                     ))}
+                  {(() => {
+                    const project = listFolder?.projects?.find((p) => p.id === selectedList.project_id);
+                    return project ? <span>{project.name}</span> : null;
+                  })()}
                 </nav>
                 <h2 className="lists-content-title">{selectedList.name}</h2>
               </div>

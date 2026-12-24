@@ -55,3 +55,13 @@ test('filtre de l’arbre : liste, dossier ou espace, sans tenir compte de la ca
   assert.equal(filterTree(tree, '  ').length, 2);
   assert.equal(filterTree(tree, 'zzz').length, 0);
 });
+
+test('filtre de l’arbre : un projet trouvé par son nom garde toutes ses listes', () => {
+  const clients = [{
+    id: 'c', name: 'Clients actifs', folders: [{
+      id: 'paule', name: 'Paule', projects: [{ id: 'p1', name: 'Lancement janvier' }],
+      lists: [{ id: 'a', name: 'Cohorte', project_id: 'p1' }, { id: 'b', name: 'Pubs', project_id: 'p1' }, { id: 'x', name: 'Divers', project_id: null }],
+    }],
+  }];
+  assert.deepEqual(filterTree(clients, 'lancement')[0].folders[0].lists.map((l) => l.id), ['a', 'b']);
+});

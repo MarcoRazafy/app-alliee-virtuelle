@@ -19,16 +19,39 @@ function byDeadline(a, b) {
   return String(a.deadline || '').localeCompare(String(b.deadline || ''));
 }
 
-function buildClientReport({ lists, tasks, today }) {
-  const projects = lists.map((list) => {
-    const own = tasks.filter((t) => t.list_id === list.id).map((t) => toTaskItem(t, today));
+/**
+ * Unités du rapport : chaque projet (avec toutes ses listes), puis chaque liste sans projet.
+ * Renvoie aussi listUnit : id de liste → unité, pour rattacher les tâches.
+ */
+function reportUnits(projects = [], lists = []) {
+  const known = new Set(projects.map((p) => p.id));
+  const units = projects.map((p) => ({
+    id: p.id,
+    kind: 'project',
+    name: p.name,
+    objective: p.objective || '',
+    list_ids: lists.filter((l) => l.project_id === p.id).map((l) => l.id),
+  }));
+  for (const l of lists) {
+    if (!l.project_id || !known.has(l.project_id)) {
+      units.push({ id: l.id, kind: 'list', name: l.name, objective: l.objective || '', list_ids: [l.id] });
+    }
+  }
+  const listUnit = new Map();
+  for (const u of units) for (const id of u.list_ids) listUnit.set(id, u);
+  return { units, listUnit };
+}
+
+function buildClientReport({ projects: clientProjects = [], lists, tasks, today }) {
+  const { units } = reportUnits(clientProjects, lists);
+  const projects = units.map((unit) => {
+    const ids = new Set(unit.list_ids);
+    const own = tasks.filter((t) => ids.has(t.list_id)).map((t) => toTaskItem(t, today));
     const done = own.filter((t) => DONE_STATUSES.has(t.status));
     const todo = own.filter((t) => !DONE_STATUSES.has(t.status)).sort(byDeadline);
     const total = done.length + todo.length;
     return {
-      id: list.id,
-      name: list.name,
-      objective: list.objective || '',
+      ...unit,
       done,
       todo,
       percent: total === 0 ? 0 : Math.round((done.length / total) * 100),
@@ -104,4 +127,4 @@ function parseBranding(body = {}) {
   return { value };
 }
 
-module.exports = { buildClientReport, parseBranding, DONE_STATUSES, REPORT_TEXT_KEYS };
+module.exports = { buildClientReport, reportUnits, parseBranding, DONE_STATUSES, REPORT_TEXT_KEYS };

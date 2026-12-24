@@ -339,7 +339,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
 
   async function saveObjective(project) {
     try {
-      await hierarchyService.saveProjectObjective(project.id, objectiveDraft);
+      await hierarchyService.saveProjectObjective(project.id, objectiveDraft, project.kind);
       setEditingObjective(null);
       load();
     } catch (err) {
@@ -591,7 +591,8 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
                         type="button"
                         className="cr-proj cr-avoid"
                         onClick={() => onOpenProject?.(p)}
-                        title={`Ouvrir ${p.name}`}
+                        disabled={p.list_ids.length === 0}
+                        title={p.list_ids.length === 0 ? 'Aucune liste dans ce projet' : `Ouvrir ${p.name}`}
                       >
                         <span className="cr-proj-name">
                           <span className="cr-num">{i + 1}</span>
@@ -834,7 +835,10 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
                             {t.title}
                           </Link>
                         </td>
-                        <td>{t.project}</td>
+                        <td>
+                          {t.project}
+                          {t.list && t.list !== t.project && <small className="cr-task-list"> · {t.list}</small>}
+                        </td>
                         <td>{t.assigned_to_name || '—'}</td>
                         <td>{shortDate(t.deadline) || '—'}</td>
                         <td>

@@ -65,10 +65,38 @@ export function setClientSpace(spaceId, enabled) {
   return api.put(`/api/client-reports/spaces/${spaceId}`, { enabled }).then((res) => res.data);
 }
 
-export function saveProjectObjective(listId, objective) {
-  return api.put(`/api/client-reports/lists/${listId}/objective`, { objective }).then((res) => res.data);
+// kind : 'project' (vrai projet) ou 'list' (liste sans projet).
+export function saveProjectObjective(id, objective, kind = 'list') {
+  const path = kind === 'project' ? 'projects' : 'lists';
+  return api.put(`/api/client-reports/${path}/${id}/objective`, { objective }).then((res) => res.data);
 }
 
 export function setTaskWaitingClient(taskId, waiting) {
   return api.put(`/api/client-reports/tasks/${taskId}/waiting`, { waiting }).then((res) => res.data);
+}
+
+// Projets d'un client (espace clients) : Client › Projet › Liste(s).
+export function createClientProject(payload) {
+  return api.post('/api/client-projects', payload).then((res) => res.data);
+}
+
+export function updateClientProject(id, name) {
+  return api.put(`/api/client-projects/${id}`, { name }).then((res) => res.data);
+}
+
+export function deleteClientProject(id) {
+  return api.delete(`/api/client-projects/${id}`).then((res) => res.data);
+}
+
+// Déplacements dans l'arborescence.
+export function moveFolder(id, spaceId) {
+  return api.put(`/api/folders/${id}/move`, { space_id: spaceId }).then((res) => res.data);
+}
+
+export function moveClientProject(id, folderId) {
+  return api.put(`/api/client-projects/${id}/move`, { folder_id: folderId }).then((res) => res.data);
+}
+
+export function moveList(id, folderId, projectId = null) {
+  return api.put(`/api/lists/${id}/move`, { folder_id: folderId, project_id: projectId }).then((res) => res.data);
 }

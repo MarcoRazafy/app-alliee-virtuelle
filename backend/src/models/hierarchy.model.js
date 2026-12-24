@@ -123,11 +123,11 @@ async function findListById(id) {
   return result.rows[0] || null;
 }
 
-async function createList({ folderId, name }) {
+async function createList({ folderId, name, projectId = null }) {
   const result = await db.query(
-    `INSERT INTO task_lists (folder_id, name) VALUES ($1, $2)
-     RETURNING id, folder_id, name, created_at`,
-    [folderId, name]
+    `INSERT INTO task_lists (folder_id, name, project_id) VALUES ($1, $2, $3)
+     RETURNING id, folder_id, project_id, name, created_at`,
+    [folderId, name, projectId]
   );
   return result.rows[0];
 }
@@ -168,7 +168,7 @@ async function getTree() {
     SELECT
       s.id AS space_id, s.name AS space_name, s.is_client_space,
       f.id AS folder_id, f.name AS folder_name,
-      l.id AS list_id, l.name AS list_name,
+      l.id AS list_id, l.name AS list_name, l.project_id,
       COALESCE(c.task_count, 0) AS task_count,
       COALESCE(c.declared, 0) AS declared,
       COALESCE(c.todo, 0) AS todo,
@@ -212,7 +212,7 @@ async function getTree() {
     if (!row.folder_id) continue;
     let folder = space.folders.find((f) => f.id === row.folder_id);
     if (!folder) {
-      folder = { id: row.folder_id, name: row.folder_name, lists: [] };
+      folder = { id: row.folder_id, name: row.folder_name, lists: [], projects: [] };
       space.folders.push(folder);
     }
 
@@ -220,6 +220,7 @@ async function getTree() {
     folder.lists.push({
       id: row.list_id,
       name: row.list_name,
+      project_id: row.project_id || null,
       task_count: row.task_count,
       late_count: row.late,
       status_counts: {
@@ -232,7 +233,100 @@ async function getTree() {
     });
   }
 
+  // Projets des espaces clients (niveau entre le client et ses listes).
+  const { rows: projects } = await db.query(
+    `SELECT id, folder_id, name FROM task_projects WHERE deleted_at IS NULL ORDER BY name ASC`
+  );
+  const foldersById = new Map();
+  for (const space of spacesById.values()) for (const f of space.folders) foldersById.set(f.id, f);
+  for (const p of projects) {
+    const folder = foldersById.get(p.folder_id);
+    if (folder) folder.projects.push({ id: p.id, name: p.name });
+  }
+  // Une liste dont le projet a été supprimé redevient une liste directe du client.
+  for (const folder of foldersById.values()) {
+    const ids = new Set(folder.projects.map((p) => p.id));
+    for (const list of folder.lists) if (list.project_id && !ids.has(list.project_id)) list.project_id = null;
+  }
+
   return Array.from(spacesById.values());
+}
+
+// ---------- Projets (espace clients) ----------
+
+async function findProjectById(id) {
+  const { rows } = await db.query(
+    'SELECT id, folder_id, name, objective, deleted_at FROM task_projects WHERE id = $1',
+    [id]
+  );
+  return rows[0] || null;
+}
+
+async function createProject({ folderId, name }) {
+  const { rows } = await db.query(
+    `INSERT INTO task_projects (folder_id, name) VALUES ($1, $2)
+     RETURNING id, folder_id, name, objective, created_at`,
+    [folderId, name]
+  );
+  return rows[0];
+}
+
+async function updateProject(id, name) {
+  const { rows } = await db.query(
+    `UPDATE task_projects SET name = $2 WHERE id = $1 AND deleted_at IS NULL
+     RETURNING id, folder_id, name, objective`,
+    [id, name]
+  );
+  return rows[0] || null;
+}
+
+// Les listes du projet restent (elles repassent directement sous le client) : aucune tâche n'est perdue.
+async function deleteProject(id, deletedBy) {
+  return db.withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE task_projects SET deleted_at = now(), deleted_by = $2
+        WHERE id = $1 AND deleted_at IS NULL
+        RETURNING id, folder_id, name`,
+      [id, deletedBy]
+    );
+    if (!rows[0]) return null;
+    await client.query('UPDATE task_lists SET project_id = NULL WHERE project_id = $1', [id]);
+    return rows[0];
+  });
+}
+
+// ---------- Déplacements ----------
+
+async function moveFolder(id, spaceId) {
+  const { rows } = await db.query(
+    `UPDATE task_folders SET space_id = $2 WHERE id = $1 AND deleted_at IS NULL
+     RETURNING id, space_id, name`,
+    [id, spaceId]
+  );
+  return rows[0] || null;
+}
+
+// Un projet change de client avec toutes ses listes (et donc leurs tâches).
+async function moveProject(id, folderId) {
+  return db.withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `UPDATE task_projects SET folder_id = $2 WHERE id = $1 AND deleted_at IS NULL
+       RETURNING id, folder_id, name`,
+      [id, folderId]
+    );
+    if (!rows[0]) return null;
+    await client.query('UPDATE task_lists SET folder_id = $2 WHERE project_id = $1', [id, folderId]);
+    return rows[0];
+  });
+}
+
+async function moveList(id, { folderId, projectId }) {
+  const { rows } = await db.query(
+    `UPDATE task_lists SET folder_id = $2, project_id = $3 WHERE id = $1 AND deleted_at IS NULL
+     RETURNING id, folder_id, project_id, name`,
+    [id, folderId, projectId]
+  );
+  return rows[0] || null;
 }
 
 module.exports = {
@@ -253,4 +347,11 @@ module.exports = {
   deleteList,
   findActiveListPath,
   getTree,
+  findProjectById,
+  createProject,
+  updateProject,
+  deleteProject,
+  moveFolder,
+  moveProject,
+  moveList,
 };

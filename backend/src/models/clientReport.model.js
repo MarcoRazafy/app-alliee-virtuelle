@@ -14,7 +14,7 @@ async function findClientFolder(folderId) {
 
 async function findProjectsOfClient(folderId) {
   const { rows } = await db.query(
-    `SELECT id, name, objective
+    `SELECT id, name, objective, project_id
        FROM task_lists
       WHERE folder_id = $1 AND deleted_at IS NULL
       ORDER BY name ASC`,
@@ -39,6 +39,26 @@ async function findTasksOfClient(folderId) {
     [folderId]
   );
   return rows;
+}
+
+async function findClientProjects(folderId) {
+  const { rows } = await db.query(
+    `SELECT id, name, objective FROM task_projects
+      WHERE folder_id = $1 AND deleted_at IS NULL
+      ORDER BY name ASC`,
+    [folderId]
+  );
+  return rows;
+}
+
+async function updateProjectObjective(projectId, objective) {
+  const { rows } = await db.query(
+    `UPDATE task_projects SET objective = $2
+      WHERE id = $1 AND deleted_at IS NULL
+      RETURNING id, name, objective`,
+    [projectId, objective]
+  );
+  return rows[0] || null;
 }
 
 async function updateBranding(folderId, { logo, brand, accent, footer, texts, logo_size: logoSize }) {
@@ -86,6 +106,8 @@ async function setWaitingClient(taskId, waiting) {
 module.exports = {
   findClientFolder,
   findProjectsOfClient,
+  findClientProjects,
+  updateProjectObjective,
   findTasksOfClient,
   updateBranding,
   setClientSpace,

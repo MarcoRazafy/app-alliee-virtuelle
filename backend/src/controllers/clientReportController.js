@@ -1,6 +1,6 @@
 const clientReportModel = require('../models/clientReport.model');
 const taskModel = require('../models/task.model');
-const { buildClientReport, parseBranding } = require('../utils/clientReport');
+const { buildClientReport, reportUnits, parseBranding } = require('../utils/clientReport');
 const { businessDayNow } = require('../utils/businessDay');
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -18,13 +18,15 @@ async function getReport(req, res, next) {
     const folder = await clientReportModel.findClientFolder(id);
     if (!folder) return res.status(404).json({ error: 'Client introuvable' });
 
-    const [lists, tasks] = await Promise.all([
+    const [lists, tasks, clientProjects] = await Promise.all([
       clientReportModel.findProjectsOfClient(id),
       clientReportModel.findTasksOfClient(id),
+      clientReportModel.findClientProjects(id),
     ]);
     const today = businessDayNow();
-    const report = buildClientReport({ lists, tasks, today });
-    const projectName = new Map(lists.map((l) => [l.id, l.name]));
+    const report = buildClientReport({ projects: clientProjects, lists, tasks, today });
+    const { listUnit } = reportUnits(clientProjects, lists);
+    const listName = new Map(lists.map((l) => [l.id, l.name]));
 
     res.status(200).json({
       client: {
@@ -50,8 +52,10 @@ async function getReport(req, res, next) {
         status: t.status,
         deadline: t.deadline,
         waiting_client: t.waiting_client,
-        project_id: t.list_id,
-        project: projectName.get(t.list_id) || '',
+        project_id: listUnit.get(t.list_id)?.id || t.list_id,
+        project: listUnit.get(t.list_id)?.name || '',
+        list_id: t.list_id,
+        list: listName.get(t.list_id) || '',
         assigned_to_name: t.assigned_to_name,
       })),
     });
@@ -113,6 +117,7 @@ async function setClientSpace(req, res, next) {
 async function updateObjective(req, res, next) {
   try {
     const { id } = req.params;
+    const isProject = req.params.kind === 'projects';
     if (badId(res, id, 'Projet')) return;
     const raw = req.body?.objective;
     if (raw !== null && typeof raw !== 'string') {
@@ -120,7 +125,9 @@ async function updateObjective(req, res, next) {
     }
     const objective = (raw || '').trim();
     if (objective.length > 500) return res.status(400).json({ error: 'Objectif trop long (500 caractères maximum)' });
-    const updated = await clientReportModel.updateObjective(id, objective || null);
+    const updated = isProject
+      ? await clientReportModel.updateProjectObjective(id, objective || null)
+      : await clientReportModel.updateObjective(id, objective || null);
     if (!updated) return res.status(404).json({ error: 'Projet introuvable' });
     res.status(200).json(updated);
   } catch (err) {

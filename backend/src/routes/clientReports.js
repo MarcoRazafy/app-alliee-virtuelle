@@ -9,7 +9,7 @@ const requireAdmin = authMiddleware.requireRole('ADMIN');
 router.get('/client-reports/folders/:id', authMiddleware, requireAdmin, clientReportController.getReport);
 router.put('/client-reports/folders/:id/branding', authMiddleware, requireAdmin, clientReportController.updateBranding);
 router.put('/client-reports/spaces/:id', authMiddleware, requireAdmin, clientReportController.setClientSpace);
-router.put('/client-reports/lists/:id/objective', authMiddleware, requireAdmin, clientReportController.updateObjective);
+router.put('/client-reports/:kind(lists|projects)/:id/objective', authMiddleware, requireAdmin, clientReportController.updateObjective);
 router.put('/client-reports/tasks/:id/waiting', authMiddleware, requireAdmin, clientReportController.setWaiting);
 
 module.exports = router;

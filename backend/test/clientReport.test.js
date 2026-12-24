@@ -63,3 +63,24 @@ test('parseBranding valide la taille du logo', () => {
   assert.ok(parseBranding({ logo_size: 500 }).error);
   assert.ok(parseBranding({ logo_size: '80' }).error);
 });
+
+test('un projet regroupe ses listes ; une liste sans projet reste une unité', () => {
+  const projects = [{ id: 'P1', name: 'Lancement', objective: 'Ouvrir en janvier' }];
+  const lists2 = [
+    { id: 'L1', name: 'Contenu', project_id: 'P1' },
+    { id: 'L2', name: 'Pub', project_id: 'P1' },
+    { id: 'L3', name: 'Tâches', project_id: null },
+  ];
+  const tasks2 = [
+    { id: 'a', title: 'A', status: 'TERMINEE', deadline: '2026-12-01', list_id: 'L1' },
+    { id: 'b', title: 'B', status: 'VALIDEE', deadline: '2027-01-02', list_id: 'L2' },
+    { id: 'c', title: 'C', status: 'VALIDEE', deadline: '2027-01-03', list_id: 'L3' },
+  ];
+  const r = buildClientReport({ projects, lists: lists2, tasks: tasks2, today: '2026-12-24' });
+  assert.deepStrictEqual(r.projects.map((p) => [p.kind, p.name, p.done.length, p.todo.length]), [
+    ['project', 'Lancement', 1, 1],
+    ['list', 'Tâches', 0, 1],
+  ]);
+  assert.strictEqual(r.projects[0].objective, 'Ouvrir en janvier');
+  assert.strictEqual(r.projects[0].percent, 50);
+});

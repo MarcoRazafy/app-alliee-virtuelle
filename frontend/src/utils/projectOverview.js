@@ -68,7 +68,9 @@ export function filterTree(tree = [], query = '') {
       const folders = (space.folders || [])
         .map((folder) => {
           if (match(folder.name)) return folder;
-          const lists = (folder.lists || []).filter((list) => match(list.name));
+          // Un projet trouvé par son nom garde toutes ses listes.
+          const hitProjects = new Set((folder.projects || []).filter((p) => match(p.name)).map((p) => p.id));
+          const lists = (folder.lists || []).filter((list) => match(list.name) || hitProjects.has(list.project_id));
           return lists.length ? { ...folder, lists } : null;
         })
         .filter(Boolean);
