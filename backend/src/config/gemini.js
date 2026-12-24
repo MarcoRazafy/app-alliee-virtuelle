@@ -47,7 +47,7 @@ function rankModels(models) {
 const pickModel = (models) => rankModels(models)[0] || null;
 
 // Messages au format { role: 'system' | 'user' | 'assistant', content } → format Gemini.
-function toGeminiPayload(messages) {
+function toGeminiPayload(messages, tools = null) {
   const system = messages
     .filter((m) => m.role === 'system')
     .map((m) => m.content)
@@ -64,8 +64,16 @@ function toGeminiPayload(messages) {
   return {
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
     contents,
+    ...(tools && tools.length ? { tools: [{ functionDeclarations: tools }] } : {}),
     generationConfig: { temperature: 0.3 },
   };
+}
+
+/** Premier appel de fonction proposé par le modèle, s'il y en a un. */
+function extractFunctionCall(data) {
+  const parts = data?.candidates?.[0]?.content?.parts || [];
+  const part = parts.find((p) => p.functionCall && p.functionCall.name);
+  return part ? { name: part.functionCall.name, args: part.functionCall.args || {} } : null;
 }
 
 function extractText(data) {
@@ -81,6 +89,14 @@ function extractText(data) {
     throw geminiError("L'assistant n'a pas pu répondre à cette question (filtre de sécurité de Gemini). Reformulez-la.", 422);
   }
   throw geminiError("L'assistant n'a renvoyé aucune réponse. Réessayez dans un instant.", 502, JSON.stringify(data).slice(0, 500));
+}
+
+function extractTextOrEmpty(data) {
+  return (data?.candidates?.[0]?.content?.parts || [])
+    .filter((part) => typeof part.text === 'string' && !part.thought)
+    .map((part) => part.text)
+    .join('')
+    .trim();
 }
 
 async function request(path, init = {}, timeoutMs = ATTEMPT_TIMEOUT_MS) {
@@ -162,13 +178,18 @@ async function candidateModels() {
   return [...new Set([forced, lastWorkingModel, ...listed].filter(Boolean))].slice(0, MAX_CANDIDATES);
 }
 
-async function askGemini(messages) {
+/**
+ * Pose la question à Gemini. Sans `tools`, renvoie le texte (comportement historique).
+ * Avec `tools` (déclarations de fonctions), renvoie { text, call } : `call` est l'action
+ * que le modèle propose, ou null.
+ */
+async function askGemini(messages, { tools = null } = {}) {
   if (!env.geminiApiKey || env.geminiApiKey === PLACEHOLDER_KEY) {
     throw geminiError("Assistant IA indisponible : aucune clé API Gemini n'est configurée (GEMINI_API_KEY)", 503);
   }
 
   const deadline = Date.now() + TOTAL_BUDGET_MS;
-  const payload = JSON.stringify(toGeminiPayload(messages));
+  const payload = JSON.stringify(toGeminiPayload(messages, tools));
   const models = await candidateModels();
   let lastError = null;
 
@@ -191,7 +212,10 @@ async function askGemini(messages) {
 
     if (response.ok) {
       lastWorkingModel = model;
-      return extractText(await response.json());
+      const data = await response.json();
+      if (!tools) return extractText(data);
+      const call = extractFunctionCall(data);
+      return { text: call ? extractTextOrEmpty(data) : extractText(data), call };
     }
 
     const body = await response.text();
@@ -206,4 +230,4 @@ async function askGemini(messages) {
   throw lastError || geminiError("L'assistant est indisponible pour le moment. Réessayez dans quelques instants.", 503);
 }
 
-module.exports = { askGemini, pickModel, rankModels, toGeminiPayload, extractText };
+module.exports = { askGemini, pickModel, rankModels, toGeminiPayload, extractText, extractFunctionCall };

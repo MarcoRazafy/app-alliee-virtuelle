@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import { IconChat, IconCheckCircle, IconClock, IconSend } from '../components/icons';
 import Markdown from '../components/Markdown';
+import AiActionCard from '../components/AiActionCard';
 import * as aiService from '../services/aiService';
 import { formatRelativeTime } from '../utils/formatters';
 import { notifyError } from '../utils/toast';
@@ -51,6 +52,10 @@ function EmployeeAssistant() {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [sessionMessages, loading]);
 
+  function updateAction(conversationId, action) {
+    setHistory((current) => current.map((item) => (item.id === conversationId ? { ...item, action } : item)));
+  }
+
   async function submit(event, suggestedQuestion = null) {
     event?.preventDefault();
     const text = (suggestedQuestion || question).trim();
@@ -76,7 +81,7 @@ function EmployeeAssistant() {
     <EmployeeLayout
       title="Chatbot"
       breadcrumb={[{ label: 'Accueil', to: '/dashboard' }, { label: 'Chatbot' }]}
-      subtitle='Assistant personnel en lecture seule'
+      subtitle='Assistant personnel'
     >
       <section className="employee-ai" aria-label='Chatbot personnel'>
         <header className="employee-ai-hero">
@@ -125,6 +130,7 @@ function EmployeeAssistant() {
                   </span>
                   <div>
                     <Markdown text={message.answer} className="ai-md employee-ai-md" />
+                    <AiActionCard action={message.action} onChange={(action) => updateAction(message.id, action)} />
                     <time dateTime={message.created_at}>{formatRelativeTime(message.created_at)}</time>
                   </div>
                 </div>
@@ -165,7 +171,7 @@ function EmployeeAssistant() {
               <IconSend />
             </button>
           </div>
-          <p>Le chatbot lit uniquement vos données et n'effectue aucune modification.</p>
+          <p>Le chatbot peut proposer une action (chrono, To do, Daily, tâche…) : rien n'est fait sans votre confirmation.</p>
         </form>
       </section>
     </EmployeeLayout>

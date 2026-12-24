@@ -7,6 +7,7 @@ import { formatDateTime, formatRelativeTime } from '../../utils/formatters';
 import { notifyError, notifySuccess } from '../../utils/toast';
 import { IconUsers, IconClock, IconUser, IconBarChart, IconCheckCircle, IconAlert, IconSearch, IconMenu, IconX } from '../../components/icons';
 import Markdown from '../../components/Markdown';
+import AiActionCard from '../../components/AiActionCard';
 import {
   ChatDotIcon, ArrowRightMini, SendIcon, ShieldIcon, PlusIcon, PencilIcon,
   TrashIcon, PaperclipIcon, ImageIcon, MicIcon, XIcon, DownloadIcon, Sparkline,
@@ -373,6 +374,12 @@ function AdminAssistant() {
           </span>
           <div className="ai-bubble ai-bubble--bot">
             <Markdown text={entry.answer} />
+            <AiActionCard
+              action={entry.action}
+              onChange={(action) =>
+                setHistory((current) => current.map((item) => (item.id === entry.id ? { ...item, action } : item)))
+              }
+            />
             <span className="ai-bubble-time">{formatDateTime(entry.created_at)}</span>
           </div>
         </div>
@@ -503,8 +510,8 @@ function AdminAssistant() {
         <div className="ai-notice">
           <ShieldIcon />
           <span>
-            <strong>Mode lecture seule</strong> — l'assistant analyse les données existantes sans modifier
-            aucune information.
+            <strong>Vous gardez la main</strong> — l'assistant peut proposer une action (tâche, confirmation, message, annonce…),
+            mais rien n'est fait tant que vous ne l'avez pas confirmée.
           </span>
         </div>
 

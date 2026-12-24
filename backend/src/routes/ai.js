@@ -9,6 +9,8 @@ const authenticatedUser = [authMiddleware, authMiddleware.requireRole('ADMIN', '
 
 router.post('/ai/ask', ...authenticatedUser, handleSingleUpload, aiController.ask);
 router.get('/ai/history', ...authenticatedUser, aiController.getHistory);
+router.post('/ai/actions/:id/confirm', ...authenticatedUser, aiController.confirmAction);
+router.post('/ai/actions/:id/cancel', ...authenticatedUser, aiController.cancelAction);
 
 router.patch('/ai/conversations/:id', ...authenticatedUser, aiController.editConversation);
 router.delete('/ai/conversations/:id', ...authenticatedUser, aiController.deleteConversation);

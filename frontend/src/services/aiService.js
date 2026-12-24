@@ -40,3 +40,12 @@ export function deleteSession(sessionId) {
 export function getConversationAttachmentBlob(id) {
   return api.get(`/api/ai/conversations/${id}/attachment`, { responseType: 'blob' }).then((res) => res.data);
 }
+
+/** Exécute une action proposée par l'assistant (après clic sur « Confirmer »). */
+export function confirmAction(id) {
+  return api.post(`/api/ai/actions/${id}/confirm`, {}, { timeout: AI_TIMEOUT }).then((res) => res.data);
+}
+
+export function cancelAction(id) {
+  return api.post(`/api/ai/actions/${id}/cancel`).then((res) => res.data);
+}

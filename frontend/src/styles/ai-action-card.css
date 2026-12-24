@@ -1,0 +1,149 @@
+/* Carte d'action proposée par l'assistant IA */
+.ai-action {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-accent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 7%, transparent);
+  animation: ai-action-in 220ms ease-out;
+}
+
+.ai-action--done {
+  border-left-color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+}
+
+.ai-action--failed {
+  border-left-color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 8%, transparent);
+}
+
+.ai-action--cancelled {
+  border-left-color: var(--color-text-muted);
+  background: transparent;
+  opacity: 0.75;
+}
+
+.ai-action-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.ai-action-icon {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--color-accent-lighter);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.ai-action-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.ai-action--done .ai-action-icon {
+  color: var(--color-success);
+  background: color-mix(in srgb, var(--color-success) 16%, transparent);
+}
+
+.ai-action--failed .ai-action-icon {
+  color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 16%, transparent);
+}
+
+.ai-action--cancelled .ai-action-icon {
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text-muted) 16%, transparent);
+}
+
+.ai-action-summary {
+  margin: 8px 0 0;
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.ai-action--cancelled .ai-action-summary {
+  text-decoration: line-through;
+}
+
+.ai-action-result {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-success);
+}
+
+.ai-action-result--error {
+  color: var(--color-error);
+}
+
+.ai-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.ai-action-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.ai-action-btn:hover:not(:disabled) {
+  border-color: var(--color-text-muted);
+}
+
+.ai-action-btn--primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent, #fff);
+}
+
+.ai-action-btn--primary:hover:not(:disabled) {
+  background: var(--color-accent-light);
+  border-color: var(--color-accent-light);
+}
+
+.ai-action-btn:focus-visible {
+  outline: 2px solid var(--color-accent-lighter);
+  outline-offset: 2px;
+}
+
+.ai-action-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@keyframes ai-action-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-action {
+    animation: none;
+  }
+}
