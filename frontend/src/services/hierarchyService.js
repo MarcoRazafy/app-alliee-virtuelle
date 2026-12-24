@@ -51,3 +51,24 @@ export function updateList(id, name) {
 export function deleteList(id) {
   return api.delete(`/api/lists/${id}`).then((res) => res.data);
 }
+
+// Rapport « État des projets » d'un client (dossier d'un espace clients).
+export function getClientReport(folderId) {
+  return api.get(`/api/client-reports/folders/${folderId}`).then((res) => res.data);
+}
+
+export function saveClientBranding(folderId, branding) {
+  return api.put(`/api/client-reports/folders/${folderId}/branding`, branding).then((res) => res.data);
+}
+
+export function setClientSpace(spaceId, enabled) {
+  return api.put(`/api/client-reports/spaces/${spaceId}`, { enabled }).then((res) => res.data);
+}
+
+export function saveProjectObjective(listId, objective) {
+  return api.put(`/api/client-reports/lists/${listId}/objective`, { objective }).then((res) => res.data);
+}
+
+export function setTaskWaitingClient(taskId, waiting) {
+  return api.put(`/api/client-reports/tasks/${taskId}/waiting`, { waiting }).then((res) => res.data);
+}

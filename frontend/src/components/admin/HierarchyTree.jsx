@@ -1,8 +1,18 @@
 import { Fragment, useEffect, useState } from 'react';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
-import { IconLayers, IconFolder, IconChecklist, IconChevronDown, IconPlus, IconPencil, IconTrash, IconDots, IconSearch } from '../icons';
+import { IconLayers, IconFolder, IconUser, IconUsers, IconChecklist, IconChevronDown, IconPlus, IconPencil, IconTrash, IconDots, IconSearch } from '../icons';
 import { filterTree } from '../../utils/projectOverview';
+
+// Dans un espace « clients », un dossier est un client et une liste est un projet.
+const LABELS = {
+  default: { folder: 'projet', list: 'liste', addFolder: 'Ajouter un projet', addList: 'Ajouter une liste', folderPh: 'Nom du projet', listPh: 'Nom de la liste', emptyFolder: 'Aucune liste' },
+  client: { folder: 'client', list: 'projet', addFolder: 'Ajouter un client', addList: 'Ajouter un projet', folderPh: 'Nom du client', listPh: 'Nom du projet', emptyFolder: 'Aucun projet' },
+};
+
+function labelsFor(space) {
+  return space?.is_client_space ? LABELS.client : LABELS.default;
+}
 
 function NodeActionsMenu({ open, onToggle, onClose, actions, disabled, triggerLabel }) {
   return (
@@ -50,6 +60,8 @@ function HierarchyTree({
   selectedSpaceId = null,
   onSelectSpace,
   onTreeLoaded,
+  onSelectClient,
+  selectedClientId = null,
   refreshKey = 0,
 }) {
   const [tree, setTree] = useState([]);
@@ -111,7 +123,7 @@ function HierarchyTree({
       if (type === 'space') await hierarchyService.updateSpace(id, { name: renameName.trim() });
       if (type === 'folder') await hierarchyService.updateFolder(id, renameName.trim());
       if (type === 'list') await hierarchyService.updateList(id, renameName.trim());
-      notifySuccess(type === 'space' ? 'Espace renommé' : type === 'folder' ? 'Projet renommé' : 'Liste renommée');
+      notifySuccess('Nom modifié');
       setRenaming(null);
       loadTree();
     } catch (err) {
@@ -148,10 +160,10 @@ function HierarchyTree({
         notifySuccess('Espace créé');
       } else if (creating.type === 'folder') {
         await hierarchyService.createFolder({ name: newName, space_id: creating.parentId });
-        notifySuccess('Dossier créé');
+        notifySuccess('Créé');
       } else if (creating.type === 'list') {
         await hierarchyService.createList({ name: newName, folder_id: creating.parentId });
-        notifySuccess('Liste créée');
+        notifySuccess('Créé');
       }
       setCreating(null);
       setNewName('');
@@ -161,11 +173,26 @@ function HierarchyTree({
     }
   }
 
-  async function handleDelete(type, item) {
+  async function handleToggleClientSpace(space) {
     if (busyId) return;
+    setBusyId(space.id);
+    try {
+      await hierarchyService.setClientSpace(space.id, !space.is_client_space);
+      notifySuccess(space.is_client_space ? 'Espace repassé en mode normal' : 'Espace clients activé : dossier = client, liste = projet');
+      loadTree();
+    } catch (err) {
+      notifyError(err.response?.data?.error || 'Impossible de modifier cet espace');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(type, item, space) {
+    if (busyId) return;
+    const L = labelsFor(space);
     const messages = {
-      space: `Supprimer l’espace « ${item.name} » ?\n\nIl disparaîtra avec ses projets de l’arborescence. Les tâches resteront conservées dans l’historique.`,
-      folder: `Supprimer le projet « ${item.name} » ?\n\nIl disparaîtra avec ses listes de l’arborescence. Les tâches resteront conservées dans l’historique.`,
+      space: `Supprimer l’espace « ${item.name} » ?\n\nIl disparaîtra avec son contenu de l’arborescence. Les tâches resteront conservées dans l’historique.`,
+      folder: `Supprimer le ${L.folder} « ${item.name} » ?\n\nIl disparaîtra avec son contenu de l’arborescence. Les tâches resteront conservées dans l’historique.`,
       list: `Supprimer « ${item.name} » ?\n\nSes tâches resteront conservées dans l’historique.`,
     };
     if (!window.confirm(messages[type])) return;
@@ -175,7 +202,7 @@ function HierarchyTree({
       if (type === 'space') await hierarchyService.deleteSpace(item.id);
       if (type === 'folder') await hierarchyService.deleteFolder(item.id);
       if (type === 'list') await hierarchyService.deleteList(item.id);
-      notifySuccess(type === 'space' ? 'Espace supprimé' : type === 'folder' ? 'Projet supprimé' : 'Liste supprimée');
+      notifySuccess('Supprimé');
       setCreating(null);
       onHierarchyDeleted?.();
       loadTree();
@@ -212,30 +239,35 @@ function HierarchyTree({
 
   return (
     <div className="lists-tree">
-      <button type="button" className="tree-add-root" onClick={() => startCreating('space', null)}>
-        + Nouvel espace
-      </button>
-      {renderCreateForm('space', null, "Nom de l'espace")}
+      {/* En-tête fixe : seules les lignes de l'arbre défilent (sinon elles passaient sous le bouton). */}
+      <div className="tree-toolbar">
+        <button type="button" className="tree-add-root" onClick={() => startCreating('space', null)}>
+          + Nouvel espace
+        </button>
+        {renderCreateForm('space', null, "Nom de l'espace")}
 
-      {tree.length > 0 && (
-        <label className="tree-search">
-          <IconSearch />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filtrer les listes…"
-            aria-label="Filtrer l’arborescence"
-          />
-        </label>
-      )}
+        {tree.length > 0 && (
+          <label className="tree-search">
+            <IconSearch />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filtrer les listes…"
+              aria-label="Filtrer l’arborescence"
+            />
+          </label>
+        )}
+      </div>
 
+      <div className="tree-scroll" onScroll={(e) => e.currentTarget.classList.toggle('is-scrolled', e.currentTarget.scrollTop > 0)}>
       {tree.length === 0 && <p className="tree-empty">Aucun espace créé pour le moment.</p>}
       {tree.length > 0 && visibleTree.length === 0 && <p className="tree-empty">Aucun résultat pour « {query.trim()} ».</p>}
 
       {visibleTree.map((space) => {
         // Pendant une recherche, tout est déplié pour montrer les résultats.
         const spaceOpen = searching || !collapsed.has(space.id);
+        const L = labelsFor(space);
         return (
           <div key={space.id} className="tree-space">
             <div className="tree-row tree-row--space">
@@ -248,15 +280,16 @@ function HierarchyTree({
                 <IconChevronDown />
               </button>
               <span className="tree-icon">
-                <IconLayers />
+                {space.is_client_space ? <IconUsers /> : <IconLayers />}
               </span>
               <button
                 type="button"
-                className={`tree-space-select${selectedSpaceId === space.id && !selectedListId ? ' tree-space-select--active' : ''}`}
+                className={`tree-space-select${selectedSpaceId === space.id && !selectedListId && !selectedClientId ? ' tree-space-select--active' : ''}`}
                 onClick={() => onSelectSpace?.(space)}
                 title={`Vue d’ensemble de ${space.name}`}
               >
                 <span className="tree-label">{space.name}</span>
+                {space.is_client_space && <span className="tree-badge">Clients</span>}
               </button>
               <NodeActionsMenu
                 open={openMenu === `space:${space.id}`}
@@ -265,14 +298,19 @@ function HierarchyTree({
                 disabled={Boolean(busyId)}
                 triggerLabel={`Actions pour l’espace ${space.name}`}
                 actions={[
-                  { label: 'Ajouter un projet', icon: IconPlus, onClick: () => startCreating('folder', space.id) },
+                  { label: L.addFolder, icon: IconPlus, onClick: () => startCreating('folder', space.id) },
                   { label: 'Renommer l’espace', icon: IconPencil, onClick: () => startRenaming('space', space) },
-                  { label: 'Supprimer l’espace', icon: IconTrash, danger: true, onClick: () => handleDelete('space', space) },
+                  {
+                    label: space.is_client_space ? 'Repasser en espace normal' : 'Utiliser comme espace clients',
+                    icon: IconUsers,
+                    onClick: () => handleToggleClientSpace(space),
+                  },
+                  { label: 'Supprimer l’espace', icon: IconTrash, danger: true, onClick: () => handleDelete('space', space, space) },
                 ]}
               />
             </div>
             {renderRenameForm('space', space.id)}
-            {renderCreateForm('folder', space.id, 'Nom du projet')}
+            {renderCreateForm('folder', space.id, L.folderPh)}
 
             {spaceOpen &&
               space.folders.map((folder) => {
@@ -288,28 +326,44 @@ function HierarchyTree({
                       >
                         <IconChevronDown />
                       </button>
-                      <span className="tree-icon">
-                        <IconFolder />
-                      </span>
-                      <span className="tree-label" title={folder.name}>{folder.name}</span>
+                      {space.is_client_space ? (
+                        <button
+                          type="button"
+                          className={`tree-client-select${selectedClientId === folder.id && !selectedListId ? ' tree-client-select--active' : ''}`}
+                          onClick={() => onSelectClient?.(folder, space)}
+                          title={`État des projets de ${folder.name}`}
+                        >
+                          <span className="tree-icon">
+                            <IconUser />
+                          </span>
+                          <span className="tree-label">{folder.name}</span>
+                        </button>
+                      ) : (
+                        <>
+                          <span className="tree-icon">
+                            <IconFolder />
+                          </span>
+                          <span className="tree-label" title={folder.name}>{folder.name}</span>
+                        </>
+                      )}
                       <NodeActionsMenu
                         open={openMenu === `folder:${folder.id}`}
                         onToggle={() => setOpenMenu((cur) => (cur === `folder:${folder.id}` ? null : `folder:${folder.id}`))}
                         onClose={() => setOpenMenu(null)}
                         disabled={Boolean(busyId)}
-                        triggerLabel={`Actions pour le projet ${folder.name}`}
+                        triggerLabel={`Actions pour le ${L.folder} ${folder.name}`}
                         actions={[
-                          { label: 'Ajouter une liste', icon: IconPlus, onClick: () => startCreating('list', folder.id) },
-                          { label: 'Renommer le projet', icon: IconPencil, onClick: () => startRenaming('folder', folder) },
-                          { label: 'Supprimer le projet', icon: IconTrash, danger: true, onClick: () => handleDelete('folder', folder) },
+                          { label: L.addList, icon: IconPlus, onClick: () => startCreating('list', folder.id) },
+                          { label: `Renommer le ${L.folder}`, icon: IconPencil, onClick: () => startRenaming('folder', folder) },
+                          { label: `Supprimer le ${L.folder}`, icon: IconTrash, danger: true, onClick: () => handleDelete('folder', folder, space) },
                         ]}
                       />
                     </div>
                     {renderRenameForm('folder', folder.id)}
-                    {renderCreateForm('list', folder.id, 'Nom de la liste')}
+                    {renderCreateForm('list', folder.id, L.listPh)}
 
                     {folderOpen && folder.lists.length === 0 && (
-                      <p className="tree-empty tree-empty--nested">Aucune liste</p>
+                      <p className="tree-empty tree-empty--nested">{L.emptyFolder}</p>
                     )}
                     {folderOpen &&
                       folder.lists.map((list) => (
@@ -343,11 +397,11 @@ function HierarchyTree({
                             onToggle={() => setOpenMenu((cur) => (cur === `list:${list.id}` ? null : `list:${list.id}`))}
                             onClose={() => setOpenMenu(null)}
                             disabled={Boolean(busyId)}
-                            triggerLabel={`Actions pour la liste ${list.name}`}
+                            triggerLabel={`Actions pour ${list.name}`}
                             actions={[
                               { label: 'Ajouter une tâche', icon: IconPlus, onClick: () => onAddTask?.(list.id, { ...list, spaceId: space.id, folderId: folder.id }) },
-                              { label: 'Renommer la liste', icon: IconPencil, onClick: () => startRenaming('list', list) },
-                              { label: 'Supprimer la liste', icon: IconTrash, danger: true, onClick: () => handleDelete('list', list) },
+                              { label: `Renommer ${space.is_client_space ? 'le projet' : 'la liste'}`, icon: IconPencil, onClick: () => startRenaming('list', list) },
+                              { label: `Supprimer ${space.is_client_space ? 'le projet' : 'la liste'}`, icon: IconTrash, danger: true, onClick: () => handleDelete('list', list, space) },
                             ]}
                           />
                         </div>
@@ -360,6 +414,7 @@ function HierarchyTree({
           </div>
         );
       })}
+      </div>
     </div>
   );
 }

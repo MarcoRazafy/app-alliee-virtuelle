@@ -1,0 +1,146 @@
+const clientReportModel = require('../models/clientReport.model');
+const taskModel = require('../models/task.model');
+const { buildClientReport, parseBranding } = require('../utils/clientReport');
+const { businessDayNow } = require('../utils/businessDay');
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+function badId(res, id, label) {
+  if (UUID.test(String(id || ''))) return false;
+  res.status(404).json({ error: `${label} introuvable` });
+  return true;
+}
+
+async function getReport(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Client')) return;
+    const folder = await clientReportModel.findClientFolder(id);
+    if (!folder) return res.status(404).json({ error: 'Client introuvable' });
+
+    const [lists, tasks] = await Promise.all([
+      clientReportModel.findProjectsOfClient(id),
+      clientReportModel.findTasksOfClient(id),
+    ]);
+    const today = businessDayNow();
+    const report = buildClientReport({ lists, tasks, today });
+    const projectName = new Map(lists.map((l) => [l.id, l.name]));
+
+    res.status(200).json({
+      client: {
+        id: folder.id,
+        name: folder.name,
+        space_id: folder.space_id,
+        space_name: folder.space_name,
+        is_client_space: folder.is_client_space,
+      },
+      branding: {
+        logo: folder.report_logo,
+        brand: folder.report_brand,
+        accent: folder.report_accent,
+        footer: folder.report_footer,
+        texts: folder.report_texts || {},
+        logo_size: folder.report_logo_size,
+      },
+      generated_on: today,
+      ...report,
+      tasks: tasks.map((t) => ({
+        id: t.id,
+        title: t.title,
+        status: t.status,
+        deadline: t.deadline,
+        waiting_client: t.waiting_client,
+        project_id: t.list_id,
+        project: projectName.get(t.list_id) || '',
+        assigned_to_name: t.assigned_to_name,
+      })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateBranding(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Client')) return;
+    const parsed = parseBranding(req.body);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const updated = await clientReportModel.updateBranding(id, parsed.value);
+    if (!updated) return res.status(404).json({ error: 'Client introuvable' });
+    await taskModel.recordAudit({
+      userId: req.user.id,
+      action: 'UPDATE_CLIENT_REPORT_BRANDING',
+      entityType: 'task_folder',
+      entityId: id,
+      details: { brand: updated.report_brand, accent: updated.report_accent, has_logo: Boolean(updated.report_logo) },
+    });
+    res.status(200).json({
+      logo: updated.report_logo,
+      brand: updated.report_brand,
+      accent: updated.report_accent,
+      footer: updated.report_footer,
+      texts: updated.report_texts || {},
+      logo_size: updated.report_logo_size,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function setClientSpace(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Espace')) return;
+    if (typeof req.body?.enabled !== 'boolean') {
+      return res.status(400).json({ error: 'Le champ enabled (vrai/faux) est requis' });
+    }
+    const updated = await clientReportModel.setClientSpace(id, req.body.enabled);
+    if (!updated) return res.status(404).json({ error: 'Espace introuvable' });
+    await taskModel.recordAudit({
+      userId: req.user.id,
+      action: 'SET_CLIENT_SPACE',
+      entityType: 'task_space',
+      entityId: id,
+      details: { enabled: updated.is_client_space },
+    });
+    res.status(200).json(updated);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateObjective(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Projet')) return;
+    const raw = req.body?.objective;
+    if (raw !== null && typeof raw !== 'string') {
+      return res.status(400).json({ error: 'Objectif invalide' });
+    }
+    const objective = (raw || '').trim();
+    if (objective.length > 500) return res.status(400).json({ error: 'Objectif trop long (500 caractères maximum)' });
+    const updated = await clientReportModel.updateObjective(id, objective || null);
+    if (!updated) return res.status(404).json({ error: 'Projet introuvable' });
+    res.status(200).json(updated);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function setWaiting(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Tâche')) return;
+    if (typeof req.body?.waiting !== 'boolean') {
+      return res.status(400).json({ error: 'Le champ waiting (vrai/faux) est requis' });
+    }
+    const updated = await clientReportModel.setWaitingClient(id, req.body.waiting);
+    if (!updated) return res.status(404).json({ error: 'Tâche introuvable' });
+    res.status(200).json(updated);
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getReport, updateBranding, setClientSpace, updateObjective, setWaiting };

@@ -106,7 +106,7 @@ async function deleteFolder(id, deletedBy) {
 
 async function findListsByFolder(folderId) {
   const result = await db.query(
-    `SELECT id, folder_id, name, created_at
+    `SELECT id, folder_id, name, objective, created_at
      FROM task_lists
      WHERE folder_id = $1 AND deleted_at IS NULL
      ORDER BY name ASC`,
@@ -166,7 +166,7 @@ async function findActiveListPath(id) {
 async function getTree() {
   const result = await db.query(`
     SELECT
-      s.id AS space_id, s.name AS space_name,
+      s.id AS space_id, s.name AS space_name, s.is_client_space,
       f.id AS folder_id, f.name AS folder_name,
       l.id AS list_id, l.name AS list_name,
       COALESCE(c.task_count, 0) AS task_count,
@@ -200,7 +200,12 @@ async function getTree() {
 
   for (const row of result.rows) {
     if (!spacesById.has(row.space_id)) {
-      spacesById.set(row.space_id, { id: row.space_id, name: row.space_name, folders: [] });
+      spacesById.set(row.space_id, {
+        id: row.space_id,
+        name: row.space_name,
+        is_client_space: Boolean(row.is_client_space),
+        folders: [],
+      });
     }
     const space = spacesById.get(row.space_id);
 

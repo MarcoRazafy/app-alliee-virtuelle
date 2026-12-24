@@ -1,0 +1,107 @@
+// Calcule le rapport « État des projets » d'un client à partir de ses projets (listes) et de leurs tâches.
+// Fait = Terminée ou Confirmée ; À faire = tout le reste (Déclarée, Validée, En cours).
+
+const DONE_STATUSES = new Set(['TERMINEE', 'CONFIRMEE']);
+const UPCOMING_LIMIT = 4;
+
+function toTaskItem(task, today) {
+  return {
+    id: task.id,
+    title: task.title,
+    status: task.status,
+    deadline: task.deadline,
+    late: !DONE_STATUSES.has(task.status) && Boolean(task.deadline) && task.deadline < today,
+    waiting_client: Boolean(task.waiting_client),
+  };
+}
+
+function byDeadline(a, b) {
+  return String(a.deadline || '').localeCompare(String(b.deadline || ''));
+}
+
+function buildClientReport({ lists, tasks, today }) {
+  const projects = lists.map((list) => {
+    const own = tasks.filter((t) => t.list_id === list.id).map((t) => toTaskItem(t, today));
+    const done = own.filter((t) => DONE_STATUSES.has(t.status));
+    const todo = own.filter((t) => !DONE_STATUSES.has(t.status)).sort(byDeadline);
+    const total = done.length + todo.length;
+    return {
+      id: list.id,
+      name: list.name,
+      objective: list.objective || '',
+      done,
+      todo,
+      percent: total === 0 ? 0 : Math.round((done.length / total) * 100),
+    };
+  });
+
+  const allTodo = projects.flatMap((p) => p.todo.map((t) => ({ ...t, project: p.name })));
+  const doneCount = projects.reduce((n, p) => n + p.done.length, 0);
+  const deadlines = allTodo.filter((t) => t.deadline).sort(byDeadline).slice(0, UPCOMING_LIMIT);
+
+  return {
+    kpis: {
+      done: doneCount,
+      todo: allTodo.length,
+      projects: projects.length,
+      late: allTodo.filter((t) => t.late).length,
+      waiting: allTodo.filter((t) => t.waiting_client).length,
+    },
+    projects,
+    deadlines,
+    waiting: allTodo.filter((t) => t.waiting_client),
+  };
+}
+
+// Textes fixes du rapport que l'admin peut réécrire pour chaque client.
+const REPORT_TEXT_KEYS = new Set([
+  'subtitle', 'title', 'overview', 'kpiDone', 'kpiTodo', 'sec1', 'sec2', 'sec3',
+  'goal', 'done', 'todo', 'waitingTitle', 'waitingBadge',
+]);
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const LOGO_DATA_URL = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+const LOGO_MAX_LENGTH = 400 * 1024;
+const LOGO_SIZE_MIN = 24;
+const LOGO_SIZE_MAX = 120;
+
+/** Valide la personnalisation envoyée par l'admin ; renvoie { value } ou { error }. */
+function parseBranding(body = {}) {
+  const value = {};
+  for (const key of ['brand', 'accent']) {
+    const v = body[key];
+    if (v === null || v === undefined || v === '') value[key] = null;
+    else if (typeof v === 'string' && HEX_COLOR.test(v)) value[key] = v.toLowerCase();
+    else return { error: `Couleur invalide (${key}) : format attendu #rrggbb` };
+  }
+  const logo = body.logo;
+  if (logo === null || logo === undefined || logo === '') value.logo = null;
+  else if (typeof logo !== 'string' || !LOGO_DATA_URL.test(logo)) return { error: 'Logo invalide : image PNG, JPG, WEBP ou SVG attendue' };
+  else if (logo.length > LOGO_MAX_LENGTH) return { error: 'Logo trop lourd (400 Ko maximum)' };
+  else value.logo = logo;
+  const footer = body.footer;
+  if (footer === null || footer === undefined) value.footer = null;
+  else if (typeof footer !== 'string' || footer.length > 150) return { error: 'Texte du pied de page trop long (150 caractères maximum)' };
+  else value.footer = footer.trim() || null;
+  const size = body.logo_size;
+  if (size === null || size === undefined || size === '') value.logo_size = null;
+  else if (!Number.isInteger(size) || size < LOGO_SIZE_MIN || size > LOGO_SIZE_MAX) {
+    return { error: `Taille du logo invalide (entre ${LOGO_SIZE_MIN} et ${LOGO_SIZE_MAX} px)` };
+  } else value.logo_size = size;
+  const texts = body.texts;
+  if (texts === null || texts === undefined) value.texts = {};
+  else if (typeof texts !== 'object' || Array.isArray(texts)) return { error: 'Textes invalides' };
+  else {
+    value.texts = {};
+    for (const [k, v] of Object.entries(texts)) {
+      if (!REPORT_TEXT_KEYS.has(k)) return { error: `Texte inconnu : ${k}` };
+      if (v === null || v === undefined) continue;
+      if (typeof v !== 'string' || v.length > 160) return { error: 'Un texte du rapport est trop long (160 caractères maximum)' };
+      const t = v.replace(/\s+/g, ' ').trim();
+      if (t) value.texts[k] = t;
+    }
+  }
+  return { value };
+}
+
+module.exports = { buildClientReport, parseBranding, DONE_STATUSES, REPORT_TEXT_KEYS };

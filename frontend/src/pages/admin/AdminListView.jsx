@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import HierarchyTree from '../../components/admin/HierarchyTree';
+import ClientReport from '../../components/admin/ClientReport';
 import * as taskService from '../../services/taskService';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
@@ -158,6 +159,8 @@ function AdminListView() {
   const [moveOpen, setMoveOpen] = useState(false);
   const [tree, setTree] = useState([]);
   const [selectedSpaceId, setSelectedSpaceId] = useState(null);
+  // Espace clients : client (dossier) dont on affiche le rapport « État des projets ».
+  const [selectedClient, setSelectedClient] = useState(null);
   const [collapsedGroups, setCollapsedGroups] = useState(() => new Set(['CONFIRMEE']));
   const today = businessDayNow();
 
@@ -204,6 +207,8 @@ function AdminListView() {
 
   function handleSelectList(listId, list) {
     if (list?.spaceId) setSelectedSpaceId(list.spaceId);
+    const space = tree.find((s) => s.id === list?.spaceId);
+    setSelectedClient(space?.is_client_space && list?.folderId ? { id: list.folderId, spaceId: space.id } : null);
     setSelectedIds([]);
     setSelectedListId(listId);
     setSelectedList(list);
@@ -267,7 +272,14 @@ function AdminListView() {
 
   function handleSelectSpace(space) {
     clearHierarchySelection();
+    setSelectedClient(null);
     setSelectedSpaceId(space.id);
+  }
+
+  function handleSelectClient(folder, space) {
+    clearHierarchySelection();
+    setSelectedSpaceId(space.id);
+    setSelectedClient({ id: folder.id, spaceId: space.id });
   }
 
   return (
@@ -279,17 +291,31 @@ function AdminListView() {
         <HierarchyTree
           onSelectList={handleSelectList}
           onAddTask={(listId, list) => goToCreateTask(list)}
-          onHierarchyDeleted={clearHierarchySelection}
+          onHierarchyDeleted={() => {
+            clearHierarchySelection();
+            setSelectedClient(null);
+          }}
           selectedListId={selectedListId}
           selectedSpaceId={selectedSpaceId}
           onSelectSpace={handleSelectSpace}
           onTreeLoaded={handleTreeLoaded}
+          onSelectClient={handleSelectClient}
+          selectedClientId={selectedClient?.id || null}
           refreshKey={treeRefreshKey}
         />
       </aside>
 
       <section className="lists-panel lists-panel--content">
-        {!selectedList && selectedSpace && (
+        {!selectedList && selectedClient && (
+          <ClientReport
+            folderId={selectedClient.id}
+            refreshKey={treeRefreshKey}
+            onOpenProject={(project) =>
+              handleSelectList(project.id, { ...project, spaceId: selectedClient.spaceId, folderId: selectedClient.id })
+            }
+          />
+        )}
+        {!selectedList && !selectedClient && selectedSpace && (
           <SpaceOverview
             space={selectedSpace}
             onOpenList={(list) => handleSelectList(list.id, list)}
@@ -309,7 +335,12 @@ function AdminListView() {
             <div className="lists-content-header">
               <div>
                 <button type="button" className="lists-back" onClick={clearHierarchySelection}>
-                  <IconArrowLeft /> {listSpace ? `Vue d’ensemble de ${listSpace.name}` : 'Vue d’ensemble'}
+                  <IconArrowLeft />{' '}
+                  {selectedClient && listFolder
+                    ? `État des projets de ${listFolder.name}`
+                    : listSpace
+                      ? `Vue d’ensemble de ${listSpace.name}`
+                      : 'Vue d’ensemble'}
                 </button>
                 <nav className="lists-crumb" aria-label="Emplacement">
                   {listSpace && (
@@ -317,7 +348,14 @@ function AdminListView() {
                       {listSpace.name}
                     </button>
                   )}
-                  {listFolder && <span>{listFolder.name}</span>}
+                  {listFolder &&
+                    (selectedClient ? (
+                      <button type="button" onClick={clearHierarchySelection}>
+                        {listFolder.name}
+                      </button>
+                    ) : (
+                      <span>{listFolder.name}</span>
+                    ))}
                 </nav>
                 <h2 className="lists-content-title">{selectedList.name}</h2>
               </div>

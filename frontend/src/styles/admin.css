@@ -1356,16 +1356,34 @@
 }
 
 .lists-panel--tree .lists-tree {
-  overflow-y: auto;
   min-height: 0;
-  margin-right: -8px;
-  padding-right: 8px;
+  flex: 1;
 }
 
-.lists-panel--tree .tree-add-root {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+/* Bouton « Nouvel espace » et recherche restent en haut ; seules les lignes défilent. */
+.tree-toolbar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.tree-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+
+.lists-panel--tree .tree-scroll {
+  flex: 1;
+  overflow-y: auto;
+  margin-right: -8px;
+  padding-right: 8px;
+  border-top: 1px solid transparent;
+}
+
+.lists-panel--tree .tree-scroll.is-scrolled {
+  border-top-color: var(--color-border);
 }
 
 .lists-panel-header {
@@ -3082,6 +3100,39 @@
 .tree-space-select:hover { color: var(--color-accent-lighter); }
 .tree-space-select--active { background: var(--glow-accent); color: var(--color-accent-lighter); }
 .tree-space-select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+/* Espace clients : le dossier (client) ouvre son rapport « État des projets ». */
+.tree-client-select {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 6px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tree-client-select:hover { color: var(--color-accent-lighter); }
+.tree-client-select--active { background: var(--glow-accent); color: var(--color-accent-lighter); }
+.tree-client-select:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.tree-badge {
+  margin-left: 8px;
+  flex: none;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--glow-accent);
+  color: var(--color-accent-lighter);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 
 .tree-late-dot {
   width: 8px;
