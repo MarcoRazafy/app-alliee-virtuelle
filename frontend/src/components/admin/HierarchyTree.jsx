@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import {
@@ -75,11 +75,17 @@ function NodeActionsMenu({ open, onToggle, onClose, actions, disabled, triggerLa
 }
 
 // Une ligne de l'arbre : le compteur laisse la place aux boutons + et ⋮ au survol.
-function TreeRow({ depth, kind, icon, label, badge, active, open, onToggle, onSelect, count, late, addLabel, onAdd, menu, menuOpen, dataListId }) {
+function TreeRow({ depth, kind, icon, label, badge, active, open, onToggle, onSelect, count, late, addLabel, onAdd, menu, menuOpen, dataListId, dnd }) {
   return (
     <div
-      className={`tree-node tree-node--${kind}${active ? ' is-active' : ''}${menuOpen ? ' is-menu' : ''}`}
+      className={`tree-node tree-node--${kind}${active ? ' is-active' : ''}${menuOpen ? ' is-menu' : ''}${dnd?.dragging ? ' is-dragging' : ''}${dnd?.over ? ' is-drop' : ''}`}
       style={{ '--d': depth }}
+      draggable={dnd?.draggable || undefined}
+      onDragStart={dnd?.onDragStart}
+      onDragEnd={dnd?.onDragEnd}
+      onDragOver={dnd?.onDragOver}
+      onDragLeave={dnd?.onDragLeave}
+      onDrop={dnd?.onDrop}
     >
       {onToggle ? (
         <button
@@ -144,6 +150,11 @@ function HierarchyTree({
   const [busyId, setBusyId] = useState(null);
   const [openMenu, setOpenMenu] = useState(null);
   const [moving, setMoving] = useState(null);
+  // Glisser-déposer : élément saisi et cible survolée.
+  const [drag, setDrag] = useState(null);
+  const [dropKey, setDropKey] = useState(null);
+  const expandTimer = useRef(null);
+  const dragTimer = useRef(null);
 
   useEffect(() => {
     if (!openMenu) return undefined;
@@ -304,6 +315,97 @@ function HierarchyTree({
     }
   }
 
+  // Ce que fait un dépôt de l'élément saisi sur une cible, ou null si ce n'est pas permis.
+  // Liste → dossier ou projet ; projet → dossier ; dossier → espace.
+  function dropAction(target) {
+    if (!drag) return null;
+    if (drag.type === 'list') {
+      if (target.type === 'folder' && (target.id !== drag.folderId || drag.projectId)) {
+        return () => hierarchyService.moveList(drag.id, target.id, null);
+      }
+      if (target.type === 'project' && target.id !== drag.projectId) {
+        return () => hierarchyService.moveList(drag.id, target.folderId, target.id);
+      }
+    }
+    if (drag.type === 'project' && target.type === 'folder' && target.id !== drag.folderId) {
+      return () => hierarchyService.moveClientProject(drag.id, target.id);
+    }
+    if (drag.type === 'folder' && target.type === 'space' && target.id !== drag.spaceId) {
+      return () => hierarchyService.moveFolder(drag.id, target.id);
+    }
+    return null;
+  }
+
+  function endDrag() {
+    clearTimeout(dragTimer.current);
+    setDrag(null);
+    setDropKey(null);
+    clearTimeout(expandTimer.current);
+  }
+
+  // source : l'élément de la ligne s'il peut être saisi ; target : la ligne comme cible de dépôt.
+  function dndProps(source, target) {
+    const key = `${target.type}:${target.id}`;
+    return {
+      draggable: Boolean(source) && !creating && !renaming && !searching,
+      dragging: Boolean(drag && source && drag.id === source.id),
+      over: dropKey === key,
+      onDragStart: source
+        ? (e) => {
+            e.stopPropagation();
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', source.name);
+            // Chrome annule le glisser si la page change pendant dragstart (consigne affichée,
+            // ligne estompée) : on met l'écran à jour juste après.
+            dragTimer.current = setTimeout(() => {
+              setOpenMenu(null);
+              setDrag(source);
+            }, 0);
+          }
+        : undefined,
+      onDragEnd: endDrag,
+      onDragOver: (e) => {
+        if (!dropAction(target)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        if (dropKey !== key) {
+          setDropKey(key);
+          clearTimeout(expandTimer.current);
+          // Une cible repliée s'ouvre si on la survole un instant.
+          if (collapsed.has(target.id)) expandTimer.current = setTimeout(() => expand(target.id), 700);
+        }
+      },
+      onDragLeave: (e) => {
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        if (dropKey === key) {
+          setDropKey(null);
+          clearTimeout(expandTimer.current);
+        }
+      },
+      onDrop: async (e) => {
+        e.preventDefault();
+        const run = dropAction(target);
+        const source = drag;
+        endDrag();
+        if (!run) return;
+        if (
+          source.type === 'folder' &&
+          !window.confirm(`Déplacer « ${source.name} » et tout son contenu vers l’espace « ${target.name} » ?`)
+        ) {
+          return;
+        }
+        try {
+          await run();
+          notifySuccess(`« ${source.name} » déplacé dans « ${target.name} »`);
+          loadTree();
+          onHierarchyDeleted?.();
+        } catch (err) {
+          notifyError(err.response?.data?.error || 'Déplacement impossible');
+        }
+      },
+    };
+  }
+
   function menuProps(key, label) {
     return {
       open: openMenu === key,
@@ -434,6 +536,10 @@ function HierarchyTree({
         active={selectedListId === list.id}
         onSelect={() => onSelectList?.(list.id, payload)}
         dataListId={list.id}
+        dnd={dndProps(
+          { type: 'list', id: list.id, name: list.name, folderId: folder.id, projectId: list.project_id || null },
+          { type: 'list', id: list.id }
+        )}
         count={Number(list.task_count || 0)}
         late={Number(list.late_count || 0)}
         menuOpen={openMenu === key}
@@ -468,6 +574,10 @@ function HierarchyTree({
             label={project.name}
             open={open}
             onToggle={() => toggle(project.id)}
+            dnd={dndProps(
+              { type: 'project', id: project.id, name: project.name, folderId: folder.id },
+              { type: 'project', id: project.id, name: project.name, folderId: folder.id }
+            )}
             count={sum(projectLists, 'task_count')}
             late={sum(projectLists, 'late_count')}
             addLabel={`Ajouter une liste dans ${project.name}`}
@@ -505,8 +615,8 @@ function HierarchyTree({
     const key = `folder:${folder.id}`;
     const word = isClient ? 'client' : 'dossier';
     const creatingHere = creating && creating.at === 'folder' && creating.parentId === folder.id;
-    const projects = isClient ? folder.projects || [] : [];
-    const looseLists = folder.lists.filter((list) => !isClient || !list.project_id);
+    const projects = folder.projects || [];
+    const looseLists = folder.lists.filter((list) => !list.project_id);
     const addFirst = () => startCreating(isClient ? 'project' : 'list', folder.id);
 
     return (
@@ -523,21 +633,21 @@ function HierarchyTree({
             open={open}
             onToggle={() => toggle(folder.id)}
             onSelect={isClient ? () => onSelectClient?.(folder, space) : undefined}
+            dnd={dndProps(
+              { type: 'folder', id: folder.id, name: folder.name, spaceId: space.id },
+              { type: 'folder', id: folder.id, name: folder.name }
+            )}
             count={sum(folder.lists, 'task_count')}
             late={sum(folder.lists, 'late_count')}
-            addLabel={isClient ? `Ajouter un projet ou une liste chez ${folder.name}` : `Ajouter une liste dans ${folder.name}`}
+            addLabel={`Ajouter un projet ou une liste dans ${folder.name}`}
             onAdd={addFirst}
             menuOpen={openMenu === key}
             menu={
               <NodeActionsMenu
                 {...menuProps(key, `le ${word} ${folder.name}`)}
                 actions={[
-                  ...(isClient
-                    ? [
-                        { label: 'Ajouter un projet', icon: IconPlus, onClick: () => startCreating('project', folder.id) },
-                        { label: 'Ajouter une liste sans projet', icon: IconPlus, onClick: () => startCreating('list', folder.id) },
-                      ]
-                    : [{ label: 'Ajouter une liste', icon: IconPlus, onClick: () => startCreating('list', folder.id) }]),
+                  { label: 'Ajouter un projet', icon: IconPlus, onClick: () => startCreating('project', folder.id) },
+                  { label: 'Ajouter une liste', icon: IconPlus, onClick: () => startCreating('list', folder.id) },
                   { label: `Renommer le ${word}`, icon: IconPencil, onClick: () => startRenaming('folder', folder) },
                   { label: 'Déplacer vers un autre espace…', icon: IconArrowRight, onClick: () => setMoving({ type: 'folder', item: folder, space, folder }) },
                   { label: `Supprimer le ${word}`, icon: IconTrash, danger: true, onClick: () => handleDelete('folder', folder, space) },
@@ -548,7 +658,7 @@ function HierarchyTree({
         )}
         {(open || creatingHere) && (
           <div className="tree-kids" style={{ '--d': 1 }}>
-            {renderCreateCard('folder', folder.id, 2, folder.name, isClient)}
+            {renderCreateCard('folder', folder.id, 2, folder.name, true)}
             {projects.map((project) => {
               const projectLists = folder.lists.filter((l) => l.project_id === project.id);
               // Pendant une recherche, un projet sans liste trouvée est masqué.
@@ -590,6 +700,7 @@ function HierarchyTree({
             open={open}
             onToggle={() => toggle(space.id)}
             onSelect={() => onSelectSpace?.(space)}
+            dnd={dndProps(null, { type: 'space', id: space.id, name: space.name })}
             count={sum(allLists, 'task_count')}
             late={sum(allLists, 'late_count')}
             addLabel={`${addText} dans ${space.name}`}
@@ -656,6 +767,13 @@ function HierarchyTree({
               aria-label="Filtrer l’arborescence"
             />
           </label>
+        )}
+        {drag && (
+          <p className="tree-drag-hint" role="status">
+            {drag.type === 'list' && 'Déposez la liste sur un dossier ou un projet'}
+            {drag.type === 'project' && 'Déposez le projet sur un dossier'}
+            {drag.type === 'folder' && 'Déposez le dossier sur un espace'}
+          </p>
         )}
       </div>
 

@@ -4,11 +4,7 @@ import * as hierarchyService from '../../services/hierarchyService';
 import { notifyError, notifySuccess } from '../../utils/toast';
 import { IconX } from '../icons';
 
-const TITLES = {
-  folder: (n, isClient) => `${isClient ? 'Le client' : 'Le dossier'} « ${n} » vers un autre espace`,
-  project: (n) => `Le projet « ${n} » vers un autre client`,
-  list: (n) => `La liste « ${n} » vers un autre emplacement`,
-};
+const WORD = { folder: 'Le dossier', project: 'Le projet', list: 'La liste' };
 
 const HINTS = {
   folder: 'Tout son contenu (projets, listes et tâches) le suit.',
@@ -17,38 +13,42 @@ const HINTS = {
 };
 
 /**
- * Déplace un élément de l'arborescence :
- * - folder : vers un autre espace ;
- * - project : vers un autre client (dossier d'un espace clients) ;
- * - list : vers un autre dossier/client, et éventuellement dans un de ses projets.
+ * Déplace un élément de l'arborescence, avec des champs en cascade :
+ * - folder : Espace ;
+ * - project : Espace › Dossier ;
+ * - list : Espace › Dossier › Projet (facultatif).
+ * Les champs partent de l'emplacement actuel : on ne change que ce qu'il faut.
  * node = { type, item, space, folder }.
  */
 export default function MoveNodeDialog({ node, tree, onClose, onMoved }) {
   const { type, item, space, folder } = node;
-  const [spaceId, setSpaceId] = useState('');
-  const [folderId, setFolderId] = useState('');
-  const [projectId, setProjectId] = useState('');
+  const [spaceId, setSpaceId] = useState(space?.id || '');
+  const [folderId, setFolderId] = useState(type === 'folder' ? '' : folder?.id || '');
+  const [projectId, setProjectId] = useState(type === 'list' ? item.project_id || '' : '');
   const [moving, setMoving] = useState(false);
 
-  const allFolders = useMemo(
-    () => tree.flatMap((s) => s.folders.map((f) => ({ ...f, space: s }))),
-    [tree]
-  );
-  const targetFolder = allFolders.find((f) => f.id === folderId) || null;
-  const targetProjects = targetFolder?.space.is_client_space ? targetFolder.projects || [] : [];
+  const targetSpace = tree.find((s) => s.id === spaceId) || null;
+  const targetFolders = targetSpace?.folders || [];
+  const targetFolder = targetFolders.find((f) => f.id === folderId) || null;
+  const targetProjects = targetFolder?.projects || [];
+  const folderWord = targetSpace?.is_client_space ? 'Client' : 'Dossier';
 
-  // Choix proposés selon le type d'élément.
-  const folderGroups = tree
-    .filter((s) => (type === 'project' ? s.is_client_space : true))
-    .map((s) => ({
-      space: s,
-      folders: s.folders.filter((f) => !(type === 'project' && f.id === folder.id)),
-    }))
-    .filter((g) => g.folders.length > 0);
+  const unchanged = useMemo(() => {
+    if (type === 'folder') return spaceId === space.id;
+    if (type === 'project') return folderId === folder.id;
+    return folderId === folder.id && (projectId || null) === (item.project_id || null);
+  }, [type, spaceId, folderId, projectId, space, folder, item]);
 
-  const unchanged =
-    type === 'list' && folderId === folder.id && (projectId || null) === (item.project_id || null);
-  const ready = type === 'folder' ? Boolean(spaceId) : Boolean(folderId) && !unchanged;
+  const ready = (type === 'folder' ? Boolean(spaceId) : Boolean(folderId)) && !unchanged;
+
+  // Nouvel emplacement, en clair.
+  const path = [
+    targetSpace?.name,
+    type !== 'folder' ? targetFolder?.name : null,
+    type === 'list' ? targetProjects.find((p) => p.id === projectId)?.name : null,
+  ]
+    .filter(Boolean)
+    .join(' › ');
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -58,7 +58,7 @@ export default function MoveNodeDialog({ node, tree, onClose, onMoved }) {
       if (type === 'folder') await hierarchyService.moveFolder(item.id, spaceId);
       if (type === 'project') await hierarchyService.moveClientProject(item.id, folderId);
       if (type === 'list') await hierarchyService.moveList(item.id, folderId, projectId || null);
-      notifySuccess(`« ${item.name} » déplacé`);
+      notifySuccess(`« ${item.name} » déplacé vers ${path}`);
       onMoved?.();
     } catch (err) {
       notifyError(err.response?.data?.error || 'Déplacement impossible');
@@ -79,7 +79,9 @@ export default function MoveNodeDialog({ node, tree, onClose, onMoved }) {
         <div className="modal-card-head">
           <div>
             <p className="modal-card-eyebrow">Déplacer</p>
-            <h2 id="move-node-title">{TITLES[type](item.name, space?.is_client_space)}</h2>
+            <h2 id="move-node-title">
+              {type === 'folder' && space?.is_client_space ? 'Le client' : WORD[type]} « {item.name} »
+            </h2>
           </div>
           <button type="button" className="modal-card-close" onClick={onClose} aria-label="Fermer" disabled={moving}>
             <IconX />
@@ -87,26 +89,33 @@ export default function MoveNodeDialog({ node, tree, onClose, onMoved }) {
         </div>
         <p className="modal-card-hint">{HINTS[type]}</p>
         <form className="modal-card-form move-node-form" onSubmit={handleSubmit}>
-          {type === 'folder' && (
-            <label>
-              Espace de destination
-              <select className="form-input" value={spaceId} onChange={(e) => setSpaceId(e.target.value)} required autoFocus>
-                <option value="">Choisir un espace…</option>
-                {tree
-                  .filter((s) => s.id !== space.id)
-                  .map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {s.is_client_space ? ' (espace clients)' : ''}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
+          <label>
+            Espace
+            <select
+              className="form-input"
+              value={spaceId}
+              onChange={(e) => {
+                setSpaceId(e.target.value);
+                setFolderId('');
+                setProjectId('');
+              }}
+              required
+              autoFocus
+            >
+              <option value="">Choisir un espace…</option>
+              {tree.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.is_client_space ? ' (espace clients)' : ''}
+                  {s.id === space?.id ? ' — actuel' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
 
           {type !== 'folder' && (
             <label>
-              {type === 'project' ? 'Client de destination' : 'Client ou dossier de destination'}
+              {folderWord}
               <select
                 className="form-input"
                 value={folderId}
@@ -115,38 +124,57 @@ export default function MoveNodeDialog({ node, tree, onClose, onMoved }) {
                   setProjectId('');
                 }}
                 required
-                autoFocus
+                disabled={!targetSpace}
               >
-                <option value="">Choisir…</option>
-                {folderGroups.map((g) => (
-                  <optgroup key={g.space.id} label={g.space.name}>
-                    {g.folders.map((f) => (
-                      <option key={f.id} value={f.id}>
-                        {f.name}
-                        {f.id === folder.id ? ' (actuel)' : ''}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </label>
-          )}
-
-          {type === 'list' && targetProjects.length > 0 && (
-            <label>
-              Projet
-              <select className="form-input" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-                <option value="">Sans projet (directement sous le client)</option>
-                {targetProjects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
+                <option value="">
+                  {!targetSpace
+                    ? 'Choisissez d’abord un espace'
+                    : targetFolders.length
+                      ? `Choisir un ${folderWord.toLowerCase()}…`
+                      : 'Aucun dossier dans cet espace'}
+                </option>
+                {targetFolders.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.name}
+                    {f.id === folder?.id ? ' — actuel' : ''}
                   </option>
                 ))}
               </select>
             </label>
           )}
 
-          {unchanged && <p className="move-node-warn">C’est déjà l’emplacement actuel.</p>}
+          {type === 'list' && (
+            <label>
+              <span>
+                Projet <span className="move-node-optional">(facultatif)</span>
+              </span>
+              <select
+                className="form-input"
+                value={projectId}
+                onChange={(e) => setProjectId(e.target.value)}
+                disabled={!targetFolder || targetProjects.length === 0}
+              >
+                <option value="">
+                  {targetFolder && targetProjects.length === 0
+                    ? 'Ce dossier n’a pas de projet'
+                    : 'Aucun projet (directement dans le dossier)'}
+                </option>
+                {targetProjects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.id === item.project_id ? ' — actuel' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {ready && path && (
+            <p className="move-node-path">
+              Nouvel emplacement : <strong>{path}</strong>
+            </p>
+          )}
+          {unchanged && <p className="move-node-warn">C’est l’emplacement actuel : changez au moins un champ.</p>}
 
           <div className="move-dialog-actions">
             <button type="button" className="btn-outline" onClick={onClose} disabled={moving}>
