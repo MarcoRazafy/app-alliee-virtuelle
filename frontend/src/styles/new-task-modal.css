@@ -1,0 +1,321 @@
+/* Fenêtre « Créer une tâche » (employé) : écriture à gauche, propriétés à droite. */
+/* Au-dessus du chrono (500) et de la messagerie (450), sous les notifications. */
+.modal-backdrop:has(> .ntm) {
+  z-index: 600;
+}
+
+.ntm {
+  width: min(960px, 100%);
+  height: min(740px, calc(100vh - 40px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  grid-template-rows: minmax(0, 1fr);
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  background: var(--color-bg-secondary);
+  box-shadow: var(--card-shadow);
+  animation: dialog-pop-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Colonne d'écriture */
+.ntm-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 22px 26px;
+  overflow-y: auto;
+}
+
+.ntm-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.ntm-crumb span {
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--input-bg);
+}
+.ntm-crumb svg {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-muted);
+}
+
+.ntm-title {
+  width: 100%;
+  padding: 16px 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: 28px;
+  font-weight: 800;
+  outline: none;
+}
+.ntm-title::placeholder {
+  color: var(--color-text-muted);
+}
+
+.ntm-hint {
+  margin: 0 0 16px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.ntm-editor {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.ntm-editor .rte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  border-radius: 14px;
+}
+.ntm-editor .rte-surface {
+  flex: 1;
+  min-height: 220px;
+  max-height: none;
+}
+
+.ntm-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1.5px dashed color-mix(in srgb, var(--color-accent-light) 35%, var(--color-border));
+  border-radius: 14px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.ntm-drop:hover,
+.ntm-drop--over {
+  border-color: var(--color-accent-light);
+  background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+  color: var(--color-text-primary);
+}
+.ntm-drop:focus-within {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 2px;
+}
+.ntm-drop b {
+  color: var(--color-accent-lighter);
+}
+.ntm-drop small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.ntm-drop > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.ntm-files {
+  margin-top: 10px;
+}
+
+/* Panneau des propriétés */
+.ntm-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: 1px solid var(--color-border);
+  border-radius: 0 22px 22px 0;
+  background: color-mix(in srgb, var(--color-accent) 4%, var(--color-bg-primary-alt));
+}
+
+.ntm-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+}
+.ntm-side-head p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ntm-props {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.ntm-prop {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.ntm-prop:last-child {
+  border-bottom: 0;
+}
+
+.ntm-prop-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--color-text-secondary);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.ntm-prop-label svg {
+  width: 15px;
+  height: 15px;
+}
+.ntm-prop-label small {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.ntm-prio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ntm-prio .priority-option {
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+.ntm-prio .priority-option::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ntm-prio-color);
+}
+.ntm-prio .priority-option--urgent { --ntm-prio-color: var(--color-error); }
+.ntm-prio .priority-option--haute { --ntm-prio-color: var(--color-warning); }
+.ntm-prio .priority-option--normale { --ntm-prio-color: var(--color-info); }
+.ntm-prio .priority-option--faible { --ntm-prio-color: var(--color-text-muted); }
+
+.ntm-stack {
+  display: grid;
+  gap: 8px;
+}
+.ntm-stack .tk-date-input {
+  width: 100%;
+}
+
+.ntm-field {
+  display: grid;
+  gap: 4px;
+}
+.ntm-field > span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.ntm-actions {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--color-border);
+}
+.ntm-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+}
+.ntm-actions svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Tablette et téléphone : une seule colonne, la fenêtre défile en entier. */
+@media (max-width: 820px) {
+  .ntm {
+    position: relative;
+    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+  .ntm-props {
+    overflow: visible;
+  }
+  /* Le bouton Fermer reste en haut de la fenêtre. */
+  .ntm-side-head .modal-card-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+  }
+  .ntm-crumb {
+    padding-right: 48px;
+  }
+  .ntm-main {
+    overflow: visible;
+  }
+  .ntm-editor .rte-surface {
+    min-height: 140px;
+    max-height: 320px;
+  }
+  .ntm-side {
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+    border-radius: 0 0 22px 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .modal-backdrop:has(> .ntm) {
+    padding: 0;
+    align-items: end;
+  }
+  .ntm {
+    max-height: 94vh;
+    border-radius: 22px 22px 0 0;
+  }
+  .ntm-main {
+    padding: 18px;
+  }
+  .ntm-title {
+    font-size: 22px;
+  }
+  .ntm-side {
+    border-radius: 0;
+  }
+  .ntm-props,
+  .ntm-side-head,
+  .ntm-actions {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+  .ntm-actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--color-bg-primary-alt);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ntm {
+    animation: none;
+  }
+}

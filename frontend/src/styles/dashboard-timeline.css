@@ -461,3 +461,118 @@ a.dbt-kpi:focus-visible {
     transition: none;
   }
 }
+
+/* ===== Animations « Focus » ===== */
+/* Arrivée : chaque bloc sort d'un léger flou, l'un après l'autre. */
+.dbt-grid .dbt-card {
+  animation: dbt-focus-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--dbt-i, 0) * 70ms);
+}
+.dbt-kpis > :nth-child(1) { --dbt-i: 1; }
+.dbt-kpis > :nth-child(2) { --dbt-i: 2; }
+.dbt-kpis > :nth-child(3) { --dbt-i: 3; }
+.dbt-main > :nth-child(2) { --dbt-i: 4; }
+.dbt-main > :nth-child(3) { --dbt-i: 5; }
+
+@keyframes dbt-focus-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+/* Cercle des heures : il se remplit et s'illumine. */
+.dbt-ring-value {
+  animation: dbt-ring-fill 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.4s backwards;
+}
+.dbt-ring {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--color-accent) 55%, transparent));
+}
+@keyframes dbt-ring-fill {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+
+/* Tâche en cours : bordure lumineuse qui tourne autour. */
+@property --dbt-ang {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes dbt-spin {
+  to {
+    --dbt-ang: 360deg;
+  }
+}
+
+.dbt-tl-item--running .dbt-tl-card {
+  position: relative;
+  isolation: isolate;
+}
+.dbt-tl-item--running .dbt-tl-card::before,
+.dbt-tl-item--running .dbt-tl-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.dbt-tl-item--running .dbt-tl-card::before {
+  inset: -2px;
+  border-radius: 14px;
+  background: conic-gradient(from var(--dbt-ang), transparent 0 60%, var(--color-accent-lighter) 75%, transparent 90%);
+  animation: dbt-spin 3s linear infinite;
+}
+.dbt-tl-item--running .dbt-tl-card::after {
+  inset: 0;
+  border-radius: 11px;
+  background: var(--color-accent);
+}
+
+.dbt-task--active {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+}
+.dbt-task--active::before,
+.dbt-task--active::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.dbt-task--active::before {
+  inset: -1px;
+  border-radius: 13px;
+  background: conic-gradient(
+    from var(--dbt-ang),
+    var(--color-border) 0 55%,
+    var(--color-accent-lighter) 75%,
+    var(--color-border) 95%
+  );
+  animation: dbt-spin 4s linear infinite;
+}
+.dbt-task--active::after {
+  inset: 0;
+  border-radius: 11px;
+  background: var(--color-bg-secondary);
+}
+
+/* Survol d'une tâche : les autres s'atténuent. */
+@media (hover: hover) {
+  .dbt-task {
+    transition: border-color 0.15s ease, opacity 0.25s ease;
+  }
+  .dbt-board:has(.dbt-task:hover) .dbt-task:not(:hover) {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dbt-grid .dbt-card,
+  .dbt-ring-value,
+  .dbt-tl-item--running .dbt-tl-card::before,
+  .dbt-task--active::before {
+    animation: none;
+  }
+}

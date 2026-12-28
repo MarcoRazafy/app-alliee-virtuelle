@@ -2,7 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as taskService from '../../services/taskService';
 import * as hierarchyService from '../../services/hierarchyService';
 import { formatBytes } from '../../utils/formatters';
-import { IconX, IconAlert, IconCalendarWeek, IconFolder, IconChat, IconPaperclip } from '../icons';
+import {
+  IconX,
+  IconAlert,
+  IconCalendarWeek,
+  IconFolder,
+  IconUser,
+  IconPaperclip,
+  IconArrowRight,
+  IconCheck,
+} from '../icons';
 import RichTextEditor from '../RichTextEditor';
 import ProjectPicker from '../ProjectPicker';
 import { flattenLists } from '../../utils/projectSearch';
@@ -10,6 +19,7 @@ import { htmlToText } from '../../utils/sanitizeHtml';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import '../../styles/task-detail.css';
 import '../../styles/admin-create-task.css';
+import '../../styles/new-task-modal.css';
 
 const PRIORITIES = [
   { value: 'URGENT', label: 'Urgent' },
@@ -37,6 +47,7 @@ function NewTaskModal({ open, onClose, onCreated }) {
   const [newTask, setNewTask] = useState(EMPTY_NEW_TASK);
   const [pendingFiles, setPendingFiles] = useState([]);
   const [projectLists, setProjectLists] = useState([]);
+  const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -114,164 +125,37 @@ function NewTaskModal({ open, onClose, onCreated }) {
 
   if (!open) return null;
 
+  const canSubmit = Boolean(newTask.title.trim() && newTask.deadline && newTask.list_id);
+
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <div
-        className="modal-card modal-card--task"
+      <form
+        className="ntm"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="new-task-title"
+        aria-label="Créer une tâche"
         onMouseDown={(e) => e.stopPropagation()}
+        onSubmit={handleCreateTask}
       >
-        <div className="modal-card-head">
-          <div>
-            <p className="modal-card-eyebrow">Nouvelle tâche</p>
-            <h2 id="new-task-title">Créer une tâche</h2>
-          </div>
-          <button type="button" className="modal-card-close" onClick={onClose} aria-label="Fermer">
-            <IconX />
-          </button>
-        </div>
-
-        <p className="modal-card-hint">
-          Votre tâche sera immédiatement « À faire » : vous pourrez la démarrer tout de suite.
-        </p>
-
-        <form className="tk-create-modal-form" onSubmit={handleCreateTask}>
+        <div className="ntm-main">
+          <p className="ntm-crumb">
+            <span>Nouvelle tâche</span>
+            <IconArrowRight />
+            <span>À faire</span>
+          </p>
           <input
-            className="tk-create-title"
+            className="ntm-title"
             value={newTask.title}
             onChange={(e) => setNewTask((c) => ({ ...c, title: e.target.value }))}
             placeholder="Nom de la tâche…"
+            aria-label="Nom de la tâche"
             maxLength={255}
             required
             autoFocus
           />
+          <p className="ntm-hint">Elle sera tout de suite « À faire » : vous pourrez la démarrer aussitôt.</p>
 
-          <div className="tk-props">
-            <div className="tk-prop">
-              <span className="tk-prop-label">
-                <IconAlert /> Priorité
-              </span>
-              <span className="tk-prop-value">
-                <div className="tk-priority-picker">
-                  {PRIORITIES.map((p) => (
-                    <button
-                      key={p.value}
-                      type="button"
-                      className={`priority-option priority-option--${p.value.toLowerCase()}${
-                        newTask.priority === p.value ? ' priority-option--active' : ''
-                      }`}
-                      onClick={() => setNewTask((c) => ({ ...c, priority: p.value }))}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-              </span>
-            </div>
-
-            <div className="tk-prop">
-              <span className="tk-prop-label">
-                <IconCalendarWeek /> Dates
-              </span>
-              <span className="tk-prop-value">
-                <span className="tk-dates">
-                  <input
-                    type="date"
-                    className="tk-date-input"
-                    value={newTask.start_date}
-                    max={newTask.deadline || undefined}
-                    onChange={(e) => setNewTask((c) => ({ ...c, start_date: e.target.value }))}
-                    aria-label="Date de début"
-                  />
-                  <span className="tk-date-arrow" aria-hidden="true">→</span>
-                  <input
-                    type="date"
-                    className="tk-date-input tk-date-due"
-                    value={newTask.deadline}
-                    min={newTask.start_date || minDeadline}
-                    onChange={(e) => setNewTask((c) => ({ ...c, deadline: e.target.value }))}
-                    required
-                    aria-label="Échéance (requise)"
-                  />
-                </span>
-              </span>
-            </div>
-
-            <div className="tk-prop">
-              <span className="tk-prop-label">
-                <IconChat /> Client
-              </span>
-              <span className="tk-prop-value tk-create-client">
-                <input
-                  className="tk-date-input"
-                  value={newTask.client_name}
-                  onChange={(e) => setNewTask((c) => ({ ...c, client_name: e.target.value }))}
-                  placeholder="Nom (optionnel)"
-                />
-                <input
-                  className="tk-date-input"
-                  type="email"
-                  value={newTask.client_email}
-                  onChange={(e) => setNewTask((c) => ({ ...c, client_email: e.target.value }))}
-                  placeholder="Email (optionnel)"
-                />
-              </span>
-            </div>
-
-            <div className="tk-prop tk-prop--full">
-              <span className="tk-prop-label">
-                <IconFolder /> Projet <span className="form-required">*</span>
-              </span>
-              <div className="tk-prop-value tk-prop-value--block">
-                <ProjectPicker
-                  projects={projectLists}
-                  value={newTask.list_id}
-                  onChange={(listId) => setNewTask((c) => ({ ...c, list_id: listId }))}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="tk-prop tk-prop--full">
-              <label className="tk-prop-label tk-attach-trigger" title="Cliquer pour joindre un fichier">
-                <IconPaperclip /> Pièces jointes
-                <input
-                  type="file"
-                  multiple
-                  accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
-                  onChange={handleFilesSelected}
-                  className="attach-hidden-input"
-                />
-              </label>
-              <div className="tk-prop-value tk-prop-value--block">
-                <p className="create-attach-hint">PDF, images, Word, Excel — 5 Mo max par fichier</p>
-                {pendingFiles.length > 0 && (
-                  <div className="create-attach-list">
-                    {pendingFiles.map((file, index) => (
-                      <div key={`${file.name}-${index}`} className="create-attach-item">
-                        <IconPaperclip />
-                        <span className="create-attach-name">{file.name}</span>
-                        <span className="create-attach-size">{formatBytes(file.size)}</span>
-                        <button
-                          type="button"
-                          className="create-attach-remove"
-                          onClick={() => removePendingFile(index)}
-                          aria-label={`Retirer ${file.name}`}
-                        >
-                          <IconX />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="tk-desc-block tk-create-desc">
-            <p className="tk-section-label">Description</p>
+          <div className="ntm-editor">
             <RichTextEditor
               value={newTask.description}
               onChange={(html) => setNewTask((c) => ({ ...c, description: html }))}
@@ -280,20 +164,163 @@ function NewTaskModal({ open, onClose, onCreated }) {
             />
           </div>
 
-          <div className="tk-footer">
+          <label
+            className={`ntm-drop${dragOver ? ' ntm-drop--over' : ''}`}
+            onDragOver={(e) => {
+              if (!Array.from(e.dataTransfer?.types || []).includes('Files')) return;
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) setDragOver(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragOver(false);
+              addPendingFiles(Array.from(e.dataTransfer?.files || []));
+            }}
+          >
+            <IconPaperclip />
+            <span>
+              Glissez des pièces jointes ou <b>parcourez</b>
+              <small>PDF, images, Word, Excel · 5 Mo max par fichier</small>
+            </span>
+            <input
+              type="file"
+              multiple
+              accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.webp"
+              onChange={handleFilesSelected}
+              className="attach-hidden-input"
+            />
+          </label>
+          {pendingFiles.length > 0 && (
+            <div className="create-attach-list ntm-files">
+              {pendingFiles.map((file, index) => (
+                <div key={`${file.name}-${index}`} className="create-attach-item">
+                  <IconPaperclip />
+                  <span className="create-attach-name">{file.name}</span>
+                  <span className="create-attach-size">{formatBytes(file.size)}</span>
+                  <button
+                    type="button"
+                    className="create-attach-remove"
+                    onClick={() => removePendingFile(index)}
+                    aria-label={`Retirer ${file.name}`}
+                  >
+                    <IconX />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <aside className="ntm-side" aria-label="Propriétés de la tâche">
+          <div className="ntm-side-head">
+            <p>Propriétés</p>
+            <button type="button" className="modal-card-close" onClick={onClose} aria-label="Fermer">
+              <IconX />
+            </button>
+          </div>
+
+          <div className="ntm-props">
+            <div className="ntm-prop">
+              <p className="ntm-prop-label">
+                <IconFolder /> Projet <span className="form-required">*</span>
+              </p>
+              <ProjectPicker
+                projects={projectLists}
+                value={newTask.list_id}
+                onChange={(listId) => setNewTask((c) => ({ ...c, list_id: listId }))}
+                required
+              />
+            </div>
+
+            <div className="ntm-prop">
+              <p className="ntm-prop-label">
+                <IconAlert /> Priorité
+              </p>
+              <div className="ntm-prio" role="group" aria-label="Priorité">
+                {PRIORITIES.map((p) => (
+                  <button
+                    key={p.value}
+                    type="button"
+                    aria-pressed={newTask.priority === p.value}
+                    className={`priority-option priority-option--${p.value.toLowerCase()}${
+                      newTask.priority === p.value ? ' priority-option--active' : ''
+                    }`}
+                    onClick={() => setNewTask((c) => ({ ...c, priority: p.value }))}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="ntm-prop">
+              <p className="ntm-prop-label">
+                <IconCalendarWeek /> Dates
+              </p>
+              <div className="ntm-stack">
+                <label className="ntm-field">
+                  <span>Début</span>
+                  <input
+                    type="date"
+                    className="tk-date-input"
+                    value={newTask.start_date}
+                    max={newTask.deadline || undefined}
+                    onChange={(e) => setNewTask((c) => ({ ...c, start_date: e.target.value }))}
+                  />
+                </label>
+                <label className="ntm-field">
+                  <span>
+                    Échéance <span className="form-required">*</span>
+                  </span>
+                  <input
+                    type="date"
+                    className="tk-date-input tk-date-due"
+                    value={newTask.deadline}
+                    min={newTask.start_date || minDeadline}
+                    onChange={(e) => setNewTask((c) => ({ ...c, deadline: e.target.value }))}
+                    required
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div className="ntm-prop">
+              <p className="ntm-prop-label">
+                <IconUser /> Client <small>optionnel</small>
+              </p>
+              <div className="ntm-stack">
+                <input
+                  className="tk-date-input"
+                  value={newTask.client_name}
+                  onChange={(e) => setNewTask((c) => ({ ...c, client_name: e.target.value }))}
+                  placeholder="Nom"
+                  aria-label="Nom du client"
+                />
+                <input
+                  className="tk-date-input"
+                  type="email"
+                  value={newTask.client_email}
+                  onChange={(e) => setNewTask((c) => ({ ...c, client_email: e.target.value }))}
+                  placeholder="Email"
+                  aria-label="Email du client"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="ntm-actions">
+            <button type="submit" className="btn-primary" disabled={creating || !canSubmit}>
+              <IconCheck /> {creating ? 'Création…' : 'Créer la tâche'}
+            </button>
             <button type="button" className="btn-outline" onClick={onClose}>
               Annuler
             </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={creating || !newTask.title.trim() || !newTask.deadline || !newTask.list_id}
-            >
-              {creating ? 'Création…' : 'Créer la tâche'}
-            </button>
           </div>
-        </form>
-      </div>
+        </aside>
+      </form>
     </div>
   );
 }
