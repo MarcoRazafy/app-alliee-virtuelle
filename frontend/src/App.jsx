@@ -14,6 +14,7 @@ import InstallPrompt from './components/InstallPrompt';
 import AnnouncementPopup from './components/AnnouncementPopup';
 import DeadlineReminder from './components/DeadlineReminder';
 import BirthdayPoster from './components/BirthdayPoster';
+import NewYearGreeting from './components/NewYearGreeting';
 import MessagingDock from './components/messaging/MessagingDock';
 import Login from './pages/Login';
 import AdminLayout from './components/admin/AdminLayout';
@@ -263,6 +264,7 @@ function App() {
       <InstallPrompt />
       <AnnouncementPopup />
       <BirthdayPoster />
+      <NewYearGreeting />
       <DeadlineReminder />
       <MessagingDock />
       <Suspense fallback={<RouteFallback />}>

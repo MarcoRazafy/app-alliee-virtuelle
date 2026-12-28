@@ -44,7 +44,7 @@ export default function DeadlineReminder() {
   const location = useLocation();
   const navigate = useNavigate();
   const [reminder, setReminder] = useState(null);
-  const waitingForBirthday = useLoginPopupStore((state) => state.birthday !== 'idle');
+  const waitingForBirthday = useLoginPopupStore((state) => state.birthday !== 'idle' || state.newYear !== 'idle');
   const visible = Boolean(reminder && user && !waitingForBirthday);
 
   useEffect(() => {

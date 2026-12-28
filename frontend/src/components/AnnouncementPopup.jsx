@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import * as announcementService from '../services/announcementService';
 import { getSocket } from '../services/socket';
 import { getUser } from '../services/auth';
+import useLoginPopupStore from '../store/loginPopupStore';
 import { IconBell, IconX } from './icons';
 import { htmlToText } from '../utils/sanitizeHtml';
 import '../styles/announcement-popup.css';
@@ -11,6 +12,8 @@ export default function AnnouncementPopup() {
   const navigate = useNavigate();
   const [announcement, setAnnouncement] = useState(null);
   const dismissedRef = useRef(new Set());
+  /* Attend la fin des fenêtres d'anniversaire et du Nouvel An pour ne pas les recouvrir */
+  const festiveOpen = useLoginPopupStore((state) => state.birthday !== 'idle' || state.newYear !== 'idle');
 
   function refresh() {
     if (!getUser()) return;
@@ -40,7 +43,7 @@ export default function AnnouncementPopup() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!announcement) return null;
+  if (!announcement || festiveOpen) return null;
 
   function dismiss() {
     dismissedRef.current.add(announcement.id);
