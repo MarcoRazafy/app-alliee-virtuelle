@@ -223,7 +223,7 @@ export default function WeeklyTimesheet({ employee, project, initialWeek, onBack
           >
             Cette semaine
           </button>
-          {project && !readOnly && (
+          {project && !readOnly && peopleOptions.length > 1 && (
             <MultiSelectFilter
               allLabel="Tous les employés"
               baseLabel="Employés"

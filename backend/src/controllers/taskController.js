@@ -1394,6 +1394,9 @@ async function updateTimelogEntry(req, res, next) {
 
     const entry = await taskModel.findTimelogById(entryId);
     if (!entry) return res.status(404).json({ error: 'Session introuvable' });
+    if (req.timeEditSelfOnly && entry.employee_id !== req.user.id) {
+      return res.status(403).json({ error: 'Vous ne pouvez corriger que votre propre temps' });
+    }
 
     if (!startTime || !endTime) {
       return res.status(400).json({ error: 'Le début et la fin sont requis' });
@@ -1405,6 +1408,9 @@ async function updateTimelogEntry(req, res, next) {
     }
     if (end <= start) {
       return res.status(400).json({ error: "L'heure de fin doit être après l'heure de début" });
+    }
+    if (req.timeEditSelfOnly && end.getTime() > Date.now() + 60 * 1000) {
+      return res.status(400).json({ error: "L'heure de fin ne peut pas être dans le futur" });
     }
 
     const updated = await taskModel.updateTimelogEntry(entryId, startTime, endTime);
@@ -1432,6 +1438,9 @@ async function deleteTimelogEntry(req, res, next) {
     const { entryId } = req.params;
     const entry = await taskModel.findTimelogById(entryId);
     if (!entry) return res.status(404).json({ error: 'Session introuvable' });
+    if (req.timeEditSelfOnly && entry.employee_id !== req.user.id) {
+      return res.status(403).json({ error: 'Vous ne pouvez supprimer que votre propre temps' });
+    }
 
     await taskModel.deleteTimelogEntry(entryId);
 
@@ -1466,6 +1475,10 @@ async function addManualTimelog(req, res, next) {
     if (!task.assigned_to) {
       return res.status(400).json({ error: "La tâche n'est assignée à personne : impossible d'ajouter du temps" });
     }
+    // Un employé autorisé ajoute du temps pour lui-même, seulement sur une tâche qui lui est assignée.
+    if (req.timeEditSelfOnly && !isTaskAssignee(task, req.user.id)) {
+      return res.status(403).json({ error: "Vous ne pouvez ajouter du temps que sur vos tâches" });
+    }
     if (!startTime || !endTime) {
       return res.status(400).json({ error: 'Le début et la fin sont requis' });
     }
@@ -1477,8 +1490,12 @@ async function addManualTimelog(req, res, next) {
     if (end <= start) {
       return res.status(400).json({ error: "L'heure de fin doit être après l'heure de début" });
     }
+    if (req.timeEditSelfOnly && end.getTime() > Date.now() + 60 * 1000) {
+      return res.status(400).json({ error: "L'heure de fin ne peut pas être dans le futur" });
+    }
 
-    const entry = await taskModel.addManualTimelog(id, task.assigned_to, startTime, endTime);
+    const workerId = req.timeEditSelfOnly ? req.user.id : task.assigned_to;
+    const entry = await taskModel.addManualTimelog(id, workerId, startTime, endTime);
 
     await taskModel.recordAudit({
       userId: req.user.id,

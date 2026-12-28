@@ -195,6 +195,19 @@ async function canAccessAllTasks(id) {
   return Boolean(result.rows[0]?.can_access_all_tasks);
 }
 
+async function canEditOwnTime(id) {
+  const result = await db.query('SELECT can_edit_own_time FROM users WHERE id = $1', [id]);
+  return Boolean(result.rows[0]?.can_edit_own_time);
+}
+
+async function setTimeEditAccess(id, enabled, client = db) {
+  const result = await client.query(
+    'UPDATE users SET can_edit_own_time = $1, updated_at = now() WHERE id = $2 RETURNING id, can_edit_own_time',
+    [enabled, id]
+  );
+  return result.rows[0];
+}
+
 async function setAllTasksAccess(id, enabled, client = db) {
   const result = await client.query(
     'UPDATE users SET can_access_all_tasks = $1, updated_at = now() WHERE id = $2 RETURNING id, can_access_all_tasks',
@@ -405,6 +418,8 @@ module.exports = {
   updateStatus,
   canAccessAllTasks,
   setAllTasksAccess,
+  canEditOwnTime,
+  setTimeEditAccess,
   promoteToAdmin,
   listNotes,
   createNote,

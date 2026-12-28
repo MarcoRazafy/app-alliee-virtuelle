@@ -457,6 +457,9 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
     ? `${breadcrumbData.space.name} › ${breadcrumbData.folder.name} › ${breadcrumbData.list.name}`
     : '';
   const canTrackTime = isAdmin || isAssignee;
+  // Un employé autorisé par un admin corrige son propre temps sur ses tâches.
+  const canEditOwnTime = !isAdmin && isAssignee && Boolean(user?.can_edit_own_time);
+  const canEditTimeOf = (session) => isAdmin || (canEditOwnTime && session.employee_id === user?.id);
 
   const content = (
     <>
@@ -844,7 +847,7 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                         <th>Début</th>
                         <th>Fin</th>
                         <th>Durée</th>
-                        {isAdmin && <th className="tk-session-actions-col" />}
+                        {(isAdmin || canEditOwnTime) && <th className="tk-session-actions-col" />}
                       </tr>
                     </thead>
                     <tbody>
@@ -854,9 +857,9 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                           <td>{formatDateTime(session.start_time)}</td>
                           <td>{session.end_time ? formatDateTime(session.end_time) : 'en cours'}</td>
                           <td>{session.duration_seconds != null ? formatDurationShort(session.duration_seconds) : '-'}</td>
-                          {isAdmin && (
+                          {(isAdmin || canEditOwnTime) && (
                             <td className="tk-session-actions-col">
-                              {session.end_time && session.id && (
+                              {session.end_time && session.id && canEditTimeOf(session) && (
                                 <>
                                   <button
                                     type="button"
@@ -934,7 +937,7 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
               </>
             )}
 
-            {isAdmin && task.assigned_to && (
+            {(isAdmin || canEditOwnTime) && task.assigned_to && (
               <form className="manual-time-form" onSubmit={handleAddManualTime}>
                 <p className="manual-time-hint">Chrono oublié ? Ajoutez le temps manuellement :</p>
                 <div className="manual-time-fields">

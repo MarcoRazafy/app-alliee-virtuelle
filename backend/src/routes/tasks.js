@@ -24,9 +24,9 @@ router.post('/timelog/:taskId/start', taskController.startTimelog);
 router.post('/timelog/:taskId/stop', taskController.stopTimelog);
 router.get('/timelog/active', taskController.getActiveTask);
 router.get('/timelog/:taskId', taskController.getTimelogHistory);
-router.post('/timelog/:taskId/manual', authMiddleware.requireRole('ADMIN'), taskController.addManualTimelog);
-router.patch('/timelog/entry/:entryId', authMiddleware.requireRole('ADMIN'), taskController.updateTimelogEntry);
-router.delete('/timelog/entry/:entryId', authMiddleware.requireRole('ADMIN'), taskController.deleteTimelogEntry);
+router.post('/timelog/:taskId/manual', authMiddleware.requireTimeEditor, taskController.addManualTimelog);
+router.patch('/timelog/entry/:entryId', authMiddleware.requireTimeEditor, taskController.updateTimelogEntry);
+router.delete('/timelog/entry/:entryId', authMiddleware.requireTimeEditor, taskController.deleteTimelogEntry);
 
 router.get('/my-day', taskController.getMyDay);
 router.post('/my-day', taskController.setMyDay);

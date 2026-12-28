@@ -99,7 +99,10 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
     api
       .get('/api/auth/me')
       .then((res) => {
-        mergeUser({ can_access_all_tasks: Boolean(res.data.can_access_all_tasks) });
+        mergeUser({
+          can_access_all_tasks: Boolean(res.data.can_access_all_tasks),
+          can_edit_own_time: Boolean(res.data.can_edit_own_time),
+        });
         if (!res.data.has_avatar) return null;
         return avatarService.getMyAvatarBlob();
       })

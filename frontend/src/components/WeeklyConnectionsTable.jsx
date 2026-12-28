@@ -66,7 +66,8 @@ function Avatar({ employee, url }) {
   return <span className="wkc-avatar">{initialsOf(employee.full_name) || '?'}</span>;
 }
 
-export default function WeeklyConnectionsTable({ onOpenEmployee, readOnly = false }) {
+// self : l'employé regarde ses propres connexions (il ne peut pas effacer celle en cours).
+export default function WeeklyConnectionsTable({ onOpenEmployee, readOnly = false, self = false }) {
   const [weekStart, setWeekStart] = useState(() => businessDayNow());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -200,7 +201,7 @@ export default function WeeklyConnectionsTable({ onOpenEmployee, readOnly = fals
       <header className="wkc-head">
         <div>
           <p className="astat-panel-eyebrow">Détail</p>
-          <h2>{readOnly ? 'Mon temps de connexion' : 'Temps de connexion'}</h2>
+          <h2>{readOnly || self ? 'Mon temps de connexion' : 'Temps de connexion'}</h2>
         </div>
 
         <div className="wkc-nav">
@@ -309,7 +310,7 @@ export default function WeeklyConnectionsTable({ onOpenEmployee, readOnly = fals
                             type="button"
                             className="wkc-cell-btn"
                             onClick={() => openCell(employee, day)}
-                            title={`Corriger le temps de connexion de ${employee.full_name}`}
+                            title={self ? 'Corriger mes heures de connexion' : `Corriger le temps de connexion de ${employee.full_name}`}
                           >
                             {seconds > 0 ? formatDurationShort(seconds) : <span className="wkc-zero">0h</span>}
                           </button>
@@ -441,15 +442,17 @@ export default function WeeklyConnectionsTable({ onOpenEmployee, readOnly = fals
                             >
                               <IconPencil />
                             </button>
-                            <button
-                              type="button"
-                              className="icon-link-btn icon-link-btn--danger wkc-sheet-action"
-                              onClick={() => removeSession(session)}
-                              aria-label="Supprimer cette session"
-                              title="Supprimer"
-                            >
-                              <IconTrash />
-                            </button>
+                            {!(self && session.is_open) && (
+                              <button
+                                type="button"
+                                className="icon-link-btn icon-link-btn--danger wkc-sheet-action"
+                                onClick={() => removeSession(session)}
+                                aria-label="Supprimer cette session"
+                                title="Supprimer"
+                              >
+                                <IconTrash />
+                              </button>
+                            )}
                           </span>
                         </>
                       )}

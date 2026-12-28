@@ -474,6 +474,21 @@ function AdminUserProfile() {
     }
   }
 
+  async function toggleTimeEditAccess() {
+    if (busy) return;
+    const enabled = !detail.user.can_edit_own_time;
+    setBusy(true);
+    try {
+      await userService.setTimeEditAccess(id, enabled);
+      setDetail((cur) => ({ ...cur, user: { ...cur.user, can_edit_own_time: enabled } }));
+      notifySuccess(enabled ? 'Modification des heures autorisée' : 'Modification des heures retirée');
+    } catch (err) {
+      notifyError(err.response?.data?.error || "Impossible de modifier l'autorisation");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (loading) return <PageSkeleton variant="list" />;
   if (notFound || !detail) {
     return (
@@ -800,6 +815,20 @@ function AdminUserProfile() {
         <div className="aup-tasks-head">
           <p className="side-card-title">Présence &amp; connexion</p>
           <div className="aup-tabs">
+            {user.role === 'EMPLOYEE' && (
+              <label
+                className={`aup-time-toggle${user.can_edit_own_time ? ' aup-time-toggle--on' : ''}`}
+                title="Lui permettre de corriger ses propres heures (chrono des tâches et connexions)"
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(user.can_edit_own_time)}
+                  onChange={toggleTimeEditAccess}
+                  disabled={busy}
+                  aria-label="Autoriser à modifier ses heures"
+                />
+              </label>
+            )}
             {PERIODS.map((p) => (
               <button
                 key={p.key}

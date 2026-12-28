@@ -8,6 +8,7 @@ import '../styles/my-stats.css';
 import WeeklyTimesheet from '../components/WeeklyTimesheet';
 import WeeklyConnectionsTable from '../components/WeeklyConnectionsTable';
 import WeeklyProjectsTable from '../components/WeeklyProjectsTable';
+import useAuthStore from '../store/authStore';
 
 const PRESETS = [
   { id: 'day', label: "Aujourd'hui" },
@@ -277,6 +278,8 @@ function StatCard({ icon, label, value, format, helper, variant }) {
 }
 
 function MyStats() {
+  // Un admin peut autoriser l'employé à corriger ses propres heures (chrono et connexions).
+  const canEditTime = useAuthStore((state) => Boolean(state.user?.can_edit_own_time));
   const initialRange = computeRange('month');
   const [preset, setPreset] = useState('month');
   const [selectedPerson, setSelectedPerson] = useState(null);
@@ -586,11 +589,12 @@ function MyStats() {
               employee={selectedPerson.employee}
               initialWeek={selectedPerson.week}
               onBack={() => setSelectedPerson(null)}
-              readOnly
+              readOnly={!canEditTime}
             />
           ) : (
             <WeeklyConnectionsTable
-              readOnly
+              self
+              readOnly={!canEditTime}
               onOpenEmployee={(employee, week) => setSelectedPerson({ employee, week })}
             />
           ))}
@@ -604,7 +608,7 @@ function MyStats() {
                 setProjectWeek(selectedProject.week);
                 setSelectedProject(null);
               }}
-              readOnly
+              readOnly={!canEditTime}
             />
           ) : (
             <WeeklyProjectsTable

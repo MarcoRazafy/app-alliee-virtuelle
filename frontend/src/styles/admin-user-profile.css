@@ -241,6 +241,31 @@
   border-color: var(--color-accent-light);
   color: var(--color-text-primary);
 }
+/* Autorisation « Modifier ses heures », discrète, à gauche des périodes. */
+.aup-time-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 6px;
+  padding: 7px 4px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.aup-time-toggle:hover,
+.aup-time-toggle--on {
+  color: var(--color-text-primary);
+}
+.aup-time-toggle input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
 .aup-tab {
   display: inline-flex;
   align-items: center;

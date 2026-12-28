@@ -286,6 +286,41 @@ async function setAllTasksAccess(req, res, next) {
   }
 }
 
+async function setTimeEditAccess(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { enabled } = req.body;
+    if (typeof enabled !== 'boolean') {
+      return res.status(400).json({ error: 'Le champ enabled doit valoir true ou false' });
+    }
+
+    const user = await userModel.findById(id);
+    if (!user) {
+      return res.status(404).json({ error: 'Utilisateur introuvable' });
+    }
+    if (user.role !== userModel.USER_ROLE.EMPLOYEE) {
+      return res.status(400).json({ error: 'Seul un employé peut recevoir cet accès' });
+    }
+
+    await db.withTransaction(async (client) => {
+      await userModel.setTimeEditAccess(id, enabled, client);
+      await taskModel.recordAudit(
+        {
+          userId: req.user.id,
+          action: enabled ? 'GRANT_TIME_EDIT_ACCESS' : 'REVOKE_TIME_EDIT_ACCESS',
+          entityType: 'user',
+          entityId: id,
+        },
+        client
+      );
+    });
+
+    res.status(200).json({ can_edit_own_time: enabled });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function getUserDetail(req, res, next) {
   try {
     const { id } = req.params;
@@ -313,6 +348,7 @@ async function getUserDetail(req, res, next) {
         has_avatar: !!avatar,
         role: user.role,
         can_access_all_tasks: Boolean(user.can_access_all_tasks),
+        can_edit_own_time: Boolean(user.can_edit_own_time),
         username: user.username,
         phone_number: user.phone_number,
         birth_date: user.birth_date,
@@ -490,6 +526,7 @@ module.exports = {
   activateUser,
   promoteUser,
   setAllTasksAccess,
+  setTimeEditAccess,
   getUserDetail,
   listUserNotes,
   createUserNote,

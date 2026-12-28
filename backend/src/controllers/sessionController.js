@@ -125,6 +125,9 @@ async function listUserSessionsAdmin(req, res, next) {
     if (!userId || !start || !end) {
       return res.status(400).json({ error: 'Les paramètres user_id, start et end sont requis.' });
     }
+    if (req.timeEditSelfOnly && userId !== req.user.id) {
+      return res.status(403).json({ error: 'Accès refusé' });
+    }
     const sessions = await sessionModel.findSessionsForUserRange(userId, start, end);
     res.status(200).json(sessions);
   } catch (err) {
@@ -139,6 +142,9 @@ async function updateUserSessionAdmin(req, res, next) {
 
     const session = await sessionModel.findSessionById(sessionId);
     if (!session) return res.status(404).json({ error: 'Session introuvable' });
+    if (req.timeEditSelfOnly && session.user_id !== req.user.id) {
+      return res.status(403).json({ error: 'Vous ne pouvez corriger que vos propres connexions' });
+    }
 
     if (!loginAt) return res.status(400).json({ error: "L'heure de connexion est requise" });
     const start = new Date(loginAt);
@@ -151,6 +157,9 @@ async function updateUserSessionAdmin(req, res, next) {
       if (end <= start) {
         return res.status(400).json({ error: "La déconnexion doit être après la connexion" });
       }
+    }
+    if (req.timeEditSelfOnly && Math.max(start.getTime(), end?.getTime() || 0) > Date.now() + 60 * 1000) {
+      return res.status(400).json({ error: 'Une heure ne peut pas être dans le futur' });
     }
 
     const updated = await sessionModel.updateSessionTimes(sessionId, loginAt, logoutAt || null);
@@ -179,6 +188,15 @@ async function deleteUserSessionAdmin(req, res, next) {
     const { sessionId } = req.params;
     const session = await sessionModel.findSessionById(sessionId);
     if (!session) return res.status(404).json({ error: 'Session introuvable' });
+    if (req.timeEditSelfOnly) {
+      if (session.user_id !== req.user.id) {
+        return res.status(403).json({ error: 'Vous ne pouvez supprimer que vos propres connexions' });
+      }
+      // La session en cours suit la connexion actuelle : l'employé peut la corriger, pas l'effacer.
+      if (!session.logout_at) {
+        return res.status(400).json({ error: 'Impossible de supprimer la connexion en cours' });
+      }
+    }
 
     await sessionModel.deleteSession(sessionId);
     await taskModel.recordAudit({

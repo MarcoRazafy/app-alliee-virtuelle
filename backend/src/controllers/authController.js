@@ -118,6 +118,7 @@ async function login(req, res, next) {
         role: user.role,
         status: user.status,
         can_access_all_tasks: Boolean(user.can_access_all_tasks),
+        can_edit_own_time: Boolean(user.can_edit_own_time),
       },
     });
   } catch (err) {
@@ -148,6 +149,7 @@ async function me(req, res, next) {
       role: user.role,
       status: user.status,
       can_access_all_tasks: Boolean(user.can_access_all_tasks),
+      can_edit_own_time: Boolean(user.can_edit_own_time),
       has_avatar: !!avatar,
       created_at: user.created_at,
     });

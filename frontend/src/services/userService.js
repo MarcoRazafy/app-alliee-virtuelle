@@ -56,6 +56,10 @@ export function promoteUser(id) {
   return api.post(`/api/users/${id}/promote`).then((res) => res.data);
 }
 
+export function setTimeEditAccess(id, enabled) {
+  return api.put(`/api/users/${id}/time-edit-access`, { enabled }).then((res) => res.data);
+}
+
 export function setAllTasksAccess(id, enabled) {
   return api.put(`/api/users/${id}/all-tasks-access`, { enabled }).then((res) => res.data);
 }
