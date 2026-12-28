@@ -1,0 +1,297 @@
+/* Onglet « IA Gemini » des statistiques admin (AdminGeminiUsage.jsx). */
+
+.gem-page {
+  min-width: 0;
+}
+
+.gem-page code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--input-bg);
+  color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Le tableau des modèles défile dans son cadre au lieu d'élargir la page. */
+.gem-page .astat-main-grid > .astat-panel {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .gem-page .astat-main-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Bandeau d'état de la clé */
+.gem-status {
+  --gem-tone: var(--color-success);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--gem-tone) 35%, var(--color-border));
+  background: color-mix(in srgb, var(--gem-tone) 9%, var(--color-bg-secondary));
+}
+
+.gem-status--warn { --gem-tone: var(--color-warning); }
+.gem-status--error { --gem-tone: var(--color-error); }
+.gem-status--idle { --gem-tone: var(--color-text-muted); }
+
+.gem-status-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--gem-tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gem-tone) 22%, transparent);
+}
+
+.gem-status p {
+  margin: 0;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.gem-status strong {
+  color: var(--color-text-primary);
+}
+
+.astat-kpi.gem-kpi--warn {
+  border-color: color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
+}
+
+.astat-kpi.gem-kpi--warn .astat-kpi-icon {
+  color: var(--color-warning);
+}
+
+/* Graphique en barres empilées */
+.gem-chart-bars {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(2px, 0.6vw, 8px);
+  height: 190px;
+}
+
+.gem-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gem-bar-track {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--input-bg) 60%, transparent);
+}
+
+.gem-bar-stack {
+  width: 100%;
+  min-height: 3px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 6px;
+  overflow: hidden;
+  transform-origin: bottom center;
+  animation: gem-bar-grow 560ms cubic-bezier(0.16, 1, 0.3, 1) var(--gem-delay, 0ms) both;
+}
+
+.gem-bar-ok,
+.gem-bar-failed {
+  display: block;
+  flex-basis: 0;
+  min-height: 2px;
+}
+
+.gem-bar-ok {
+  background: linear-gradient(180deg, var(--color-accent-lighter), var(--color-accent));
+}
+
+.gem-bar-failed {
+  background: var(--color-error);
+}
+
+.gem-bar:hover .gem-bar-track {
+  background: var(--input-bg);
+}
+
+.gem-axis {
+  position: relative;
+  height: 16px;
+  margin-top: 8px;
+}
+
+.gem-axis-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 10.5px;
+  line-height: 16px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gem-axis-tick:first-child {
+  left: 0 !important;
+  transform: none;
+}
+
+.gem-axis-tick:last-child:not(:first-child) {
+  left: auto !important;
+  right: 0;
+  transform: none;
+}
+
+@keyframes gem-bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.gem-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: var(--color-text-secondary);
+}
+
+.gem-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.gem-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.gem-swatch--ok { background: var(--color-accent); }
+.gem-swatch--failed { background: var(--color-error); }
+
+.gem-legend-note {
+  margin-left: auto;
+  color: var(--color-text-muted);
+}
+
+.gem-table td,
+.gem-table th {
+  white-space: nowrap;
+}
+
+.gem-table td.gem-td-warn {
+  color: var(--color-warning);
+  font-weight: 700;
+}
+
+/* Erreurs */
+.gem-errors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gem-error-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--input-bg);
+  border-left: 3px solid var(--color-error);
+}
+
+.gem-error-row--quota {
+  border-left-color: var(--color-warning);
+}
+
+.gem-error-name {
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.gem-error-count {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.gem-error-when {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.gem-hint,
+.gem-footnote,
+.gem-empty,
+.gem-error {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--color-text-muted);
+}
+
+.gem-hint {
+  margin: 12px 0 0;
+}
+
+.gem-footnote {
+  margin: 4px 2px 8px;
+  max-width: 72ch;
+}
+
+.gem-empty {
+  margin: 0;
+  padding: 28px 8px;
+  text-align: center;
+}
+
+.gem-error {
+  color: var(--color-error);
+}
+
+@media (max-width: 680px) {
+  .gem-chart-bars {
+    height: 150px;
+  }
+
+  .gem-legend-note {
+    margin-left: 0;
+  }
+
+  .gem-error-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .gem-error-when {
+    grid-column: 1 / -1;
+    margin-top: -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gem-bar-stack {
+    animation: none;
+  }
+}

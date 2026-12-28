@@ -16,6 +16,7 @@ import { newId, isImageType, weekRange } from './adminAssistantHelpers';
 import '../../styles/admin-assistant.css';
 import { filesFromPaste } from '../../utils/clipboardFiles';
 import MediaPreview from '../../components/MediaPreview';
+import AiQuotaBar from '../../components/AiQuotaBar';
 
 const SUGGESTIONS = [
   { icon: IconUsers, text: 'Qui a le plus de tâches confirmées ce mois-ci ?' },
@@ -33,6 +34,7 @@ function AdminAssistant() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
+  const [quotaKey, setQuotaKey] = useState(0);
   const [pending, setPending] = useState(null);
   const [activeSessionId, setActiveSessionId] = useState(() => newId());
   const [editingId, setEditingId] = useState(null);
@@ -188,6 +190,7 @@ function AdminAssistant() {
     } finally {
       setLoading(false);
       setPending(null);
+      setQuotaKey((k) => k + 1);
     }
   }
 
@@ -224,6 +227,7 @@ function AdminAssistant() {
     } finally {
       setLoading(false);
       setPending(null);
+      setQuotaKey((k) => k + 1);
     }
   }
   async function handleDeleteExchange(id) {
@@ -463,6 +467,7 @@ function AdminAssistant() {
             {showAllSessions ? 'Replier' : 'Voir toutes les conversations'}
           </button>
         )}
+        <AiQuotaBar refreshKey={quotaKey} />
       </aside>
 
       <div className="ai-main">

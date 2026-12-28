@@ -22,7 +22,7 @@ const groups = [
 ];
 
 test('la messagerie flottante est masquée sur la messagerie et les pages publiques', () => {
-  for (const path of ['/messaging', '/admin/messaging', '/login', '/register', '/a-propos']) assert.equal(isDockHiddenOn(path), true, path);
+  for (const path of ['/messaging', '/admin/messaging', '/login', '/register', '/a-propos', '/assistant', '/admin/assistant']) assert.equal(isDockHiddenOn(path), true, path);
   for (const path of ['/dashboard', '/admin/users', '/tasks/12', '/my-day']) assert.equal(isDockHiddenOn(path), false, path);
 });
 

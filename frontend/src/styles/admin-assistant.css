@@ -1203,3 +1203,83 @@
   font-size: 13px;
 }
 .ai-search input::placeholder { color: var(--color-text-muted); }
+
+/* Jauge « Limite du jour » de Gemini, en bas de l'historique (AiQuotaBar.jsx). */
+.ai-quota {
+  --ai-quota-tone: var(--color-accent);
+  flex-shrink: 0;
+  margin: 8px 4px 0;
+  padding: 12px 12px 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.ai-quota--warn { --ai-quota-tone: var(--color-warning); }
+.ai-quota--full { --ai-quota-tone: var(--color-error); }
+
+.ai-quota-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ai-quota-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ai-quota-percent {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-quota-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--input-bg);
+  overflow: hidden;
+}
+
+.ai-quota-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ai-quota-tone);
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease;
+}
+
+.ai-quota-alert {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ai-quota-tone);
+}
+
+.ai-quota-meta,
+.ai-quota-model {
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.ai-quota-reset {
+  display: block;
+}
+
+.ai-quota-model {
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-quota-fill { transition: none; }
+}

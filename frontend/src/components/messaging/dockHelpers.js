@@ -6,9 +6,9 @@ export const WINDOW_WIDTH = 340;
 export const WINDOW_GAP = 12;
 export const MAX_WINDOWS = 3;
 
-const HIDDEN_PATHS = ['/messaging', '/admin/messaging', '/login', '/register', '/a-propos'];
+const HIDDEN_PATHS = ['/messaging', '/admin/messaging', '/login', '/register', '/a-propos', '/assistant', '/admin/assistant'];
 
-// Inutile sur la page Messagerie elle-même et sur les pages publiques.
+// Inutile sur la page Messagerie elle-même et sur les pages publiques ; sur l'Assistant IA il cacherait le bouton Envoyer.
 export function isDockHiddenOn(pathname) {
   return HIDDEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }

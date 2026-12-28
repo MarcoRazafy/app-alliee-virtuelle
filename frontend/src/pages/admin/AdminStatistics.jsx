@@ -10,6 +10,7 @@ import { Icon, CompletionRing, ActivityChart, StatusDonut } from './AdminStatsCh
 import WeeklyConnectionsTable from '../../components/WeeklyConnectionsTable';
 import WeeklyTimesheet from '../../components/WeeklyTimesheet';
 import WeeklyProjectsTable from '../../components/WeeklyProjectsTable';
+import AdminGeminiUsage from './AdminGeminiUsage';
 
 function AdminStatistics() {
   const initial = computeRange('month');
@@ -142,14 +143,18 @@ function AdminStatistics() {
           </p>
         </div>
         <div className="astat-toolbar-actions">
-          <button type="button" className="btn-outline" onClick={handleExportCsv} disabled={!stats}>
-            <Icon type="download" />
-            CSV
-          </button>
-          <button type="button" className="btn-outline" onClick={() => notifyInfo('Export PDF bientôt disponible')}>
-            <Icon type="download" />
-            PDF
-          </button>
+          {view !== 'gemini' && (
+            <>
+              <button type="button" className="btn-outline" onClick={handleExportCsv} disabled={!stats}>
+                <Icon type="download" />
+                CSV
+              </button>
+              <button type="button" className="btn-outline" onClick={() => notifyInfo('Export PDF bientôt disponible')}>
+                <Icon type="download" />
+                PDF
+              </button>
+            </>
+          )}
           <button type="button" className="astat-refresh" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading}>
             <Icon type="refresh" />
             Actualiser
@@ -171,6 +176,13 @@ function AdminStatistics() {
           onClick={() => setView('presence')}
         >
           Présence
+        </button>
+        <button
+          type="button"
+          className={`astat-tab${view === 'gemini' ? ' astat-tab--active' : ''}`}
+          onClick={() => setView('gemini')}
+        >
+          IA Gemini
         </button>
       </div>
 
@@ -194,7 +206,9 @@ function AdminStatistics() {
         )}
       </div>
 
-      {loading && (
+      {view === 'gemini' && <AdminGeminiUsage from={from} to={to} refreshKey={refreshKey} />}
+
+      {loading && view !== 'gemini' && (
         <div className="astat-loading">
           <span className="admin-loading-spinner" />
           <p>Chargement des statistiques…</p>

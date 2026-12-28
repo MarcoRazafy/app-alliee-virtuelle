@@ -3,6 +3,8 @@ const { DateTime } = require('luxon');
 const taskModel = require('../models/task.model');
 const statsModel = require('../models/stats.model');
 const aiModel = require('../models/ai.model');
+const aiUsageModel = require('../models/aiUsage.model');
+const env = require('../config/env');
 const userModel = require('../models/user.model');
 const planningModel = require('../models/planning.model');
 const planningDates = require('../utils/planningDates');
@@ -11,6 +13,9 @@ const gemini = require('../config/gemini');
 const aiContext = require('../services/aiContext');
 const aiActions = require('../services/aiActions');
 const { parsePeriod } = require('../utils/aiPeriod');
+
+// Chaque appel à Gemini est noté pour l'onglet « IA Gemini » des statistiques.
+gemini.onUsage((entry) => aiUsageModel.record(entry));
 
 const TASK_STATUSES = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'TERMINEE', 'CONFIRMEE'];
 const WEEKDAYS_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
@@ -350,7 +355,10 @@ async function generateAnswer(question, attachmentName, requester, sessionId = n
     ...previous,
     { role: 'user', content: userContent },
   ];
-  const options = withActions ? { tools: aiActions.declarationsFor(requester.role) } : {};
+  const options = {
+    ...(withActions ? { tools: aiActions.declarationsFor(requester.role) } : {}),
+    usage: { userId: requester.id, feature: isAdmin ? 'assistant_admin' : 'assistant_employe' },
+  };
   let reply;
   try {
     reply = await gemini.askGemini(build(historyMessages), options);
@@ -522,7 +530,66 @@ async function cancelAction(req, res, next) {
   }
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+async function getUsage(req, res, next) {
+  try {
+    const from = req.query.from || businessDayShifted(-30);
+    const to = req.query.to || businessDayNow();
+    if (!DATE_RE.test(from) || !DATE_RE.test(to)) {
+      return res.status(400).json({ error: 'Dates invalides (format attendu : AAAA-MM-JJ)' });
+    }
+    if (from > to) return res.status(400).json({ error: 'La date de début doit précéder la date de fin' });
+    const usage = await aiUsageModel.summary(from, to);
+    res.status(200).json({
+      ...usage,
+      configured: Boolean(env.geminiApiKey) && env.geminiApiKey !== 'your_gemini_key_here',
+      forced_model: env.geminiModel || null,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Google remet les quotas journaliers à zéro à minuit, heure du Pacifique.
+const QUOTA_ZONE = 'America/Los_Angeles';
+
+const time = (value) => (value ? new Date(value).getTime() : 0);
+
+/** Choisit le modèle dont on affiche la jauge : celui imposé, sinon le dernier qui a répondu. */
+function pickQuotaModel(rows, forced) {
+  if (forced) return rows.find((r) => r.model === forced) || { model: forced, used: 0, minute_used: 0 };
+  if (!rows.length) return null;
+  return [...rows].sort((a, b) => time(b.last_ok_at) - time(a.last_ok_at) || b.used - a.used)[0];
+}
+
+async function getQuota(req, res, next) {
+  try {
+    const now = DateTime.now().setZone(QUOTA_ZONE);
+    const dayStart = now.startOf('day');
+    const rows = await aiUsageModel.quotaSince(dayStart.toISO(), now.minus({ minutes: 1 }).toISO());
+    const current = pickQuotaModel(rows, env.geminiModel || null);
+    const used = current?.used || 0;
+    const limit = env.geminiDailyLimit;
+    const lastQuota = current?.last_quota_at || null;
+    const blocked = Boolean(lastQuota) && time(lastQuota) > time(current?.last_ok_at);
+    res.status(200).json({
+      model: current?.model || null,
+      used,
+      limit,
+      percent: Math.min(100, Math.round((used / limit) * 100)),
+      reset_at: dayStart.plus({ days: 1 }).toUTC().toISO(),
+      minute: { used: current?.minute_used || 0, limit: env.geminiMinuteLimit },
+      limit_hit_at: blocked ? lastQuota : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 module.exports = {
+  getQuota,
+  getUsage,
   confirmAction,
   cancelAction,
   ask,

@@ -44,6 +44,96 @@ function findOne(items, query, { label, nameOf = (item) => item.name } = {}) {
   return matches[0];
 }
 
+// Le contexte envoyé à Gemini décrit l'emplacement d'une tâche par un chemin « Espace › Projet › Liste » :
+// le modèle le recopie souvent tel quel dans « projet » ou « liste ». On accepte donc un chemin complet ou partiel.
+const PATH_SEP = /\s*(?:›|»|>|\/|\\)\s*/;
+
+/** « Espace Opérations › Clients », « Facturation » → ['Espace Opérations', 'Clients', 'Facturation'] (doublons retirés). */
+function pathSegments(...values) {
+  const out = [];
+  for (const value of values) {
+    for (const part of String(value || '').split(PATH_SEP)) {
+      const segment = part.trim();
+      if (segment && normalize(segment) !== normalize(out[out.length - 1])) out.push(segment);
+    }
+  }
+  return out;
+}
+
+/** Le dernier segment vise le dernier élément du chemin ; les précédents, dans l'ordre, ses parents. */
+function pathMatches(parts, segments, exact) {
+  const same = (name, segment) =>
+    exact ? normalize(name) === normalize(segment) : normalize(name).includes(normalize(segment));
+  if (!same(parts[parts.length - 1], segments[segments.length - 1])) return false;
+  let i = 0;
+  for (const segment of segments.slice(0, -1)) {
+    while (i < parts.length - 1 && !same(parts[i], segment)) i += 1;
+    if (i >= parts.length - 1) return false;
+    i += 1;
+  }
+  return true;
+}
+
+/** Correspondance exacte d'abord, sinon « contient » ; plusieurs résultats → on demande de préciser. */
+function matchByPath(items, segments, partsOf) {
+  for (const exact of [true, false]) {
+    const found = items.filter((item) => pathMatches(partsOf(item), segments, exact));
+    if (found.length) return found;
+  }
+  return [];
+}
+
+const treeFolders = (tree) =>
+  tree.flatMap((space) => space.folders.map((folder) => ({ ...folder, spaceName: space.name })));
+const folderPath = (folder) => `${folder.spaceName} › ${folder.name}`;
+
+function ambiguous(segments, paths) {
+  return new ActionError(
+    `Plusieurs résultats pour « ${segments.join(' › ')} » (${[...new Set(paths)].slice(0, 6).join(', ')}). Pouvez-vous préciser ?`
+  );
+}
+
+/** Un projet (dossier) retrouvé par son nom ou son chemin « Espace › Projet ». */
+function findFolderByPath(tree, segments) {
+  if (!segments.length) throw new ActionError('Précisez le projet.');
+  const folders = treeFolders(tree);
+  const found = matchByPath(folders, segments, (f) => [f.spaceName, f.name]);
+  if (found.length === 1) return found[0];
+  if (found.length > 1) throw ambiguous(segments, found.map(folderPath));
+  const known = folders.map(folderPath).slice(0, 8).join(', ');
+  throw new ActionError(
+    `Je ne trouve pas le projet « ${segments.join(' › ')} ».${known ? ` Projets existants : ${known}.` : ''}`
+  );
+}
+
+/** Une liste retrouvée par son nom ou son chemin ; un projet seul suffit s'il ne contient qu'une liste. */
+function findListByPath(tree, segments) {
+  if (!segments.length) throw new ActionError('Dans quelle liste faut-il créer la tâche ?');
+  const lists = treeFolders(tree).flatMap((folder) =>
+    folder.lists.map((list) => ({ ...list, path: `${folderPath(folder)} › ${list.name}`, parts: [folder.spaceName, folder.name, list.name] }))
+  );
+  const found = matchByPath(lists, segments, (l) => l.parts);
+  if (found.length === 1) return found[0];
+  if (found.length > 1) throw ambiguous(segments, found.map((l) => l.path));
+
+  // Le chemin s'arrête au projet (« Espace › Interne ») : on prend sa liste, ou on demande laquelle.
+  const folders = matchByPath(treeFolders(tree), segments, (f) => [f.spaceName, f.name]);
+  if (folders.length === 1) {
+    const folder = folders[0];
+    if (folder.lists.length === 1) return { ...folder.lists[0], path: `${folderPath(folder)} › ${folder.lists[0].name}` };
+    if (folder.lists.length > 1) {
+      throw new ActionError(
+        `Dans quelle liste du projet « ${folderPath(folder)} » ? (${folder.lists.map((l) => l.name).join(', ')})`
+      );
+    }
+    throw new ActionError(`Le projet « ${folderPath(folder)} » ne contient encore aucune liste.`);
+  }
+  const known = lists.map((l) => l.path).slice(0, 8).join(', ');
+  throw new ActionError(
+    `Je ne trouve pas la liste « ${segments.join(' › ')} ».${known ? ` Listes existantes : ${known}.` : ''}`
+  );
+}
+
 /** Appelle un contrôleur Express en interne et renvoie sa réponse JSON (ou lève son message d'erreur). */
 function runHandler(handler, { user, params = {}, body = {} }) {
   return new Promise((resolve, reject) => {
@@ -228,10 +318,7 @@ const ADMIN_ACTIONS = {
     async prepare(args) {
       const nom = String(args.nom || '').trim();
       if (!nom) throw new ActionError('Quel nom pour la liste ?');
-      let tree = await hierarchyModel.getTree();
-      if (args.espace) tree = [findOne(tree, args.espace, { label: "l'espace" })];
-      const folders = tree.flatMap((space) => space.folders.map((folder) => ({ ...folder, spaceName: space.name })));
-      const folder = findOne(folders, args.projet, { label: 'le projet' });
+      const folder = findFolderByPath(await hierarchyModel.getTree(), pathSegments(args.espace, args.projet));
       return {
         params: { nom, folder_id: folder.id },
         summary: `Créer la liste « ${nom} » dans ${folder.spaceName} › ${folder.name}.`,
@@ -417,15 +504,7 @@ const ymd = (value) => (value ? formatDbDate(value) : null);
 
 /** Une liste de l'arborescence, retrouvée par son nom (et au besoin celui du projet ou de l'espace). */
 async function listArg(args) {
-  let tree = await hierarchyModel.getTree();
-  if (args.espace) tree = [findOne(tree, args.espace, { label: "l'espace" })];
-  let folders = tree.flatMap((space) => space.folders.map((folder) => ({ ...folder, spaceName: space.name })));
-  if (args.projet) folders = [findOne(folders, args.projet, { label: 'le projet' })];
-  const lists = folders.flatMap((folder) =>
-    folder.lists.map((list) => ({ ...list, path: `${folder.spaceName} › ${folder.name} › ${list.name}` }))
-  );
-  if (!args.liste) throw new ActionError('Dans quelle liste faut-il créer la tâche ?');
-  return findOne(lists, args.liste, { label: 'la liste' });
+  return findListByPath(await hierarchyModel.getTree(), pathSegments(args.espace, args.projet, args.liste));
 }
 
 /** Un utilisateur actif (hors soi-même), retrouvé par son nom. */
@@ -840,4 +919,15 @@ async function execute(type, params, user) {
   return action.run(params || {}, user);
 }
 
-module.exports = { declarationsFor, prepare, execute, ActionError, normalize, findOne, runHandler };
+module.exports = {
+  declarationsFor,
+  prepare,
+  execute,
+  ActionError,
+  normalize,
+  findOne,
+  runHandler,
+  pathSegments,
+  findListByPath,
+  findFolderByPath,
+};

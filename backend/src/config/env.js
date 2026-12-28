@@ -22,6 +22,9 @@ module.exports = {
   jwtExpiry: process.env.JWT_EXPIRY || '7d',
   geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
   geminiModel: (process.env.GEMINI_MODEL || '').trim(),
+  // Limites de la clé gratuite (par modèle) : à ajuster selon Google AI Studio.
+  geminiDailyLimit: Math.max(1, Number(process.env.GEMINI_DAILY_LIMIT) || 500),
+  geminiMinuteLimit: Math.max(1, Number(process.env.GEMINI_MINUTE_LIMIT) || 15),
   vapidPublicKey: process.env.VAPID_PUBLIC_KEY,
   vapidPrivateKey: process.env.VAPID_PRIVATE_KEY,
   vapidSubject: process.env.VAPID_SUBJECT || 'mailto:ucan.mih@gmail.com',

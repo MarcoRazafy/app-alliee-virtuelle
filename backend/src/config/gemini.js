@@ -17,6 +17,39 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let lastWorkingModel = null;
 let modelsCache = { at: 0, ids: null };
 
+// Suivi d'utilisation : chaque essai de modèle (réussi ou non) est signalé aux écouteurs,
+// qui l'enregistrent (voir models/aiUsage.model.js). Un écouteur en échec ne bloque jamais la réponse.
+const usageListeners = new Set();
+
+function onUsage(listener) {
+  usageListeners.add(listener);
+  return () => usageListeners.delete(listener);
+}
+
+function emitUsage(entry) {
+  for (const listener of usageListeners) {
+    Promise.resolve()
+      .then(() => listener(entry))
+      .catch((err) => console.warn("Suivi d'utilisation Gemini impossible :", err.message));
+  }
+}
+
+function tokensOf(data) {
+  const meta = data?.usageMetadata || {};
+  const prompt = Number(meta.promptTokenCount) || 0;
+  const output = (Number(meta.candidatesTokenCount) || 0) + (Number(meta.thoughtsTokenCount) || 0);
+  return { promptTokens: prompt, outputTokens: output, totalTokens: Number(meta.totalTokenCount) || prompt + output };
+}
+
+function errorKind(status, body) {
+  if (status === 429) return 'quota';
+  if (isInvalidKey(status, body)) return 'cle';
+  if (status === 413 || /exceeds the maximum number of tokens|too large|token count/i.test(body)) return 'trop_long';
+  if (status >= 500) return 'surcharge';
+  if (status === 404) return 'modele_absent';
+  return 'autre';
+}
+
 function geminiError(message, status, details) {
   const err = new Error(message);
   err.status = status;
@@ -183,7 +216,7 @@ async function candidateModels() {
  * Avec `tools` (déclarations de fonctions), renvoie { text, call } : `call` est l'action
  * que le modèle propose, ou null.
  */
-async function askGemini(messages, { tools = null } = {}) {
+async function askGemini(messages, { tools = null, usage = null } = {}) {
   if (!env.geminiApiKey || env.geminiApiKey === PLACEHOLDER_KEY) {
     throw geminiError("Assistant IA indisponible : aucune clé API Gemini n'est configurée (GEMINI_API_KEY)", 503);
   }
@@ -192,10 +225,22 @@ async function askGemini(messages, { tools = null } = {}) {
   const payload = JSON.stringify(toGeminiPayload(messages, tools));
   const models = await candidateModels();
   let lastError = null;
+  const track = (model, startedAt, fields) =>
+    emitUsage({
+      userId: usage?.userId || null,
+      feature: usage?.feature || 'assistant',
+      model,
+      latencyMs: Date.now() - startedAt,
+      promptTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      ...fields,
+    });
 
   for (const model of models) {
     const remaining = deadline - Date.now();
     if (remaining < 3000) break;
+    const startedAt = Date.now();
     let response;
     try {
       response = await request(
@@ -204,6 +249,7 @@ async function askGemini(messages, { tools = null } = {}) {
         Math.min(ATTEMPT_TIMEOUT_MS, remaining)
       );
     } catch (err) {
+      track(model, startedAt, { ok: false, status: null, errorKind: err.retryable ? 'delai' : 'reseau' });
       if (!err.retryable) throw err;
       console.warn(`Gemini « ${model} » trop lent, essai du modèle suivant.`);
       lastError = err;
@@ -213,6 +259,7 @@ async function askGemini(messages, { tools = null } = {}) {
     if (response.ok) {
       lastWorkingModel = model;
       const data = await response.json();
+      track(model, startedAt, { ok: true, status: response.status, errorKind: null, ...tokensOf(data) });
       if (!tools) return extractText(data);
       const call = extractFunctionCall(data);
       return { text: call ? extractTextOrEmpty(data) : extractText(data), call };
@@ -220,6 +267,7 @@ async function askGemini(messages, { tools = null } = {}) {
 
     const body = await response.text();
     const err = failure(response.status, body);
+    track(model, startedAt, { ok: false, status: response.status, errorKind: errorKind(response.status, body) });
     if (err.tooLarge || isInvalidKey(response.status, body) || !isModelProblem(response.status, body)) throw err;
     console.warn(`Gemini « ${model} » indisponible (${response.status}), essai du modèle suivant.`);
     if (lastWorkingModel === model) lastWorkingModel = null;
@@ -230,4 +278,4 @@ async function askGemini(messages, { tools = null } = {}) {
   throw lastError || geminiError("L'assistant est indisponible pour le moment. Réessayez dans quelques instants.", 503);
 }
 
-module.exports = { askGemini, pickModel, rankModels, toGeminiPayload, extractText, extractFunctionCall };
+module.exports = { askGemini, onUsage, pickModel, rankModels, toGeminiPayload, extractText, extractFunctionCall };

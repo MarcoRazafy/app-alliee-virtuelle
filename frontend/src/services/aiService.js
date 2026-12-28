@@ -49,3 +49,13 @@ export function confirmAction(id) {
 export function cancelAction(id) {
   return api.post(`/api/ai/actions/${id}/cancel`).then((res) => res.data);
 }
+
+/** Utilisation de l'API Gemini (admin) entre deux journées AAAA-MM-JJ. */
+export function getGeminiUsage(from, to) {
+  return api.get('/api/ai/usage', { params: { from, to } }).then((res) => res.data);
+}
+
+/** Jauge de la limite Gemini du jour (admin). */
+export function getGeminiQuota() {
+  return api.get('/api/ai/quota').then((res) => res.data);
+}

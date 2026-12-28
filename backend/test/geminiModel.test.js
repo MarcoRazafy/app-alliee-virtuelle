@@ -4,7 +4,7 @@ const env = require('../src/config/env');
 
 env.geminiApiKey = 'test-key';
 env.geminiModel = '';
-const { pickModel, rankModels, toGeminiPayload, extractText, askGemini } = require('../src/config/gemini');
+const { pickModel, rankModels, toGeminiPayload, extractText, askGemini, onUsage } = require('../src/config/gemini');
 
 const chat = (name) => ({ name: `models/${name}`, supportedGenerationMethods: ['generateContent', 'countTokens'] });
 
@@ -128,6 +128,46 @@ test('askGemini : tous les modèles saturés → message clair', async () => {
     ]);
     await assert.rejects(askGemini(MESSAGES), (err) => err.status === 429 && /saturé/.test(err.message));
   } finally {
+    global.fetch = realFetch;
+  }
+});
+
+test('askGemini : signale chaque essai (modèle, jetons, erreur) aux écouteurs', async () => {
+  const realFetch = global.fetch;
+  const entries = [];
+  const stop = onUsage((entry) => entries.push(entry));
+  let attempt = 0;
+  try {
+    fakeFetch([
+      ['/models?', () => json(200, { models: [chat('gemini-3.5-flash-lite'), chat('gemini-3.8-flash')] })],
+      [
+        ':generateContent',
+        () => {
+          attempt += 1;
+          if (attempt === 1) return json(429, { error: { message: 'quota' } });
+          return json(200, {
+            candidates: [{ content: { parts: [{ text: 'OK' }] } }],
+            usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 30, thoughtsTokenCount: 5, totalTokenCount: 155 },
+          });
+        },
+      ],
+    ]);
+    assert.equal(await askGemini(MESSAGES, { usage: { userId: 'u-1', feature: 'assistant_admin' } }), 'OK');
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(entries.length, 2);
+    assert.deepEqual(entries.map(({ ok, errorKind, status }) => ({ ok, errorKind, status })), [
+      { ok: false, errorKind: 'quota', status: 429 },
+      { ok: true, errorKind: null, status: 200 },
+    ]);
+    assert.notEqual(entries[0].model, entries[1].model);
+    assert.equal(entries[1].userId, 'u-1');
+    assert.equal(entries[1].feature, 'assistant_admin');
+    assert.equal(entries[1].promptTokens, 120);
+    assert.equal(entries[1].outputTokens, 35);
+    assert.equal(entries[1].totalTokens, 155);
+    assert.ok(entries[1].latencyMs >= 0);
+  } finally {
+    stop();
     global.fetch = realFetch;
   }
 });
