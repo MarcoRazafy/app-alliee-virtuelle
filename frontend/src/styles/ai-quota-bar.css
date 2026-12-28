@@ -1,0 +1,190 @@
+/* Jauge « Limite du jour » de Gemini (AiQuotaBar.jsx).
+   « panel » : en bas de l'historique ; « inline » : barre sur une ligne ; « ring » : anneau dans la zone de saisie. */
+.ai-quota {
+  --ai-quota-tone: var(--color-accent);
+  flex-shrink: 0;
+  margin: 8px 4px 0;
+  padding: 12px 12px 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.ai-quota--warn { --ai-quota-tone: var(--color-warning); }
+.ai-quota--full { --ai-quota-tone: var(--color-error); }
+
+.ai-quota-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ai-quota-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.ai-quota-percent {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-quota-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--input-bg);
+  overflow: hidden;
+}
+
+.ai-quota-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ai-quota-tone);
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s ease;
+}
+
+.ai-quota-alert {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ai-quota-tone);
+}
+
+.ai-quota-meta,
+.ai-quota-model {
+  margin: 7px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.ai-quota-reset {
+  display: block;
+}
+
+.ai-quota-model {
+  margin-top: 2px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-quota-fill { transition: none; }
+}
+
+/* Variante compacte, sur une ligne */
+.ai-quota--inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+}
+
+.ai-quota--inline .ai-quota-head {
+  display: contents;
+}
+
+.ai-quota--inline .ai-quota-label {
+  order: 1;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.ai-quota--inline .ai-quota-track {
+  order: 2;
+  flex: 1 1 120px;
+  max-width: 220px;
+  height: 5px;
+}
+
+.ai-quota--inline .ai-quota-percent {
+  order: 3;
+  font-size: 12px;
+}
+
+.ai-quota--inline .ai-quota-meta {
+  order: 4;
+  margin: 0;
+  font-size: 11.5px;
+}
+
+.ai-quota--inline .ai-quota-alert {
+  order: 5;
+  flex-basis: 100%;
+  margin: 2px 0 0;
+}
+
+/* Variante « ring » : anneau compact dans la barre d'outils de la zone de saisie */
+.ai-quota-ring {
+  --ai-quota-tone: var(--color-accent-lighter, var(--color-accent-light));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  cursor: help;
+}
+
+.ai-quota-ring--warn { --ai-quota-tone: var(--color-warning); }
+.ai-quota-ring--full { --ai-quota-tone: var(--color-error); }
+
+.ai-quota-ring-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.ai-quota-ring-dial {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+
+.ai-quota-ring-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ai-quota-ring-track,
+.ai-quota-ring-fill {
+  fill: none;
+  stroke-width: 4;
+}
+
+.ai-quota-ring-track { stroke: var(--input-bg); }
+
+.ai-quota-ring-fill {
+  stroke: var(--ai-quota-tone);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.5s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.2s ease;
+}
+
+.ai-quota-ring-value {
+  position: relative;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+  .ai-quota-ring-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-quota-ring-fill { transition: none; }
+}

@@ -574,7 +574,7 @@ async function getQuota(req, res, next) {
     const lastQuota = current?.last_quota_at || null;
     const blocked = Boolean(lastQuota) && time(lastQuota) > time(current?.last_ok_at);
     res.status(200).json({
-      model: current?.model || null,
+      model: req.user.role === 'ADMIN' ? current?.model || null : null,
       used,
       limit,
       percent: Math.min(100, Math.round((used / limit) * 100)),

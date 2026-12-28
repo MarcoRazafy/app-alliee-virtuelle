@@ -26,12 +26,15 @@ function onUsage(listener) {
   return () => usageListeners.delete(listener);
 }
 
+/** Prévient les écouteurs ; la promesse renvoyée ne rejette jamais (une erreur de suivi ne bloque pas l'IA). */
 function emitUsage(entry) {
-  for (const listener of usageListeners) {
-    Promise.resolve()
-      .then(() => listener(entry))
-      .catch((err) => console.warn("Suivi d'utilisation Gemini impossible :", err.message));
-  }
+  return Promise.all(
+    [...usageListeners].map((listener) =>
+      Promise.resolve()
+        .then(() => listener(entry))
+        .catch((err) => console.warn("Suivi d'utilisation Gemini impossible :", err.message))
+    )
+  );
 }
 
 function tokensOf(data) {
@@ -259,7 +262,8 @@ async function askGemini(messages, { tools = null, usage = null } = {}) {
     if (response.ok) {
       lastWorkingModel = model;
       const data = await response.json();
-      track(model, startedAt, { ok: true, status: response.status, errorKind: null, ...tokensOf(data) });
+      // Attendre l'enregistrement : la jauge « Limite du jour », relue juste après la réponse, compte déjà cet appel.
+      await track(model, startedAt, { ok: true, status: response.status, errorKind: null, ...tokensOf(data) });
       if (!tools) return extractText(data);
       const call = extractFunctionCall(data);
       return { text: call ? extractTextOrEmpty(data) : extractText(data), call };

@@ -8,7 +8,7 @@ const router = express.Router();
 const authenticatedUser = [authMiddleware, authMiddleware.requireRole('ADMIN', 'EMPLOYEE')];
 
 router.post('/ai/ask', ...authenticatedUser, handleSingleUpload, aiController.ask);
-router.get('/ai/quota', authMiddleware, authMiddleware.requireRole('ADMIN'), aiController.getQuota);
+router.get('/ai/quota', ...authenticatedUser, aiController.getQuota);
 router.get('/ai/usage', authMiddleware, authMiddleware.requireRole('ADMIN'), aiController.getUsage);
 router.get('/ai/history', ...authenticatedUser, aiController.getHistory);
 router.post('/ai/actions/:id/confirm', ...authenticatedUser, aiController.confirmAction);
