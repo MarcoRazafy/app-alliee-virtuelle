@@ -89,6 +89,16 @@ function ConnectionChrono({ className = '' }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loginAt]);
 
+  // Pastille à sa place par défaut (bas droite) : on le signale à la page pour que,
+  // sur mobile, le bas du contenu et les barres collées en bas passent au-dessus.
+  const docked = Boolean(loginAt) && !pos;
+  useEffect(() => {
+    if (!docked) return undefined;
+    const root = document.documentElement;
+    root.classList.add('has-chrono-docked');
+    return () => root.classList.remove('has-chrono-docked');
+  }, [docked]);
+
   useEffect(() => {
     function onResize() {
       setPos((prev) => {

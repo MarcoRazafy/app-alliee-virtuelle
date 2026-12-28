@@ -427,6 +427,11 @@
   .cr-paper--customizing .cr-head { padding-top: 16px; padding-bottom: 16px; }
   .cr-paper--customizing .cr-body { padding-bottom: 20px; }
   .cr-foot { flex-wrap: wrap; }
+  .cr-wait { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+  .cr-wait > div:last-child { min-width: 0; }
+  .cr-who { width: auto; height: auto; display: inline-flex; align-self: flex-start; gap: 6px; padding: 6px 10px; }
+  .cr-who svg { width: 16px; height: 16px; }
+  .cr-wait ul { overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cr-proj { transition: none; }

@@ -1672,6 +1672,25 @@
   height: 13px;
 }
 
+/* Mobile : libellé au-dessus, les deux dates côte à côte, sans pilule cassée en deux. */
+@media (max-width: 560px) {
+  .filter-date-range {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    align-items: center;
+    width: 100%;
+    row-gap: 6px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  .filter-date-range-label {
+    grid-column: 1 / -1;
+  }
+  .filter-date-input {
+    width: 100%;
+  }
+}
+
 .filter-select {
   font-family: var(--font-family);
   font-size: 12.5px;

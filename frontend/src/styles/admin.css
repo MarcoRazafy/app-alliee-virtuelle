@@ -1319,6 +1319,11 @@
   }
 }
 
+/* Marge quand le contenu est amené à l'écran après un choix dans l'arbre (mobile). */
+.lists-panel--content {
+  scroll-margin-top: 12px;
+}
+
 .lists-shell {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);

@@ -100,3 +100,43 @@
   color: var(--color-on-accent, #fff);
 }
 .ann-popup-btn--primary:hover { background: var(--color-accent-light, var(--color-accent)); }
+
+/* Mobile : une barre compacte en bas (titre seul), au-dessus du chrono,
+   au lieu d'une carte qui cache le milieu de l'écran. */
+@media (max-width: 620px) {
+  .ann-popup {
+    left: 12px;
+    right: 12px;
+    bottom: 60px;
+    width: auto;
+    max-width: none;
+    padding: 12px 12px 12px 14px;
+    border-radius: 14px;
+  }
+  .ann-popup-close {
+    top: 6px;
+    right: 6px;
+  }
+  .ann-popup-head {
+    align-items: center;
+    gap: 10px;
+    padding-right: 28px;
+  }
+  .ann-popup-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+  .ann-popup-icon svg { width: 17px; height: 17px; }
+  .ann-popup-kicker { font-size: 10px; }
+  .ann-popup-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 14px;
+  }
+  .ann-popup-body { display: none; }
+  .ann-popup-actions > * { flex: 1 1 0; }
+  .ann-popup-btn { padding: 8px 10px; }
+}

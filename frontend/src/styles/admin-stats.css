@@ -281,6 +281,18 @@
   color: var(--color-text-muted);
 }
 
+/* Le nombre animé dans la valeur (« 3/4 ») n'est pas une ligne de légende. */
+.astat-kpi strong span {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.astat-kpi strong {
+  white-space: nowrap;
+}
+
 .astat-ring {
   position: relative;
   flex-shrink: 0;
@@ -838,11 +850,40 @@
 
 @media (max-width: 680px) {
   .astat-kpi-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .astat-board li {
     grid-template-columns: 22px minmax(90px, 1fr) minmax(0, 2fr) auto;
     gap: 10px;
+  }
+}
+
+/* Petit mobile : cartes KPI plus compactes pour tenir à deux par ligne. */
+@media (max-width: 480px) {
+  .astat-kpi-grid {
+    gap: 10px;
+  }
+  .astat-kpi {
+    gap: 10px;
+    min-height: 92px;
+    padding: 14px 12px;
+  }
+  .astat-kpi strong {
+    font-size: 22px;
+  }
+  .astat-kpi p {
+    font-size: 10.5px;
+  }
+  .astat-ring {
+    width: 48px;
+    height: 48px;
+  }
+  .astat-kpi-icon {
+    width: 26px;
+  }
+  .astat-kpi-icon svg {
+    width: 24px;
+    height: 24px;
   }
 }

@@ -399,6 +399,21 @@
     flex-wrap: wrap;
   }
 
+  /* Recherche et filtre « poste » sur toute la largeur. */
+  .ausers-search,
+  .ausers-filters > .filter-group:has(> .filter-select) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .ausers-filters .filter-select {
+    width: 100%;
+  }
+
+  /* Actions sur une seule ligne (le tableau défile) : des lignes compactes. */
+  .ausers-actions {
+    flex-wrap: nowrap;
+  }
+
   .ausers-pending-actions {
     width: 100%;
     justify-content: flex-start;

@@ -343,6 +343,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  /* Ne déborde jamais : les boutons passent à la ligne si la place manque. */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .shell-content {
@@ -578,6 +583,11 @@
     padding: 14px 16px;
   }
 
+  /* Tablette : le profil se réduit à l'avatar pour laisser la place aux outils. */
+  .user-menu-trigger .user-menu-info {
+    display: none;
+  }
+
   body.chat-fullscreen .shell-header {
     display: none;
   }
@@ -702,6 +712,13 @@
   background: var(--input-bg);
   color: var(--color-text-muted);
   min-width: 220px;
+}
+
+/* Dans l'en-tête, la recherche cède de la place avant que les boutons passent à la ligne. */
+.shell-header-actions .search-input {
+  flex: 1 1 140px;
+  min-width: 120px;
+  max-width: 260px;
 }
 
 .search-input svg {

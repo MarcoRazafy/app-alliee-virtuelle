@@ -78,4 +78,13 @@
     bottom: 12px;
     padding: 8px 12px 8px 10px;
   }
+
+  /* La pastille (≈ 38 px, à 12 px du bas) ne cache plus la fin de la page
+     ni les barres d'action collées en bas. */
+  html.has-chrono-docked .shell-content {
+    padding-bottom: 96px;
+  }
+  html.has-chrono-docked .day-actionbar {
+    bottom: 60px;
+  }
 }

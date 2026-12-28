@@ -50,7 +50,8 @@
 
 .tk-create-cascade {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  /* min() : jamais plus large que la place disponible (mobile). */
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
   gap: 14px;
   width: 100%;
 }

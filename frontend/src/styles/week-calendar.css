@@ -679,6 +679,11 @@
   border-right: 0;
 }
 
+/* Les notes restent alignées sur les colonnes, plus larges quand la présence est affichée. */
+.cal-grid--presence + .cal-notes-row .cal-note-cell {
+  min-width: 124px;
+}
+
 .cal-note-cell span {
   flex: 0 0 auto;
   color: var(--color-text-muted);
@@ -707,6 +712,14 @@
     min-width: 120px;
   }
 
+  .cal-grid--presence + .cal-notes-row .cal-note-cell {
+    min-width: 120px;
+  }
+
+  .cal-note-cell {
+    min-width: 84px;
+  }
+
   .cal-presence-detail-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -727,6 +740,28 @@
 @media (max-width: 560px) {
   .cal-presence-detail {
     padding: 14px;
+  }
+
+  /* Mobile : en-têtes de jour lisibles, sans déborder sur la colonne voisine. */
+  .cal-hour-column,
+  .cal-notes-row-spacer {
+    flex-basis: 42px;
+  }
+  .cal-day-title {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .cal-presence-summary {
+    padding: 5px 6px;
+  }
+  .cal-presence-summary-copy strong {
+    white-space: normal;
+    font-size: 0.7rem;
+  }
+  /* Le détail reste dans le panneau qui s'ouvre au toucher (et dans l'aria-label). */
+  .cal-presence-summary-copy span {
+    display: none;
   }
 
   .cal-presence-detail-metrics,

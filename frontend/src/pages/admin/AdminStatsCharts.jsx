@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useElementWidth from '../../hooks/useElementWidth';
 import AnimatedNumber from '../../components/AnimatedNumber';
 import { formatDurationShort } from '../../utils/formatters';
 import { STATUS_ORDER, STATUS_INFO, niceCeil, formatShortDate, formatLongDate } from './adminStatsHelpers';
@@ -89,6 +90,7 @@ export function CompletionRing({ value }) {
 
 export function ActivityChart({ rows, metric }) {
   const [hover, setHover] = useState(null);
+  const [wrapRef, wrapWidth] = useElementWidth(860);
   const displayed = rows.length > 30 ? rows.slice(-30) : rows;
 
   if (displayed.length === 0) {
@@ -106,9 +108,9 @@ export function ActivityChart({ rows, metric }) {
   const getVal = (row) =>
     isDuration ? Number(row[metric] || 0) / 3600 : Number(row.tasks_confirmed || 0);
 
-  const W = 860;
-  const H = 300;
-  const pad = { t: 22, r: 22, b: 42, l: 46 };
+  const W = Math.max(280, wrapWidth);
+  const H = W < 560 ? 220 : 300;
+  const pad = { t: 22, r: 16, b: 42, l: 46 };
   const iw = W - pad.l - pad.r;
   const ih = H - pad.t - pad.b;
   const rawMax = Math.max(...displayed.map(getVal), isDuration ? 0.5 : 1);
@@ -122,7 +124,8 @@ export function ActivityChart({ rows, metric }) {
   });
   const linePath = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
   const areaPath = `${linePath} L ${pts[pts.length - 1].x.toFixed(1)} ${pad.t + ih} L ${pts[0].x.toFixed(1)} ${pad.t + ih} Z`;
-  const labelEvery = Math.ceil(displayed.length / 8);
+  // Une date tous les ~80 px au plus, pour qu'elles ne se chevauchent pas.
+  const labelEvery = Math.ceil(displayed.length / Math.max(2, Math.min(8, Math.floor(iw / 80))));
   const gridSteps = [0, 0.25, 0.5, 0.75, 1];
 
   const fmtVal = (v) => (isDuration ? `${v.toFixed(v < 10 ? 1 : 0)}h` : String(Math.round(v)));
@@ -138,7 +141,7 @@ export function ActivityChart({ rows, metric }) {
   const hp = hover != null ? pts[hover] : null;
 
   return (
-    <div className="astat-chart-wrap">
+    <div className="astat-chart-wrap" ref={wrapRef} style={{ aspectRatio: `${W} / ${H}` }}>
       <svg className="astat-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img"
         aria-label={`Évolution : ${isConnected ? 'temps de connexion' : isDuration ? 'heures travaillées' : 'tâches confirmées'}`}>
         <defs>
@@ -164,7 +167,7 @@ export function ActivityChart({ rows, metric }) {
         <path className="astat-line" d={linePath} pathLength="1" />
 
         {pts.map((p, i) =>
-          i % labelEvery === 0 || i === displayed.length - 1 ? (
+          (i % labelEvery === 0 && displayed.length - 1 - i >= labelEvery) || i === displayed.length - 1 ? (
             <text key={`lbl-${p.row.date}`} className="astat-axis-label" x={p.x} y={H - 16} textAnchor="middle">
               {formatShortDate(p.row.date)}
             </text>

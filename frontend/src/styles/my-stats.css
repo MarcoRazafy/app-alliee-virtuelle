@@ -487,7 +487,6 @@
 .employee-stats-activity-chart {
   display: block;
   width: 100%;
-  min-width: 610px;
   height: auto;
 }
 
@@ -846,6 +845,16 @@
 @media (max-width: 580px) {
   .employee-stats-page {
     padding-bottom: 18px;
+  }
+
+  /* Les périodes passent à la ligne au lieu d'être coupées hors de l'écran. */
+  .employee-stats-segmented-control {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .employee-stats-segmented-control button {
+    flex: 1 1 auto;
   }
 
   .employee-stats-kpi-grid {

@@ -22,6 +22,7 @@ import {
 } from '../../components/icons';
 import { PageSkeleton } from '../../components/Skeleton';
 import { RESOURCE_ACCEPT, isVideoMime, uploadSizeError, uploadPercent } from '../../utils/resourceMedia';
+import '../../styles/admin.css';
 import '../../styles/resources.css';
 
 const TABS = [

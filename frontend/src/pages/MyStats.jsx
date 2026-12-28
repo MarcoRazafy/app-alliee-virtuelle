@@ -9,6 +9,7 @@ import WeeklyTimesheet from '../components/WeeklyTimesheet';
 import WeeklyConnectionsTable from '../components/WeeklyConnectionsTable';
 import WeeklyProjectsTable from '../components/WeeklyProjectsTable';
 import useAuthStore from '../store/authStore';
+import useElementWidth from '../hooks/useElementWidth';
 
 const PRESETS = [
   { id: 'day', label: "Aujourd'hui" },
@@ -165,6 +166,7 @@ function CompletionRing({ value }) {
 }
 
 function ActivityChart({ rows }) {
+  const [wrapRef, wrapWidth] = useElementWidth(840);
   const displayedRows = rows.length > 14 ? rows.slice(-14) : rows;
 
   if (displayedRows.length === 0) {
@@ -177,8 +179,9 @@ function ActivityChart({ rows }) {
     );
   }
 
-  const width = 840;
-  const height = 280;
+  // Dessiné à la largeur réelle de la carte : pas de défilement, textes lisibles sur mobile.
+  const width = Math.max(280, wrapWidth);
+  const height = width < 560 ? 230 : 280;
   const padding = { top: 24, right: 22, bottom: 52, left: 26 };
   const innerWidth = width - padding.left - padding.right;
   const innerHeight = height - padding.top - padding.bottom;
@@ -188,7 +191,7 @@ function ActivityChart({ rows }) {
     ...displayedRows.map((row) => Math.max(Number(row.tasks_completed || 0), Number(row.tasks_confirmed || 0)))
   );
   const step = innerWidth / displayedRows.length;
-  const barWidth = Math.max(12, Math.min(34, step * 0.44));
+  const barWidth = Math.max(6, Math.min(34, step * 0.44));
 
   const seriesPoints = (field) =>
     displayedRows.map((row, index) => {
@@ -201,10 +204,11 @@ function ActivityChart({ rows }) {
 
   const completedPoints = seriesPoints('tasks_completed');
   const confirmedPoints = seriesPoints('tasks_confirmed');
-  const labelEvery = displayedRows.length > 10 ? 2 : 1;
+  // Une date tous les ~52 px au plus, pour qu'elles ne se chevauchent pas.
+  const labelEvery = Math.max(1, Math.ceil(52 / step));
 
   return (
-    <div className="employee-stats-chart-scroll" role="img" aria-label="Évolution des tâches terminées, des tâches confirmées et du temps travaillé">
+    <div className="employee-stats-chart-scroll" ref={wrapRef} role="img" aria-label="Évolution des tâches terminées, des tâches confirmées et du temps travaillé">
       <svg className="employee-stats-activity-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet">
         {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
           const y = padding.top + innerHeight - ratio * innerHeight;
@@ -229,7 +233,8 @@ function ActivityChart({ rows }) {
                 rx="6"
                 style={{ '--chart-delay': `${index * 45}ms` }}
               />
-              {(index % labelEvery === 0 || index === displayedRows.length - 1) && (
+              {((index % labelEvery === 0 && displayedRows.length - 1 - index >= labelEvery) ||
+                index === displayedRows.length - 1) && (
                 <text className="employee-stats-chart-label" x={padding.left + step * index + step / 2} y={height - 19} textAnchor="middle">
                   {formatDate(row.date)}
                 </text>

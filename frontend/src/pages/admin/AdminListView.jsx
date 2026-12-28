@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import HierarchyTree from '../../components/admin/HierarchyTree';
 import ClientReport from '../../components/admin/ClientReport';
@@ -205,6 +205,16 @@ function AdminListView() {
       .catch((err) => notifyError(err.response?.data?.error || 'Impossible de charger les tâches'));
   }
 
+  // Sur tablette et mobile, l'arbre et le contenu sont empilés (voir admin.css, 980 px) :
+  // après un choix dans l'arbre, on amène le contenu à l'écran.
+  const contentRef = useRef(null);
+  function revealContent() {
+    if (!window.matchMedia('(max-width: 980px)').matches) return;
+    requestAnimationFrame(() => {
+      contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
   function handleSelectList(listId, list) {
     if (list?.spaceId) setSelectedSpaceId(list.spaceId);
     const space = tree.find((s) => s.id === list?.spaceId);
@@ -213,6 +223,7 @@ function AdminListView() {
     setSelectedListId(listId);
     setSelectedList(list);
     loadTasks(listId);
+    revealContent();
   }
 
   useEffect(() => {
@@ -274,12 +285,14 @@ function AdminListView() {
     clearHierarchySelection();
     setSelectedClient(null);
     setSelectedSpaceId(space.id);
+    revealContent();
   }
 
   function handleSelectClient(folder, space) {
     clearHierarchySelection();
     setSelectedSpaceId(space.id);
     setSelectedClient({ id: folder.id, spaceId: space.id });
+    revealContent();
   }
 
   return (
@@ -302,7 +315,7 @@ function AdminListView() {
         />
       </aside>
 
-      <section className="lists-panel lists-panel--content">
+      <section className="lists-panel lists-panel--content" ref={contentRef}>
         {!selectedList && selectedClient && (
           <ClientReport
             folderId={selectedClient.id}

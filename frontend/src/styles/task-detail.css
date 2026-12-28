@@ -104,6 +104,19 @@
   .tk-props {
     grid-template-columns: 1fr;
   }
+  /* Mobile : libellés plus étroits, et les champs larges passent sous leur libellé. */
+  .tk-props .tk-prop-label {
+    width: 104px;
+  }
+  .tk-props .tk-prop--full {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .tk-props .tk-prop--full .tk-prop-label {
+    width: auto;
+    padding-top: 0;
+  }
 }
 .tk-prop {
   display: flex;
