@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { deadlineInfo, formatDeadlineDate } from '../utils/deadlineBadge';
-import { IconPlus, IconX } from './icons';
+import { IconCheck, IconGrip, IconPlus, IconX } from './icons';
 
 const ITEM_TYPE = 'TASK';
 const OPEN_DELAY_MS = 250;
@@ -19,6 +19,21 @@ function IconClock() {
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
       <path d="M12 7.5V12l3 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function IconInbox() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M22 12h-6l-2 3h-4l-2-3H2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -49,7 +64,21 @@ function RequestControl({ task, requestState, onRequest }) {
   );
 }
 
-function DraggableTask({ task, index, column, order, moveTask, onToggleTask, onOpenTask, disabled, requestable, requestState, onRequest }) {
+function DraggableTask({
+  task,
+  index,
+  column,
+  marker,
+  note,
+  removeLabel,
+  moveTask,
+  onToggleTask,
+  onOpenTask,
+  disabled,
+  requestable,
+  requestState,
+  onRequest,
+}) {
   const ref = useRef(null);
   const openTimer = useRef(null);
 
@@ -76,10 +105,10 @@ function DraggableTask({ task, index, column, order, moveTask, onToggleTask, onO
   const locked = disabled && !requestable;
   const dl = deadlineInfo(task.deadline);
   const taskPath = [task.space_name, task.folder_name, task.list_name].filter(Boolean).join(' › ');
+  const isAvailable = column === 'available';
 
   const canToggle = !disabled && typeof onToggleTask === 'function';
-  const toggleHint =
-    column === 'available' ? 'Double-cliquez pour ajouter' : 'Double-cliquez pour retirer';
+  const toggleHint = isAvailable ? 'Double-cliquez pour ajouter' : 'Double-cliquez pour retirer';
 
   function handleOpenClick(event) {
     clearTimeout(openTimer.current);
@@ -100,9 +129,9 @@ function DraggableTask({ task, index, column, order, moveTask, onToggleTask, onO
   return (
     <div
       ref={ref}
-      className={`task-card${isDragging ? ' task-card--dragging' : ''}${locked ? ' task-card--locked' : ''}${
-        requestable ? ' task-card--requestable' : ''
-      }`}
+      className={`dd-row${isAvailable ? ' dd-row--available' : ''}${note ? ' dd-row--noted' : ''}${
+        isDragging ? ' dd-row--dragging' : ''
+      }${locked ? ' dd-row--locked' : ''}`}
       onDoubleClick={(event) => {
         if (!canToggle) return;
         if (event.target.closest('button')) return;
@@ -110,12 +139,26 @@ function DraggableTask({ task, index, column, order, moveTask, onToggleTask, onO
       }}
       title={canToggle ? toggleHint : undefined}
     >
-      {order != null && <span className="task-order-badge">{order}</span>}
+      {!disabled && (
+        <span className="dd-grip" aria-hidden="true">
+          <IconGrip />
+        </span>
+      )}
+      {marker === 'check' && (
+        <span className="dd-mark dd-mark--done" aria-hidden="true">
+          <IconCheck />
+        </span>
+      )}
+      {typeof marker === 'number' && (
+        <span className="dd-mark dd-mark--num" aria-hidden="true">
+          {marker}
+        </span>
+      )}
       <span className={`priority-dot ${PRIORITY_DOT_CLASS[task.priority] || 'priority-dot--normale'}`} />
-      <span className="task-card-main">
+      <span className="dd-main">
         {onOpenTask ? (
           <span
-            className="task-card-title task-card-title--link"
+            className="dd-title dd-title--link"
             role="link"
             tabIndex={0}
             title="Cliquez pour ouvrir la tâche"
@@ -125,44 +168,44 @@ function DraggableTask({ task, index, column, order, moveTask, onToggleTask, onO
             {task.title}
           </span>
         ) : (
-          <span className="task-card-title">{task.title}</span>
+          <span className="dd-title">{task.title}</span>
         )}
-        {taskPath && (
-          <span className="task-card-path" title={taskPath}>
+        {(note || taskPath) && (
+          <span className="dd-path" title={taskPath || undefined}>
+            {note && <span className="dd-note">{note}</span>}
             {taskPath}
           </span>
         )}
       </span>
-      {dl && (
-        <span
-          className={`task-card-deadline task-card-deadline--${dl.urgency}`}
-          title={`Échéance : ${formatDeadlineDate(dl.date)}`}
-        >
-          <IconClock />
-          {dl.label}
-        </span>
-      )}
-      {requestable ? (
-        <RequestControl task={task} requestState={requestState} onRequest={onRequest} />
-      ) : (
-        <span className="task-card-priority">{task.priority}</span>
-      )}
+      <span className="dd-meta">
+        {dl && (
+          <span className={`dd-deadline dd-deadline--${dl.urgency}`} title={`Échéance : ${formatDeadlineDate(dl.date)}`}>
+            <IconClock />
+            {dl.label}
+          </span>
+        )}
+        {requestable ? (
+          <RequestControl task={task} requestState={requestState} onRequest={onRequest} />
+        ) : (
+          task.priority && <span className="dd-priority">{task.priority}</span>
+        )}
+      </span>
       {canToggle && (
         <button
           type="button"
-          className={`task-card-toggle task-card-toggle--${column === 'available' ? 'add' : 'remove'}`}
-          aria-label={column === 'available' ? `Ajouter « ${task.title} »` : `Retirer « ${task.title} »`}
-          title={column === 'available' ? 'Ajouter' : 'Retirer'}
+          className={`dd-toggle dd-toggle--${isAvailable ? 'add' : 'remove'}`}
+          aria-label={isAvailable ? `Ajouter « ${task.title} »` : `Retirer « ${task.title} »${removeLabel ? ` ${removeLabel}` : ''}`}
+          title={isAvailable ? 'Ajouter' : `Retirer${removeLabel ? ` ${removeLabel}` : ''}`}
           onClick={() => onToggleTask(column, index)}
         >
-          {column === 'available' ? <IconPlus /> : <IconX />}
+          {isAvailable ? <IconPlus /> : <IconX />}
         </button>
       )}
     </div>
   );
 }
 
-function Column({ title, tasks, column, moveTask, onToggleTask, onOpenTask, showOrder, emptyLabel, disabled, requestable, requestsByTaskId, onRequestTask }) {
+function useColumnDrop({ column, tasks, moveTask, disabled }) {
   const ref = useRef(null);
   const [{ isOver }, drop] = useDrop({
     accept: ITEM_TYPE,
@@ -177,35 +220,27 @@ function Column({ title, tasks, column, moveTask, onToggleTask, onOpenTask, show
     collect: (monitor) => ({ isOver: monitor.isOver() }),
   });
   drop(ref);
+  return [ref, isOver && !disabled];
+}
 
+function countLabel(shown, total) {
+  return total != null && total !== shown ? `${shown} / ${total}` : shown;
+}
+
+/**
+ * Deux listes reliées : la liste du jour (grande carte à gauche) et les autres tâches
+ * (colonne à droite). On passe une tâche de l'une à l'autre avec le bouton + / ×,
+ * un double-clic ou le glisser-déposer ; on réordonne la liste du jour en glissant.
+ */
+function DragDropTasks(props) {
   return (
-    <div ref={ref} className={`dnd-column${isOver && !disabled ? ' dnd-column--over' : ''}`}>
-      <div className="dnd-column-header">
-        <p className="dnd-column-title">{title}</p>
-        <span className="dnd-column-count">{tasks.length}</span>
-      </div>
-      {tasks.length === 0 && <div className="dnd-empty">{emptyLabel}</div>}
-      {tasks.map((task, index) => (
-        <DraggableTask
-          key={task.id}
-          task={task}
-          index={index}
-          column={column}
-          order={showOrder ? index + 1 : null}
-          moveTask={moveTask}
-          onToggleTask={onToggleTask}
-          onOpenTask={onOpenTask}
-          disabled={disabled}
-          requestable={requestable}
-          requestState={requestsByTaskId?.[task.id]}
-          onRequest={onRequestTask}
-        />
-      ))}
-    </div>
+    <DndProvider backend={HTML5Backend}>
+      <TaskBoard {...props} />
+    </DndProvider>
   );
 }
 
-function DragDropTasks({
+function TaskBoard({
   availableTasks,
   selectedTasks,
   onUpdate,
@@ -214,8 +249,17 @@ function DragDropTasks({
   onRequestTask,
   onOpenTask,
   availableTitle = 'Tâches disponibles',
+  availableHint = 'Bouton +, glisser vers la liste ou double-clic.',
   selectedTitle = "Mes tâches aujourd'hui",
+  selectedLabel = 'To do',
+  selectedHeader = null,
   selectedEmptyLabel = 'Glissez des tâches ici, ou double-cliquez dessus.',
+  availableEmptyLabel = 'Aucune tâche disponible.',
+  selectedMarker = 'number',
+  removeLabel = '',
+  noteFor,
+  selectedTotal,
+  availableTotal,
 }) {
   function toggleTaskColumn(fromColumn, fromIndex) {
     if (validated) return;
@@ -239,35 +283,61 @@ function DragDropTasks({
     onUpdate({ available, selected });
   }
 
+  const [selectedRef, selectedOver] = useColumnDrop({ column: 'selected', tasks: selectedTasks, moveTask, disabled: validated });
+  const [availableRef, availableOver] = useColumnDrop({ column: 'available', tasks: availableTasks, moveTask, disabled: validated });
+
+  function renderTask(task, index, column) {
+    const marker =
+      column === 'selected' ? (selectedMarker === 'check' ? 'check' : selectedMarker === 'number' ? index + 1 : null) : null;
+    return (
+      <DraggableTask
+        key={task.id}
+        task={task}
+        index={index}
+        column={column}
+        marker={marker}
+        note={column === 'available' && noteFor ? noteFor(task) : null}
+        removeLabel={removeLabel}
+        moveTask={moveTask}
+        onToggleTask={toggleTaskColumn}
+        onOpenTask={onOpenTask}
+        disabled={validated}
+        requestable={column === 'available' && validated && !!onRequestTask}
+        requestState={requestsByTaskId?.[task.id]}
+        onRequest={onRequestTask}
+      />
+    );
+  }
+
   return (
-    <DndProvider backend={HTML5Backend}>
-      <div className="dnd-columns">
-        <Column
-          title={availableTitle}
-          tasks={availableTasks}
-          column="available"
-          moveTask={moveTask}
-          onToggleTask={toggleTaskColumn}
-          onOpenTask={onOpenTask}
-          emptyLabel="Aucune tâche disponible."
-          disabled={validated}
-          requestable={validated && !!onRequestTask}
-          requestsByTaskId={requestsByTaskId}
-          onRequestTask={onRequestTask}
-        />
-        <Column
-          title={selectedTitle}
-          tasks={selectedTasks}
-          column="selected"
-          moveTask={moveTask}
-          onToggleTask={toggleTaskColumn}
-          onOpenTask={onOpenTask}
-          showOrder
-          emptyLabel={selectedEmptyLabel}
-          disabled={validated}
-        />
-      </div>
-    </DndProvider>
+    <div className="dd-grid">
+      <section className="dd-today" aria-label={selectedTitle}>
+        {selectedHeader}
+        <div className="dd-list-head">
+          <span className="dd-list-label">{selectedLabel}</span>
+          <span className="dd-count">{countLabel(selectedTasks.length, selectedTotal)}</span>
+        </div>
+        <div ref={selectedRef} className={`dd-drop${selectedOver ? ' dd-drop--over' : ''}`}>
+          {selectedTasks.length === 0 && <div className="dd-empty">{selectedEmptyLabel}</div>}
+          {selectedTasks.map((task, index) => renderTask(task, index, 'selected'))}
+        </div>
+      </section>
+
+      <aside className="dd-inbox" aria-label={availableTitle}>
+        <div className="dd-inbox-head">
+          <h3 className="dd-inbox-title">
+            <IconInbox />
+            {availableTitle}
+          </h3>
+          <span className="dd-count">{countLabel(availableTasks.length, availableTotal)}</span>
+        </div>
+        {!validated && <p className="dd-inbox-hint">{availableHint}</p>}
+        <div ref={availableRef} className={`dd-inbox-list${availableOver ? ' dd-drop--over' : ''}`}>
+          {availableTasks.length === 0 && <div className="dd-empty">{availableEmptyLabel}</div>}
+          {availableTasks.map((task, index) => renderTask(task, index, 'available'))}
+        </div>
+      </aside>
+    </div>
   );
 }
 

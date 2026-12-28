@@ -102,6 +102,8 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
         mergeUser({
           can_access_all_tasks: Boolean(res.data.can_access_all_tasks),
           can_edit_own_time: Boolean(res.data.can_edit_own_time),
+          position: res.data.position || null,
+          has_avatar: Boolean(res.data.has_avatar),
         });
         if (!res.data.has_avatar) return null;
         return avatarService.getMyAvatarBlob();
