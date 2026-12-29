@@ -6,6 +6,7 @@ import * as avatarService from '../../services/avatarService';
 import { notifySuccess, notifyError, notifyInfo } from '../../utils/toast';
 import { IconSearch, IconCheckCircle, IconArrowRight, IconBell } from '../../components/icons';
 import { PageSkeleton } from '../../components/Skeleton';
+import ExternalUsersTab from '../../components/admin/ExternalUsersTab';
 import '../../styles/admin.css';
 import '../../styles/admin-users.css';
 
@@ -408,10 +409,18 @@ function AdminUsers() {
           Demandes d'accès
           {pendingCount > 0 && <span className="ausers-tab-badge">{pendingCount}</span>}
         </button>
+        <button
+          type="button"
+          className={`ausers-tab${tab === 'externals' ? ' ausers-tab--active' : ''}`}
+          onClick={() => setTab('externals')}
+        >
+          Externes
+        </button>
       </div>
 
       {tab === 'employees' && <EmployeesTab onSelect={(user) => navigate(`/admin/users/${user.id}`)} />}
       {tab === 'pending' && <PendingTab onCountChange={setPendingCount} />}
+      {tab === 'externals' && <ExternalUsersTab />}
     </div>
   );
 }

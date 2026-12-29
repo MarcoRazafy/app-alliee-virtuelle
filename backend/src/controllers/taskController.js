@@ -2,6 +2,7 @@ const fs = require('fs');
 const db = require('../config/database');
 const taskModel = require('../models/task.model');
 const userModel = require('../models/user.model');
+const externalUserModel = require('../models/externalUser.model');
 const extraTaskRequestModel = require('../models/extraTaskRequest.model');
 const mailService = require('../services/mail.service');
 const { isValidTitle, isValidPriority, isTodayOrFuture, isValidEmail } = require('../utils/validators');
@@ -80,6 +81,8 @@ async function getTask(req, res, next) {
       assigned_to: task.assigned_to,
       assignee_name: task.assignee_name,
       assignees: task.assignees || [],
+      // Externes : nom et société seulement, visibles aussi par les employés de la tâche.
+      external_assignees: await externalUserModel.listForTask(task.id),
       created_by: task.created_by,
       creator_name: task.creator_name,
       creator_has_avatar: task.creator_has_avatar,

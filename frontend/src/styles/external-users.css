@@ -1,0 +1,192 @@
+/* Onglet « Externes » de la page Équipe. */
+.ext-filters {
+  align-items: center;
+}
+.ext-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.ext-new-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ext-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+.ext-empty span {
+  max-width: 460px;
+  color: var(--color-text-muted);
+}
+
+.ext-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-bg-secondary);
+  overflow: hidden;
+}
+.ext-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.3fr) minmax(0, 0.9fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+}
+.ext-row:last-child {
+  border-bottom: 0;
+}
+.ext-row--archived {
+  opacity: 0.6;
+}
+.ext-row-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ext-row-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 11.5px;
+}
+.ext-row-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ext-row-who strong {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ext-row-main:hover .ext-row-who strong {
+  color: var(--color-accent-lighter);
+}
+.ext-row-who small,
+.ext-row-contact,
+.ext-row-tasks {
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+}
+.ext-row-contact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--color-text-secondary);
+}
+.ext-row-contact span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ext-muted {
+  color: var(--color-text-muted);
+}
+.ext-status {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  background: var(--glass-overlay);
+  border: 1px solid var(--color-border);
+}
+.ext-status--on {
+  color: var(--color-success);
+  background: var(--glow-success);
+  border-color: transparent;
+}
+.ext-edit-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.ext-edit-btn:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-text-muted);
+}
+.ext-edit-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ext-dialog-foot {
+  flex-wrap: wrap;
+}
+.ext-archive-link {
+  margin-right: auto;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: var(--color-warning);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ext-archive-link:hover {
+  text-decoration: underline;
+}
+.ext-archive-link--restore {
+  color: var(--color-success);
+}
+
+@media (max-width: 760px) {
+  .ext-new-btn {
+    margin-left: 0;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+  .ext-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'main edit'
+      'contact contact'
+      'tasks status';
+    gap: 6px 10px;
+    padding: 12px;
+  }
+  .ext-row-main {
+    grid-area: main;
+  }
+  .ext-edit-btn {
+    grid-area: edit;
+  }
+  .ext-row-contact {
+    grid-area: contact;
+    padding-left: 44px;
+  }
+  .ext-row-tasks {
+    grid-area: tasks;
+    padding-left: 44px;
+  }
+  .ext-status {
+    grid-area: status;
+    justify-self: end;
+  }
+}

@@ -1,0 +1,290 @@
+/* Liste « Ajouter / transférer à… » (équipe + externes) et repères visuels des externes. */
+:root,
+[data-theme='dark'] {
+  --color-external: #2dd4bf;
+  --color-external-soft: rgba(45, 212, 191, 0.13);
+  --color-external-line: rgba(45, 212, 191, 0.5);
+}
+[data-theme='light'] {
+  --color-external: #0f766e;
+  --color-external-soft: rgba(13, 148, 136, 0.1);
+  --color-external-line: rgba(13, 148, 136, 0.45);
+}
+
+/* ---- repères « externe » ---- */
+.ext-avatar {
+  background: var(--color-external-soft) !important;
+  color: var(--color-external) !important;
+  border: 1.5px dashed var(--color-external-line);
+}
+.ext-badge {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-external);
+  background: var(--color-external-soft);
+  border-radius: 6px;
+  padding: 2px 6px;
+  line-height: 1.4;
+}
+.assignee-chip--external {
+  border: 1px dashed var(--color-external-line) !important;
+  background: var(--color-external-soft) !important;
+}
+
+/* ---- champ de recherche ---- */
+.ap {
+  position: relative;
+  margin: 12px 0 10px;
+}
+.ap-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 12px;
+  min-height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--input-bg);
+  transition: border-color var(--motion-fast, 150ms) ease, box-shadow var(--motion-fast, 150ms) ease;
+}
+.ap-field:focus-within,
+.ap-field--open {
+  border-color: var(--color-accent-light);
+  box-shadow: 0 0 0 3px var(--glow-accent);
+}
+.ap-field > svg {
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-muted);
+  flex: none;
+}
+.ap-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: 16px;
+  padding: 10px 0;
+}
+.ap-field input::placeholder {
+  color: var(--color-text-muted);
+}
+.ap-field input:focus-visible {
+  outline: none;
+}
+.ap-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  flex: none;
+}
+.ap-toggle svg {
+  width: 16px;
+  height: 16px;
+  transition: transform var(--motion-fast, 150ms) ease;
+}
+.ap-field--open .ap-toggle svg {
+  transform: rotate(180deg);
+}
+
+/* ---- menu ---- */
+.ap-menu {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: min(320px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-primary-alt);
+  box-shadow: var(--shadow-lg);
+  animation: ap-menu-in var(--motion-fast, 150ms) var(--motion-ease-out, ease-out);
+}
+@keyframes ap-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.ap-group {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.ap-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.ap-option--active {
+  background: var(--glass-overlay);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.ap-option-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+.ap-option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ap-option-meta {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 45%;
+}
+.ap-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--color-accent);
+  color: #fff;
+}
+.ap-create {
+  margin-top: 4px;
+  border-top: 1px solid var(--color-border);
+  border-radius: 0 0 8px 8px;
+  color: var(--color-external);
+  font-weight: 700;
+}
+.ap-create svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.ap-empty {
+  padding: 12px 10px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* ---- formulaire « Nouvel externe » ---- */
+.ap-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px dashed var(--color-external-line);
+  border-radius: 12px;
+  background: var(--color-external-soft);
+  animation: ap-menu-in var(--motion-base, 240ms) var(--motion-ease-out, ease-out);
+}
+.ap-form-title {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+.ap-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.ap-input--full {
+  grid-column: 1 / -1;
+}
+.ap-input input {
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: 16px;
+}
+.ap-input input:focus {
+  outline: none;
+  border-color: var(--color-external-line);
+  box-shadow: 0 0 0 3px var(--color-external-soft);
+}
+.ap-req {
+  color: var(--color-external);
+}
+.ap-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .ap-option-text {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .ap-option-meta {
+    margin-left: 0;
+    padding-left: 0;
+    max-width: 100%;
+    text-align: left;
+  }
+  .ap-form {
+    grid-template-columns: 1fr;
+  }
+  .ap-form-actions > button {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-menu,
+  .ap-form {
+    animation: none;
+  }
+}

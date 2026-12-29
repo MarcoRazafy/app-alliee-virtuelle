@@ -808,7 +808,10 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                           {t.project}
                           {t.list && t.list !== t.project && <small className="cr-task-list"> · {t.list}</small>}
                         </td>
-                        <td>{t.assigned_to_name || '—'}</td>
+                        <td>
+                          {t.assigned_to_name || '—'}
+                          {t.external_names && <span className="cr-external"> · {t.external_names} (externe)</span>}
+                        </td>
                         <td>{shortDate(t.deadline) || '—'}</td>
                         <td>
                           <span className={`cr-pill${finished ? ' cr-pill--done' : t.waiting_client ? ' cr-pill--wait' : ''}`}>

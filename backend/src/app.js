@@ -21,6 +21,7 @@ const pushRoutes = require('./routes/push');
 const announcementRoutes = require('./routes/announcements');
 const dailyRoutes = require('./routes/daily');
 const emailRoutes = require('./routes/emails');
+const externalUserRoutes = require('./routes/externalUsers');
 const db = require('./config/database');
 const env = require('./config/env');
 const mailService = require('./services/mail.service');
@@ -96,6 +97,7 @@ app.use('/api', pushRoutes);
 app.use('/api', announcementRoutes);
 app.use('/api', dailyRoutes);
 app.use('/api', emailRoutes);
+app.use('/api', externalUserRoutes);
 
 if (hasFrontendBuild) {
   app.get('*', (req, res, next) => {

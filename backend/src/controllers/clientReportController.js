@@ -57,6 +57,7 @@ async function getReport(req, res, next) {
         list_id: t.list_id,
         list: listName.get(t.list_id) || '',
         assigned_to_name: t.assigned_to_name,
+        external_names: t.external_names || null,
       })),
     });
   } catch (err) {

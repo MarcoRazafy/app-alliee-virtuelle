@@ -3,6 +3,7 @@ import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import * as taskService from '../services/taskService';
 import * as userService from '../services/userService';
 import * as avatarService from '../services/avatarService';
+import * as externalUserService from '../services/externalUserService';
 import AttachmentUpload from '../components/AttachmentUpload';
 import CommentSection from '../components/CommentSection';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
@@ -33,6 +34,7 @@ import { createPortal } from 'react-dom';
 import RichTextEditor from '../components/RichTextEditor';
 import StatusDropdown from '../components/StatusDropdown';
 import FinishTaskDialog from '../components/FinishTaskDialog';
+import AssigneePicker from '../components/AssigneePicker';
 import ProjectPicker from '../components/ProjectPicker';
 import { useProjectLists } from '../components/MoveTasksDialog';
 import '../styles/task-detail.css';
@@ -112,7 +114,9 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
   const addingManualTimeRef = useRef(false);
   const [editingSession, setEditingSession] = useState(null);
   const [employees, setEmployees] = useState([]);
-  const [pickAssignee, setPickAssignee] = useState('');
+  // Choix fait dans la liste « Ajouter / transférer à… » : { kind: 'employee' | 'external', id, full_name }.
+  const [pick, setPick] = useState(null);
+  const [externals, setExternals] = useState([]);
   const [editingTitle, setEditingTitle] = useState(false);
 
   const [titleDraft, setTitleDraft] = useState('');
@@ -180,6 +184,10 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
       .getAllUsers({ role: 'EMPLOYEE', status: 'ACTIF' })
       .then(setEmployees)
       .catch(() => setEmployees([]));
+    externalUserService
+      .listExternalUsers()
+      .then(setExternals)
+      .catch(() => setExternals([]));
   }, [isAdmin]);
 
   async function handleStart() {
@@ -305,11 +313,11 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
   }
 
   async function handleReassign() {
-    if (!pickAssignee) return;
+    if (pick?.kind !== 'employee') return;
     try {
-      await taskService.reassignTask(id, pickAssignee);
+      await taskService.reassignTask(id, pick.id);
       notifySuccess('Tâche transférée');
-      setPickAssignee('');
+      setPick(null);
       await loadData();
     } catch (err) {
       notifyError(err.response?.data?.error || 'Impossible de transférer la tâche');
@@ -317,14 +325,49 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
   }
 
   async function handleAddAssignee() {
-    if (!pickAssignee) return;
+    if (!pick) return;
     try {
-      await taskService.addTaskAssignee(id, pickAssignee);
-      notifySuccess('Personne ajoutée à la tâche');
-      setPickAssignee('');
+      if (pick.kind === 'external') {
+        await externalUserService.addExternalToTask(id, pick.id);
+        notifySuccess(`${pick.full_name} (externe) ajouté à la tâche`);
+      } else {
+        await taskService.addTaskAssignee(id, pick.id);
+        notifySuccess('Personne ajoutée à la tâche');
+      }
+      setPick(null);
       await loadData();
     } catch (err) {
       notifyError(err.response?.data?.error || "Impossible d'ajouter la personne");
+    }
+  }
+
+  // « Créer et ajouter » du petit formulaire : l'externe est enregistré puis mis sur la tâche.
+  async function handleCreateExternal(fields) {
+    let created;
+    try {
+      created = await externalUserService.createExternalUser(fields);
+    } catch (err) {
+      notifyError(err.response?.data?.error || 'Impossible de créer l’externe');
+      throw err;
+    }
+    setExternals((list) => [...list, created]);
+    try {
+      await externalUserService.addExternalToTask(id, created.id);
+      notifySuccess(`${created.full_name} (externe) créé et ajouté à la tâche`);
+      setPick(null);
+      await loadData();
+    } catch (err) {
+      notifyError(err.response?.data?.error || 'Externe créé, mais impossible de l’ajouter à la tâche');
+    }
+  }
+
+  async function handleRemoveExternal(external) {
+    try {
+      await externalUserService.removeExternalFromTask(id, external.id);
+      notifySuccess(`${external.full_name} retiré de la tâche`);
+      await loadData();
+    } catch (err) {
+      notifyError(err.response?.data?.error || 'Impossible de retirer l’externe');
     }
   }
 
@@ -448,6 +491,7 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
       : task.assigned_to
         ? [{ id: task.assigned_to, full_name: task.assignee_name || 'Employé' }]
         : [];
+  const externalAssignees = task.external_assignees || [];
   const canTime = ['VALIDEE', 'EN_COURS', 'TERMINEE'].includes(task.status);
   const isAssignee = assignees.some((a) => a.id === user?.id);
   const canAccessAll = Boolean(user?.can_access_all_tasks);
@@ -554,6 +598,19 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                       </span>
                     )
                   )}
+                  {externalAssignees.map((ext) => (
+                    <span
+                      key={`ext-${ext.id}`}
+                      className="tk-assignee-chip"
+                      title={ext.company ? `Externe · ${ext.company}` : 'Externe (sans compte)'}
+                    >
+                      <span className="tk-assignee-avatar tk-assignee-avatar--initials ext-avatar">
+                        {assigneeInitials(ext.full_name) || '?'}
+                      </span>
+                      <span className="tk-assignee-name">{ext.full_name}</span>
+                      <span className="ext-badge">Externe</span>
+                    </span>
+                  ))}
                   {isAdmin && (
                     <button type="button" className="tk-prop-edit" onClick={() => setShowAssignManage((v) => !v)}>
                       {showAssignManage ? 'Fermer' : 'Gérer'}
@@ -771,33 +828,48 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                       )}
                     </span>
                   ))}
+                  {externalAssignees.map((ext) => (
+                    <span key={`ext-${ext.id}`} className="assignee-chip assignee-chip--external">
+                      {ext.full_name}
+                      <span className="ext-badge">Externe</span>
+                      <button
+                        type="button"
+                        className="assignee-chip-x"
+                        onClick={() => handleRemoveExternal(ext)}
+                        aria-label={`Retirer ${ext.full_name} (externe)`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
                 </div>
-                <select
-                  className="filter-select tk-assign-select"
-                  value={pickAssignee}
-                  onChange={(e) => setPickAssignee(e.target.value)}
-                  aria-label="Choisir une personne à ajouter ou transférer"
-                >
-                  <option value="">Ajouter / transférer à…</option>
-                  {employees
-                    .filter((emp) => !(task.assignees || []).some((a) => a.id === emp.id))
-                    .map((emp) => (
-                      <option key={emp.id} value={emp.id}>
-                        {emp.full_name}
-                      </option>
-                    ))}
-                </select>
+                <AssigneePicker
+                  employees={employees}
+                  externals={externals}
+                  takenEmployeeIds={(task.assignees || []).map((a) => a.id)}
+                  takenExternalIds={externalAssignees.map((ext) => ext.id)}
+                  value={pick}
+                  onChange={setPick}
+                  onCreateExternal={handleCreateExternal}
+                />
                 <div className="tk-assign-actions">
-                  <button type="button" className="btn-primary" onClick={handleAddAssignee} disabled={!pickAssignee}>
+                  <button type="button" className="btn-primary" onClick={handleAddAssignee} disabled={!pick}>
                     + Ajouter
                   </button>
-                  <button type="button" className="btn-outline" onClick={handleReassign} disabled={!pickAssignee}>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    onClick={handleReassign}
+                    disabled={pick?.kind !== 'employee'}
+                    title={pick?.kind === 'external' ? 'Un externe vient toujours en plus de l’équipe' : undefined}
+                  >
                     Transférer (seul)
                   </button>
                 </div>
                 <p className="tk-assign-hint">
-                  « Ajouter » : la personne <strong>partage</strong> la tâche. « Transférer » : la tâche passe à cette
-                  <strong> seule</strong> personne. Terminer la tâche la termine <strong>pour tout le monde</strong>.
+                  «&nbsp;Ajouter&nbsp;» : la personne <strong>partage</strong> la tâche. «&nbsp;Transférer&nbsp;» : la tâche passe
+                  à cette <strong>seule</strong> personne de l’équipe. Un <strong>externe</strong> (sans compte) vient toujours
+                  en plus. Terminer la tâche la termine <strong>pour tout le monde</strong>.
                 </p>
               </div>
             )}

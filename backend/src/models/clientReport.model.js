@@ -28,7 +28,10 @@ async function findProjectsOfClient(folderId) {
 async function findTasksOfClient(folderId) {
   const { rows } = await db.query(
     `SELECT t.id, t.title, t.status, t.deadline::text AS deadline, t.waiting_client, t.list_id,
-            u.full_name AS assigned_to_name
+            u.full_name AS assigned_to_name,
+            (SELECT string_agg(e.full_name, ', ' ORDER BY lower(e.full_name))
+               FROM task_external_assignees tea JOIN external_users e ON e.id = tea.external_user_id
+              WHERE tea.task_id = t.id) AS external_names
        FROM tasks t
        JOIN task_lists l ON l.id = t.list_id AND l.deleted_at IS NULL
        LEFT JOIN users u ON u.id = t.assigned_to
