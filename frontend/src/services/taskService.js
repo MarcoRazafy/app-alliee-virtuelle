@@ -218,6 +218,11 @@ export function deleteLink(taskId, linkId) {
   return api.delete(`/api/tasks/${taskId}/links/${linkId}`).then((res) => res.data);
 }
 
+// Note de la tâche : un texte vide l'efface.
+export function updateTaskNote(taskId, content) {
+  return api.put(`/api/tasks/${taskId}/note`, { content }).then((res) => res.data);
+}
+
 export function updateComment(taskId, commentId, content) {
   return api.patch(`/api/tasks/${taskId}/comments/${commentId}`, { content }).then((res) => res.data);
 }

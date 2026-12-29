@@ -92,3 +92,36 @@ test("l'employé supprime seulement ses liens ; l'admin peut tout supprimer", as
   const remaining = await request(app).get(`/api/tasks/${taskId}/links`).set(as(adminToken));
   assert.equal(remaining.body.length, 0);
 });
+
+test("la note de la tâche est partagée : l'employé l'écrit, l'admin la voit et la modifie", async () => {
+  const empty = await request(app).get(`/api/tasks/${taskId}`).set(as(employeeToken));
+  assert.equal(empty.body.note, null);
+
+  const written = await request(app)
+    .put(`/api/tasks/${taskId}/note`)
+    .set(as(employeeToken))
+    .send({ content: '  Le client veut la V2 avant vendredi.  ' });
+  assert.equal(written.status, 200);
+  assert.equal(written.body.note.content, 'Le client veut la V2 avant vendredi.');
+  assert.equal(written.body.note.updated_by_name, 'Employe Integration');
+
+  const seen = await request(app).get(`/api/tasks/${taskId}`).set(as(adminToken));
+  assert.equal(seen.body.note.content, 'Le client veut la V2 avant vendredi.');
+
+  const edited = await request(app).put(`/api/tasks/${taskId}/note`).set(as(adminToken)).send({ content: 'Validé avec le client.' });
+  assert.equal(edited.body.note.content, 'Validé avec le client.');
+  assert.equal(edited.body.note.updated_by_name, 'Admin Integration');
+});
+
+test('une note vide efface la note ; trop longue ou tâche d’un autre : refusé', async () => {
+  const cleared = await request(app).put(`/api/tasks/${taskId}/note`).set(as(employeeToken)).send({ content: '   ' });
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.body.note, null);
+  assert.equal((await request(app).get(`/api/tasks/${taskId}`).set(as(adminToken))).body.note, null);
+
+  const tooLong = await request(app).put(`/api/tasks/${taskId}/note`).set(as(employeeToken)).send({ content: 'x'.repeat(2001) });
+  assert.equal(tooLong.status, 400);
+
+  const notMine = await request(app).put(`/api/tasks/${privateTaskId}/note`).set(as(employeeToken)).send({ content: 'Coucou' });
+  assert.equal(notMine.status, 403);
+});

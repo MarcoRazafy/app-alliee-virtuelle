@@ -83,6 +83,7 @@ async function getTask(req, res, next) {
       assignees: task.assignees || [],
       // Externes : nom et société seulement, visibles aussi par les employés de la tâche.
       external_assignees: await externalUserModel.listForTask(task.id),
+      note: await taskModel.findNote(task.id),
       created_by: task.created_by,
       creator_name: task.creator_name,
       creator_has_avatar: task.creator_has_avatar,
@@ -1390,6 +1391,43 @@ async function deleteLink(req, res, next) {
   }
 }
 
+const MAX_NOTE_LENGTH = 2000;
+
+// Note de la tâche : un seul texte partagé ; l'envoyer vide l'efface.
+async function updateTaskNote(req, res, next) {
+  try {
+    const { id } = req.params;
+    const task = await taskModel.findById(id);
+    if (!task) {
+      return res.status(404).json({ error: 'Tâche introuvable' });
+    }
+    if (!(await canAccessTask(task, req.user))) {
+      return res.status(403).json({ error: 'Accès refusé à cette tâche' });
+    }
+    const raw = req.body?.content;
+    if (raw !== null && raw !== undefined && typeof raw !== 'string') {
+      return res.status(400).json({ error: 'Note invalide' });
+    }
+    const content = (raw || '').trim();
+    if (content.length > MAX_NOTE_LENGTH) {
+      return res.status(400).json({ error: `La note dépasse ${MAX_NOTE_LENGTH} caractères` });
+    }
+
+    const note = content ? await taskModel.saveNote(id, content, req.user.id) : null;
+    if (!content) await taskModel.deleteNote(id);
+    await taskModel.recordAudit({
+      userId: req.user.id,
+      action: 'UPDATE_TASK_NOTE',
+      entityType: 'task',
+      entityId: id,
+      details: { length: content.length },
+    });
+    res.status(200).json({ note });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function downloadAttachment(req, res, next) {
   try {
     const { fileId } = req.params;
@@ -1746,6 +1784,7 @@ module.exports = {
   getLinks,
   addLink,
   deleteLink,
+  updateTaskNote,
   deleteTask,
   updateTask,
   moveTasks,

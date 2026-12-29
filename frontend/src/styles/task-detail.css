@@ -531,6 +531,72 @@ button.tk-date-part:hover {
   color: var(--color-text-secondary);
 }
 
+/* Note de la tâche : un petit bloc type « post-it », sous le suivi du temps. */
+.tk-note-title {
+  margin-bottom: 12px;
+}
+.tk-note-text {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-warning, #f59e0b) 35%, var(--color-border));
+  border-left: 3px solid var(--color-warning, #f59e0b);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-warning, #f59e0b) 7%, transparent);
+}
+.tk-note-text p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--color-text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tk-note-text p.tk-editable {
+  cursor: text;
+}
+.tk-note-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+.tk-note-input {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-family: var(--font-family);
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.tk-note-input:focus {
+  outline: none;
+  border-color: var(--color-accent-light);
+  box-shadow: 0 0 0 3px var(--glow-accent);
+}
+.tk-note-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tk-note-count {
+  margin-right: auto;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .task-modal-overlay {
   position: fixed;
   inset: 0;

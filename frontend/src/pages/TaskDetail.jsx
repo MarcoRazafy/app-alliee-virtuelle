@@ -6,6 +6,7 @@ import * as avatarService from '../services/avatarService';
 import * as externalUserService from '../services/externalUserService';
 import AttachmentUpload from '../components/AttachmentUpload';
 import TaskLinks from '../components/TaskLinks';
+import TaskNote from '../components/TaskNote';
 import CommentSection from '../components/CommentSection';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import AdminLayout from '../components/admin/AdminLayout';
@@ -1038,6 +1039,13 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
               </form>
             )}
           </div>
+
+          <TaskNote
+            taskId={id}
+            note={task.note}
+            canEdit={canAttach}
+            onSaved={(note) => setTask((t) => ({ ...t, note }))}
+          />
           </div>
 
         </div>

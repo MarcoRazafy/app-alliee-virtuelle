@@ -669,6 +669,30 @@ async function deleteLink(linkId) {
   await db.query('DELETE FROM task_links WHERE id = $1', [linkId]);
 }
 
+async function findNote(taskId) {
+  const result = await db.query(
+    `SELECT n.content, n.updated_at, u.full_name AS updated_by_name
+     FROM task_notes n
+     LEFT JOIN users u ON u.id = n.updated_by
+     WHERE n.task_id = $1`,
+    [taskId]
+  );
+  return result.rows[0] || null;
+}
+
+async function saveNote(taskId, content, userId) {
+  await db.query(
+    `INSERT INTO task_notes (task_id, content, updated_by, updated_at) VALUES ($1, $2, $3, now())
+     ON CONFLICT (task_id) DO UPDATE SET content = EXCLUDED.content, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [taskId, content, userId]
+  );
+  return findNote(taskId);
+}
+
+async function deleteNote(taskId) {
+  await db.query('DELETE FROM task_notes WHERE task_id = $1', [taskId]);
+}
+
 async function deleteTask(taskId, client = db) {
   await client.query('DELETE FROM tasks WHERE id = $1', [taskId]);
 }
@@ -946,6 +970,9 @@ module.exports = {
   findLinkById,
   createLink,
   deleteLink,
+  findNote,
+  saveNote,
+  deleteNote,
   deleteTask,
   addManualTimelog,
   findLateTasks,
