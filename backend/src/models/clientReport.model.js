@@ -72,6 +72,38 @@ async function updateBranding(folderId, { logo, brand, accent, footer, texts, lo
   return rows[0] || null;
 }
 
+// Code court qui change quand l'image change : l'arborescence s'en sert pour ne retélécharger la photo qu'au besoin.
+const LOGO_VERSION_SQL = `CASE WHEN report_logo IS NULL THEN NULL ELSE left(md5(report_logo), 12) END`;
+
+/** Photo du client seule (arborescence) : les couleurs et textes du rapport ne bougent pas. */
+async function updateLogo(folderId, logo) {
+  const { rows } = await db.query(
+    `UPDATE task_folders SET report_logo = $2
+      WHERE id = $1 AND deleted_at IS NULL
+      RETURNING id, ${LOGO_VERSION_SQL} AS logo_version`,
+    [folderId, logo]
+  );
+  return rows[0] || null;
+}
+
+async function findLogo(folderId) {
+  const { rows } = await db.query(
+    `SELECT report_logo FROM task_folders WHERE id = $1 AND deleted_at IS NULL`,
+    [folderId]
+  );
+  return rows[0]?.report_logo || null;
+}
+
+/** Map id du dossier → version de sa photo, pour les seuls dossiers qui en ont une. */
+async function findLogoVersions() {
+  const { rows } = await db.query(
+    `SELECT id, ${LOGO_VERSION_SQL} AS logo_version
+       FROM task_folders
+      WHERE report_logo IS NOT NULL AND deleted_at IS NULL`
+  );
+  return new Map(rows.map((r) => [r.id, r.logo_version]));
+}
+
 async function setClientSpace(spaceId, enabled) {
   const { rows } = await db.query(
     `UPDATE task_spaces SET is_client_space = $2
@@ -110,6 +142,9 @@ module.exports = {
   updateProjectObjective,
   findTasksOfClient,
   updateBranding,
+  updateLogo,
+  findLogo,
+  findLogoVersions,
   setClientSpace,
   updateObjective,
   setWaitingClient,

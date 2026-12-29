@@ -154,6 +154,8 @@ function AdminListView() {
   const [selectedList, setSelectedList] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [treeRefreshKey, setTreeRefreshKey] = useState(0);
+  // Logo changé depuis le rapport : seule l'arborescence (photo du client) est rechargée.
+  const [treeLogoKey, setTreeLogoKey] = useState(0);
   const [deletingProject, setDeletingProject] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -312,6 +314,8 @@ function AdminListView() {
           onSelectClient={handleSelectClient}
           selectedClientId={selectedClient?.id || null}
           refreshKey={treeRefreshKey}
+          logoRefreshKey={treeLogoKey}
+          onClientLogoChanged={() => setTreeRefreshKey((k) => k + 1)}
         />
       </aside>
 
@@ -320,6 +324,7 @@ function AdminListView() {
           <ClientReport
             folderId={selectedClient.id}
             refreshKey={treeRefreshKey}
+            onBrandingSaved={() => setTreeLogoKey((k) => k + 1)}
             onOpenProject={(project) => {
               // Un projet ouvre sa première liste ; une liste sans projet s'ouvre directement.
               const listId = project.list_ids?.[0];

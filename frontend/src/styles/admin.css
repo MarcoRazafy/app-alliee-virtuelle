@@ -1461,6 +1461,8 @@
 .tree-main:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; border-radius: 8px; }
 .tree-ic { flex: none; display: inline-grid; place-items: center; color: var(--color-text-muted); }
 .tree-ic svg { width: 16px; height: 16px; }
+/* Photo d'un client (aussi logo du rapport PDF) : fond blanc pour qu'un logo transparent reste lisible. */
+.tree-ic .tree-photo { display: block; width: 20px; height: 20px; border-radius: 6px; object-fit: contain; background: #fff; box-shadow: 0 0 0 1px rgba(127, 127, 127, 0.3); }
 .tree-node.is-active .tree-ic { color: var(--color-accent-lighter); }
 .tree-node--space .tree-main { font-weight: 700; color: var(--color-text-primary); }
 .tree-node--client .tree-main, .tree-node--folder .tree-main { font-weight: 600; color: var(--color-text-primary); }

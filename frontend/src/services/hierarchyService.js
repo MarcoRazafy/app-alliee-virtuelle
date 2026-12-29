@@ -58,7 +58,20 @@ export function getClientReport(folderId) {
 }
 
 export function saveClientBranding(folderId, branding) {
-  return api.put(`/api/client-reports/folders/${folderId}/branding`, branding).then((res) => res.data);
+  // Le logo peut peser jusqu'à 400 Ko : on laisse 30 s (au lieu de 10) aux connexions lentes.
+  return api.put(`/api/client-reports/folders/${folderId}/branding`, branding, { timeout: 30000 }).then((res) => res.data);
+}
+
+// Photo du client (icône de l'arborescence), qui est aussi le logo du rapport PDF. null la retire.
+export function saveClientLogo(folderId, logo) {
+  return api.put(`/api/client-reports/folders/${folderId}/logo`, { logo }, { timeout: 30000 }).then((res) => res.data);
+}
+
+// La version dans l'adresse laisse le navigateur garder l'image tant qu'elle ne change pas.
+export function getClientLogoBlob(folderId, version) {
+  return api
+    .get(`/api/client-reports/folders/${folderId}/logo`, { params: { v: version }, responseType: 'blob' })
+    .then((res) => res.data);
 }
 
 export function setClientSpace(spaceId, enabled) {

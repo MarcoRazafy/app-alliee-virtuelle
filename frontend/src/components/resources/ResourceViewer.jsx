@@ -10,6 +10,7 @@ import PdfPages from '../PdfPages';
 import PdfPageImages from './PdfPageImages';
 import PageBlocks from './page/PageBlocks';
 import { saveBlob } from '../../utils/saveBlob';
+import { loadHtml2pdf, pdfErrorMessage } from '../../utils/pdfExport';
 
 function ResourceViewer({ file, canManage = false, onClose, onEdit }) {
   const isDocument = file.kind === 'DOCUMENT';
@@ -85,7 +86,7 @@ function ResourceViewer({ file, canManage = false, onClose, onEdit }) {
     if (!docRef.current) return;
     setExporting(true);
     try {
-      const { default: html2pdf } = await import('html2pdf.js');
+      const html2pdf = await loadHtml2pdf();
       await html2pdf()
         .set({
           margin: [12, 12],
@@ -96,8 +97,9 @@ function ResourceViewer({ file, canManage = false, onClose, onEdit }) {
         })
         .from(docRef.current)
         .save();
-    } catch {
-      notifyError("Impossible de générer le PDF");
+    } catch (err) {
+      console.error('Ressource : PDF impossible', err);
+      notifyError(pdfErrorMessage(err));
     } finally {
       setExporting(false);
     }

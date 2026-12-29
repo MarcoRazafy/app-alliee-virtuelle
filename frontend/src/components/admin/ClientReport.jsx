@@ -3,7 +3,9 @@ import { Link, useLocation } from 'react-router-dom';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifyError, notifyInfo, notifySuccess } from '../../utils/toast';
 import { IconDownload, IconPencil, IconSettings, IconUser } from '../icons';
-import { clearBackground } from '../../utils/logoBackground';
+import { LOGO_ACCEPT, LOGO_FILE_TYPES, LOGO_MAX_LENGTH, processLogo, readAsDataUrl } from '../../utils/clientLogo';
+import { requestErrorMessage } from '../../utils/requestError';
+import { loadHtml2pdf, pdfErrorMessage } from '../../utils/pdfExport';
 import '../../styles/client-report.css';
 
 const LOGO_SIZE = { min: 24, max: 120, default: 44 };
@@ -36,7 +38,6 @@ const STATUS_LABEL = {
   TERMINEE: 'Terminée',
   CONFIRMEE: 'Confirmée',
 };
-const LOGO_MAX_LENGTH = 400 * 1024;
 
 function mixWithWhite(hex, weight) {
   const n = parseInt(hex.slice(1), 16);
@@ -70,43 +71,6 @@ function toBranding(raw = {}) {
     texts: raw.texts && typeof raw.texts === 'object' ? raw.texts : {},
     logo_size: raw.logo_size || LOGO_SIZE.default,
   };
-}
-
-function readAsDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Lecture impossible'));
-    reader.onload = () => resolve(reader.result);
-    reader.readAsDataURL(file);
-  });
-}
-
-/**
- * Réduit le logo pour qu'il reste léger et, si demandé, efface son fond uni.
- * Un SVG est gardé tel quel (il a déjà en général un fond transparent).
- */
-function processLogo(dataUrl, clear) {
-  if (dataUrl.startsWith('data:image/svg+xml')) return Promise.resolve({ logo: dataUrl, cleared: false });
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onerror = () => reject(new Error('Image illisible'));
-    img.onload = () => {
-      const scale = Math.min(1, 600 / img.width, 240 / img.height);
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(img.width * scale));
-      canvas.height = Math.max(1, Math.round(img.height * scale));
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      let cleared = false;
-      if (clear) {
-        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        cleared = clearBackground(pixels.data, canvas.width, canvas.height);
-        if (cleared) ctx.putImageData(pixels, 0, 0);
-      }
-      resolve({ logo: canvas.toDataURL('image/png'), cleared });
-    };
-    img.src = dataUrl;
-  });
 }
 
 function HexField({ value, onChange, label }) {
@@ -173,7 +137,7 @@ function ReportLogo({ branding, clientName }) {
   return <span className="cr-logo-text">{clientName}</span>;
 }
 
-function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
+function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved }) {
   const location = useLocation();
   const paperRef = useRef(null);
   const customizingRef = useRef(false);
@@ -257,13 +221,17 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
       return;
     }
     try {
-      const saved = toBranding(await hierarchyService.saveClientBranding(folderId, branding));
+      const raw = await hierarchyService.saveClientBranding(folderId, branding);
+      // Le serveur ne renvoie plus le logo (trajet deux fois plus léger) : on garde celui qu'on vient d'envoyer.
+      const saved = toBranding({ ...raw, logo: 'logo' in raw ? raw.logo : raw.has_logo ? branding.logo : null });
       setSavedBranding(saved);
       setBranding(saved);
       setCustomizing(false);
       notifySuccess('Personnalisation enregistrée pour ce client');
+      // Le logo est aussi la photo du client dans l'arborescence.
+      if (saved.logo !== savedBranding.logo) onBrandingSaved?.();
     } catch (err) {
-      notifyError(err.response?.data?.error || 'Impossible d’enregistrer la personnalisation');
+      notifyError(requestErrorMessage(err, 'La personnalisation n’a pas été enregistrée'));
     }
   }
 
@@ -290,7 +258,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) {
+    if (!LOGO_FILE_TYPES.test(file.type)) {
       notifyError('Choisissez une image PNG, JPG, WEBP ou SVG');
       return;
     }
@@ -318,7 +286,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
     try {
       // Laisse React afficher l'en-tête et le pied de page avant la capture.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const { default: html2pdf } = await import('html2pdf.js');
+      const html2pdf = await loadHtml2pdf();
       await html2pdf()
         .set({
           margin: [0, 0, 0, 0],
@@ -330,8 +298,9 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
         })
         .from(paperRef.current)
         .save();
-    } catch {
-      notifyError('Impossible de générer le PDF');
+    } catch (err) {
+      console.error('Rapport client : PDF impossible', err);
+      notifyError(pdfErrorMessage(err));
     } finally {
       setExporting(false);
     }
@@ -490,7 +459,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject }) {
                         Logo du client ·
                         <label className="cr-file">
                           {branding.logo ? 'changer' : 'ajouter'}
-                          <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleLogo} />
+                          <input type="file" accept={LOGO_ACCEPT} onChange={handleLogo} />
                         </label>
                         {branding.logo && (
                           <button

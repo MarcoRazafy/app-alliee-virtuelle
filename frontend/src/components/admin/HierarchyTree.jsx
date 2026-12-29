@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import {
@@ -17,9 +17,12 @@ import {
   IconBriefcase,
   IconCheck,
   IconX,
+  IconImage,
 } from '../icons';
 import MoveNodeDialog from './MoveNodeDialog';
 import { filterTree } from '../../utils/projectOverview';
+import { LOGO_ACCEPT, LOGO_FILE_TYPES, LOGO_MAX_LENGTH, processLogo, readAsDataUrl } from '../../utils/clientLogo';
+import { requestErrorMessage } from '../../utils/requestError';
 
 // Espace normal : Espace › Dossier › Liste.
 // Espace « clients » : Espace › Client › Projet › Liste(s) (ou liste sans projet).
@@ -37,6 +40,23 @@ const CREATE_AT = { space: 'root', folder: 'space', list: 'folder', project: 'fo
 const sum = (lists, key) => lists.reduce((n, l) => n + Number(l[key] || 0), 0);
 
 function NodeActionsMenu({ open, onToggle, onClose, actions, disabled, triggerLabel }) {
+  const panelRef = useRef(null);
+
+  // L'arbre défile dans son cadre : un menu ouvert en bas d'un arbre court y serait coupé.
+  // On agrandit le cadre juste assez, puis on fait défiler pour montrer tout le menu.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const scroller = panel?.closest('.tree-scroll');
+    if (!open || !panel || !scroller) return undefined;
+    const overflow = Math.ceil(panel.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom) + 8;
+    const previous = scroller.style.paddingBottom;
+    if (overflow > 0) scroller.style.paddingBottom = `${overflow}px`;
+    panel.scrollIntoView({ block: 'nearest' });
+    return () => {
+      scroller.style.paddingBottom = previous;
+    };
+  }, [open]);
+
   return (
     <span className="tree-menu">
       <button
@@ -52,7 +72,7 @@ function NodeActionsMenu({ open, onToggle, onClose, actions, disabled, triggerLa
         <IconDots />
       </button>
       {open && (
-        <div className="tree-menu-panel" role="menu">
+        <div className="tree-menu-panel" role="menu" ref={panelRef}>
           {actions.map((action) => (
             <button
               key={action.label}
@@ -72,6 +92,46 @@ function NodeActionsMenu({ open, onToggle, onClose, actions, disabled, triggerLa
       )}
     </span>
   );
+}
+
+// Photos des clients déjà téléchargées (id du client → version et adresse locale de l'image).
+const clientPhotos = new Map();
+
+// Icône d'un client : sa photo (aussi logo du rapport PDF) s'il en a une, sinon le pictogramme.
+function ClientAvatar({ folderId, version }) {
+  const cached = clientPhotos.get(folderId);
+  const [url, setUrl] = useState(cached && cached.version === version ? cached.url : null);
+
+  useEffect(() => {
+    if (!version) {
+      setUrl(null);
+      return undefined;
+    }
+    const known = clientPhotos.get(folderId);
+    if (known?.version === version) {
+      setUrl(known.url);
+      return undefined;
+    }
+    let alive = true;
+    hierarchyService
+      .getClientLogoBlob(folderId, version)
+      .then((blob) => {
+        const next = URL.createObjectURL(blob);
+        const previous = clientPhotos.get(folderId);
+        if (previous) URL.revokeObjectURL(previous.url);
+        clientPhotos.set(folderId, { version, url: next });
+        if (alive) setUrl(next);
+      })
+      .catch(() => {
+        // Photo indisponible : le pictogramme reste affiché.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [folderId, version]);
+
+  if (!version || !url) return <IconUser />;
+  return <img className="tree-photo" src={url} alt="" draggable="false" />;
 }
 
 // Une ligne de l'arbre : le compteur laisse la place aux boutons + et ⋮ au survol.
@@ -136,6 +196,8 @@ function HierarchyTree({
   onSelectClient,
   selectedClientId = null,
   refreshKey = 0,
+  logoRefreshKey = 0,
+  onClientLogoChanged,
 }) {
   const [tree, setTree] = useState([]);
   const [query, setQuery] = useState('');
@@ -154,6 +216,8 @@ function HierarchyTree({
   const [drag, setDrag] = useState(null);
   const [dropKey, setDropKey] = useState(null);
   const expandTimer = useRef(null);
+  const photoInput = useRef(null);
+  const photoTarget = useRef(null);
   const dragTimer = useRef(null);
 
   useEffect(() => {
@@ -181,7 +245,7 @@ function HierarchyTree({
       .catch((err) => notifyError(err.response?.data?.error || "Impossible de charger l'arborescence"));
   }
 
-  useEffect(loadTree, [refreshKey]);
+  useEffect(loadTree, [refreshKey, logoRefreshKey]);
 
   function toggle(id) {
     setCollapsed((prev) => {
@@ -285,6 +349,51 @@ function HierarchyTree({
     } finally {
       setBusyId(null);
     }
+  }
+
+  function pickClientPhoto(folder) {
+    if (busyId) return;
+    photoTarget.current = folder;
+    photoInput.current?.click();
+  }
+
+  async function saveClientPhoto(folder, logo) {
+    setBusyId(folder.id);
+    try {
+      await hierarchyService.saveClientLogo(folder.id, logo);
+      notifySuccess(logo ? `Photo de ${folder.name} enregistrée : elle sert aussi de logo dans le PDF` : `Photo de ${folder.name} retirée`);
+      // La page recharge l'arbre et le rapport du client ; sans elle, l'arbre se recharge seul.
+      if (onClientLogoChanged) onClientLogoChanged(folder.id);
+      else loadTree();
+    } catch (err) {
+      notifyError(requestErrorMessage(err, 'La photo n’a pas été enregistrée'));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleClientPhoto(e) {
+    const file = e.target.files?.[0];
+    const folder = photoTarget.current;
+    e.target.value = '';
+    photoTarget.current = null;
+    if (!file || !folder) return;
+    if (!LOGO_FILE_TYPES.test(file.type)) {
+      notifyError('Choisissez une image PNG, JPG, WEBP ou SVG');
+      return;
+    }
+    let logo;
+    try {
+      ({ logo } = await processLogo(await readAsDataUrl(file), false));
+    } catch {
+      notifyError('Impossible de lire cette image');
+      return;
+    }
+    if (logo.length > LOGO_MAX_LENGTH) {
+      notifyError('Image trop lourde : 400 Ko maximum');
+      return;
+    }
+    await saveClientPhoto(folder, logo);
   }
 
   async function handleDelete(type, item, space) {
@@ -627,7 +736,7 @@ function HierarchyTree({
           <TreeRow
             depth={1}
             kind={isClient ? 'client' : 'folder'}
-            icon={isClient ? <IconUser /> : <IconFolder />}
+            icon={isClient ? <ClientAvatar folderId={folder.id} version={folder.logo_version} /> : <IconFolder />}
             label={folder.name}
             active={isClient && selectedClientId === folder.id && !selectedListId}
             open={open}
@@ -649,6 +758,14 @@ function HierarchyTree({
                   { label: 'Ajouter un projet', icon: IconPlus, onClick: () => startCreating('project', folder.id) },
                   { label: 'Ajouter une liste', icon: IconPlus, onClick: () => startCreating('list', folder.id) },
                   { label: `Renommer le ${word}`, icon: IconPencil, onClick: () => startRenaming('folder', folder) },
+                  ...(isClient
+                    ? [
+                        { label: folder.logo_version ? 'Changer la photo' : 'Ajouter une photo', icon: IconImage, onClick: () => pickClientPhoto(folder) },
+                        ...(folder.logo_version
+                          ? [{ label: 'Retirer la photo', icon: IconX, onClick: () => saveClientPhoto(folder, null) }]
+                          : []),
+                      ]
+                    : []),
                   { label: 'Déplacer vers un autre espace…', icon: IconArrowRight, onClick: () => setMoving({ type: 'folder', item: folder, space, folder }) },
                   { label: `Supprimer le ${word}`, icon: IconTrash, danger: true, onClick: () => handleDelete('folder', folder, space) },
                 ]}
@@ -741,6 +858,8 @@ function HierarchyTree({
 
   return (
     <div className="lists-tree">
+      {/* Photo d'un client, choisie depuis son menu ⋮ (elle sert aussi de logo du rapport PDF). */}
+      <input ref={photoInput} type="file" accept={LOGO_ACCEPT} hidden onChange={handleClientPhoto} />
       {/* En-tête fixe : seules les lignes de l'arbre défilent. */}
       <div className="tree-toolbar">
         <div className="tree-head">

@@ -1,6 +1,6 @@
 const clientReportModel = require('../models/clientReport.model');
 const taskModel = require('../models/task.model');
-const { buildClientReport, reportUnits, parseBranding } = require('../utils/clientReport');
+const { buildClientReport, reportUnits, parseBranding, parseLogo, decodeLogo } = require('../utils/clientReport');
 const { businessDayNow } = require('../utils/businessDay');
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -79,14 +79,57 @@ async function updateBranding(req, res, next) {
       entityId: id,
       details: { brand: updated.report_brand, accent: updated.report_accent, has_logo: Boolean(updated.report_logo) },
     });
+    // Le logo n'est pas renvoyé : l'admin vient de l'envoyer, inutile de le retélécharger (connexions lentes).
     res.status(200).json({
-      logo: updated.report_logo,
+      has_logo: Boolean(updated.report_logo),
       brand: updated.report_brand,
       accent: updated.report_accent,
       footer: updated.report_footer,
       texts: updated.report_texts || {},
       logo_size: updated.report_logo_size,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Photo du client (icône dans l'arborescence) : c'est aussi le logo du rapport PDF.
+async function getLogo(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Client')) return;
+    const image = decodeLogo(await clientReportModel.findLogo(id));
+    if (!image) return res.status(404).json({ error: 'Aucune photo pour ce client' });
+    // L'adresse contient la version de l'image (?v=…) : le navigateur peut la garder longtemps.
+    res.set({
+      'Content-Type': image.type,
+      'Cache-Control': 'private, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
+      // Un SVG ouvert seul ne peut exécuter aucun script.
+      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+    });
+    res.status(200).send(image.buffer);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateLogo(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Client')) return;
+    const parsed = parseLogo(req.body?.logo);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const updated = await clientReportModel.updateLogo(id, parsed.value);
+    if (!updated) return res.status(404).json({ error: 'Client introuvable' });
+    await taskModel.recordAudit({
+      userId: req.user.id,
+      action: 'UPDATE_CLIENT_LOGO',
+      entityType: 'task_folder',
+      entityId: id,
+      details: { has_logo: Boolean(parsed.value) },
+    });
+    res.status(200).json({ logo_version: updated.logo_version });
   } catch (err) {
     next(err);
   }
@@ -150,4 +193,4 @@ async function setWaiting(req, res, next) {
   }
 }
 
-module.exports = { getReport, updateBranding, setClientSpace, updateObjective, setWaiting };
+module.exports = { getReport, updateBranding, getLogo, updateLogo, setClientSpace, updateObjective, setWaiting };

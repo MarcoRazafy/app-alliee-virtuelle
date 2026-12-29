@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { buildClientReport, parseBranding } = require('../src/utils/clientReport');
+const { buildClientReport, parseBranding, parseLogo, decodeLogo } = require('../src/utils/clientReport');
 
 const lists = [
   { id: 'L1', name: 'Vision Focus', objective: 'Plateforme prête' },
@@ -83,4 +83,22 @@ test('un projet regroupe ses listes ; une liste sans projet reste une unité', (
   ]);
   assert.strictEqual(r.projects[0].objective, 'Ouvrir en janvier');
   assert.strictEqual(r.projects[0].percent, 50);
+});
+
+test('parseLogo accepte une image ou null, refuse le reste', () => {
+  assert.deepStrictEqual(parseLogo(null), { value: null });
+  assert.deepStrictEqual(parseLogo(''), { value: null });
+  assert.strictEqual(parseLogo('data:image/webp;base64,UklGRg==').value, 'data:image/webp;base64,UklGRg==');
+  assert.ok(parseLogo('data:text/html;base64,PGgxPg==').error);
+  assert.ok(parseLogo(42).error);
+  assert.ok(parseLogo(`data:image/png;base64,${'A'.repeat(410 * 1024)}`).error);
+});
+
+test('decodeLogo rend le type et les octets de l’image', () => {
+  const png = decodeLogo('data:image/png;base64,iVBORw0KGgo=');
+  assert.strictEqual(png.type, 'image/png');
+  assert.deepStrictEqual([...png.buffer.subarray(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  assert.strictEqual(decodeLogo('data:image/svg+xml;base64,PHN2Zy8+').type, 'image/svg+xml');
+  assert.strictEqual(decodeLogo(null), null);
+  assert.strictEqual(decodeLogo('data:text/html;base64,PGgxPg=='), null);
 });

@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const { sqlIsLate } = require('../utils/lateTasks');
+const clientReportModel = require('./clientReport.model');
 
 async function findAllSpaces() {
   const result = await db.query(
@@ -233,12 +234,18 @@ async function getTree() {
     });
   }
 
-  // Projets des espaces clients (niveau entre le client et ses listes).
-  const { rows: projects } = await db.query(
-    `SELECT id, folder_id, name FROM task_projects WHERE deleted_at IS NULL ORDER BY name ASC`
-  );
+  // Projets des espaces clients (niveau entre le client et ses listes), et photo de chaque client.
+  const [{ rows: projects }, logoVersions] = await Promise.all([
+    db.query(`SELECT id, folder_id, name FROM task_projects WHERE deleted_at IS NULL ORDER BY name ASC`),
+    clientReportModel.findLogoVersions(),
+  ]);
   const foldersById = new Map();
-  for (const space of spacesById.values()) for (const f of space.folders) foldersById.set(f.id, f);
+  for (const space of spacesById.values()) {
+    for (const f of space.folders) {
+      foldersById.set(f.id, f);
+      f.logo_version = logoVersions.get(f.id) || null;
+    }
+  }
   for (const p of projects) {
     const folder = foldersById.get(p.folder_id);
     if (folder) folder.projects.push({ id: p.id, name: p.name });

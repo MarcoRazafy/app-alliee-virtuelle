@@ -89,6 +89,21 @@ const LOGO_SIZE_MIN = 24;
 const LOGO_SIZE_MAX = 120;
 
 /** Valide la personnalisation envoyée par l'admin ; renvoie { value } ou { error }. */
+/** Logo (ou photo) d'un client : data URL d'une image, ou null pour le retirer. */
+function parseLogo(logo) {
+  if (logo === null || logo === undefined || logo === '') return { value: null };
+  if (typeof logo !== 'string' || !LOGO_DATA_URL.test(logo)) return { error: 'Logo invalide : image PNG, JPG, WEBP ou SVG attendue' };
+  if (logo.length > LOGO_MAX_LENGTH) return { error: 'Logo trop lourd (400 Ko maximum)' };
+  return { value: logo };
+}
+
+/** Transforme le logo enregistré (data URL) en fichier image à servir, ou null s'il est illisible. */
+function decodeLogo(dataUrl) {
+  const match = /^data:(image\/(?:png|jpeg|webp|svg\+xml));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ''));
+  if (!match) return null;
+  return { type: match[1], buffer: Buffer.from(match[2], 'base64') };
+}
+
 function parseBranding(body = {}) {
   const value = {};
   for (const key of ['brand', 'accent']) {
@@ -97,11 +112,9 @@ function parseBranding(body = {}) {
     else if (typeof v === 'string' && HEX_COLOR.test(v)) value[key] = v.toLowerCase();
     else return { error: `Couleur invalide (${key}) : format attendu #rrggbb` };
   }
-  const logo = body.logo;
-  if (logo === null || logo === undefined || logo === '') value.logo = null;
-  else if (typeof logo !== 'string' || !LOGO_DATA_URL.test(logo)) return { error: 'Logo invalide : image PNG, JPG, WEBP ou SVG attendue' };
-  else if (logo.length > LOGO_MAX_LENGTH) return { error: 'Logo trop lourd (400 Ko maximum)' };
-  else value.logo = logo;
+  const logo = parseLogo(body.logo);
+  if (logo.error) return logo;
+  value.logo = logo.value;
   const footer = body.footer;
   if (footer === null || footer === undefined) value.footer = null;
   else if (typeof footer !== 'string' || footer.length > 150) return { error: 'Texte du pied de page trop long (150 caractères maximum)' };
@@ -127,4 +140,4 @@ function parseBranding(body = {}) {
   return { value };
 }
 
-module.exports = { buildClientReport, reportUnits, parseBranding, DONE_STATUSES, REPORT_TEXT_KEYS };
+module.exports = { buildClientReport, reportUnits, parseBranding, parseLogo, decodeLogo, DONE_STATUSES, REPORT_TEXT_KEYS };
