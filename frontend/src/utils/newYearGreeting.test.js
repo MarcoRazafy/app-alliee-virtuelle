@@ -4,7 +4,7 @@ import {
   markOccasionSeen,
   newYearOccasion,
   previewOccasion,
-  timeUntilMidnight,
+  timeUntilNewYear,
   wasOccasionSeen,
 } from './newYearGreeting.js';
 
@@ -17,9 +17,9 @@ function memoryStorage() {
   };
 }
 
-test('le 31 décembre annonce l’année suivante', () => {
-  assert.deepEqual(newYearOccasion(new Date(2026, 11, 31, 9, 0)), { kind: 'eve', year: 2027 });
-  assert.deepEqual(newYearOccasion(new Date(2026, 11, 31, 23, 59)), { kind: 'eve', year: 2027 });
+test('le 30 décembre (dernier jour de travail) annonce l’année suivante', () => {
+  assert.deepEqual(newYearOccasion(new Date(2026, 11, 30, 9, 0)), { kind: 'eve', year: 2027 });
+  assert.deepEqual(newYearOccasion(new Date(2026, 11, 30, 23, 59)), { kind: 'eve', year: 2027 });
 });
 
 test('en janvier, c’est « Bonne année » pour l’année en cours', () => {
@@ -28,7 +28,9 @@ test('en janvier, c’est « Bonne année » pour l’année en cours', () => {
 });
 
 test('aucune fenêtre le reste de l’année', () => {
-  assert.equal(newYearOccasion(new Date(2026, 11, 30, 12, 0)), null);
+  assert.equal(newYearOccasion(new Date(2026, 11, 29, 12, 0)), null);
+  // Le 31 n'est pas travaillé : plus de fenêtre ce jour-là.
+  assert.equal(newYearOccasion(new Date(2026, 11, 31, 12, 0)), null);
   assert.equal(newYearOccasion(new Date(2027, 1, 1, 8, 0)), null);
   assert.equal(newYearOccasion(new Date('invalide')), null);
 });
@@ -65,9 +67,11 @@ test('l’aperçu se demande par l’adresse', () => {
   assert.equal(previewOccasion('', now), null);
 });
 
-test('compte à rebours jusqu’à minuit', () => {
-  assert.equal(timeUntilMidnight(new Date(2026, 11, 31, 16, 48, 0)), '7 h 12 min');
-  assert.equal(timeUntilMidnight(new Date(2026, 11, 31, 23, 15, 0)), '45 min');
-  assert.equal(timeUntilMidnight(new Date(2026, 11, 31, 23, 59, 30)), "moins d'une minute");
-  assert.equal(timeUntilMidnight(new Date(2026, 11, 31, 9, 55, 0)), '14 h 05 min');
+test('compte à rebours jusqu’au 1er janvier', () => {
+  assert.equal(timeUntilNewYear(new Date(2026, 11, 30, 9, 55, 0)), '1 jour 14 h 05 min');
+  assert.equal(timeUntilNewYear(new Date(2026, 11, 30, 16, 48, 0)), '1 jour 7 h 12 min');
+  assert.equal(timeUntilNewYear(new Date(2026, 11, 29, 10, 0, 0)), '2 jours 14 h 00 min');
+  assert.equal(timeUntilNewYear(new Date(2026, 11, 31, 23, 15, 0)), '45 min');
+  assert.equal(timeUntilNewYear(new Date(2026, 11, 31, 16, 48, 0)), '7 h 12 min');
+  assert.equal(timeUntilNewYear(new Date(2026, 11, 31, 23, 59, 30)), "moins d'une minute");
 });

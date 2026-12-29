@@ -8,7 +8,7 @@ import {
   markOccasionSeen,
   newYearOccasion,
   previewOccasion,
-  timeUntilMidnight,
+  timeUntilNewYear,
   wasOccasionSeen,
 } from '../utils/newYearGreeting';
 import '../styles/new-year-greeting.css';
@@ -110,7 +110,7 @@ export default function NewYearGreeting() {
 
   useEffect(() => {
     if (occasion?.kind !== 'eve') return undefined;
-    const tick = () => setCountdown(timeUntilMidnight(new Date()));
+    const tick = () => setCountdown(timeUntilNewYear(new Date()));
     tick();
     const id = setInterval(tick, 30000);
     return () => clearInterval(id);
@@ -151,13 +151,13 @@ export default function NewYearGreeting() {
         </button>
 
         <div className="ny-content">
-          <p className="ny-kicker">{eve ? `31 décembre · dernier jour de ${occasion.year - 1}` : 'Nouvelle année'}</p>
+          <p className="ny-kicker">{eve ? `30 décembre · dernier jour de travail de ${occasion.year - 1}` : 'Nouvelle année'}</p>
           {eve ? <YearFlip year={occasion.year} /> : <span className="ny-year ny-year--glow">{occasion.year}</span>}
 
           {eve ? (
             <>
               <h2 id="ny-title">
-                {firstName ? `${firstName}, prêt(e)` : 'Prêt(e)'} pour l’année {occasion.year} ?
+                {firstName ? `${firstName}, prêt(e)` : 'Prêt(e)'} pour l’année {occasion.year}&nbsp;?
               </h2>
               <p className="ny-text">
                 Merci pour tout le travail accompli cette année.
