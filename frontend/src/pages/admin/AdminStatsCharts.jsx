@@ -98,7 +98,7 @@ export function ActivityChart({ rows, metric }) {
       <div className="astat-empty-chart">
         <span className="astat-empty-icon"><Icon type="trend" /></span>
         <h3>Aucune activité sur cette période</h3>
-        <p>Le temps travaillé et les tâches confirmées de l'équipe apparaîtront ici.</p>
+        <p>Le temps travaillé et les tâches terminées de l'équipe apparaîtront ici.</p>
       </div>
     );
   }
@@ -143,7 +143,7 @@ export function ActivityChart({ rows, metric }) {
   return (
     <div className="astat-chart-wrap" ref={wrapRef} style={{ aspectRatio: `${W} / ${H}` }}>
       <svg className="astat-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img"
-        aria-label={`Évolution : ${isConnected ? 'temps de connexion' : isDuration ? 'heures travaillées' : 'tâches confirmées'}`}>
+        aria-label={`Évolution : ${isConnected ? 'temps de connexion' : isDuration ? 'heures travaillées' : 'tâches terminées'}`}>
         <defs>
           <linearGradient id="astat-area-grad" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--color-accent-lighter)" stopOpacity="0.32" />

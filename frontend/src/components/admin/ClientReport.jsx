@@ -32,11 +32,11 @@ const PRESETS = [
   { name: 'Ardoise & rose', brand: '#1f2937', accent: '#ec4899' },
 ];
 const STATUS_LABEL = {
-  DECLAREE: 'À valider',
+  DECLAREE: 'Non validée',
   VALIDEE: 'À faire',
   EN_COURS: 'En cours',
-  TERMINEE: 'Terminée',
-  CONFIRMEE: 'Confirmée',
+  TERMINEE: 'À valider',
+  CONFIRMEE: 'Terminée',
 };
 
 function mixWithWhite(hex, weight) {

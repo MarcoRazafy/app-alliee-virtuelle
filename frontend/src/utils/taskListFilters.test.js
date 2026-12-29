@@ -62,8 +62,7 @@ test('statut affiché, priorité et personne se combinent', () => {
     task({ id: 'c', status: 'VALIDEE', assignees: [{ id: 'u2', full_name: 'Paul' }] }),
   ];
   const ids = (filters) => filterTaskList(tasks, filters, MERCREDI).map((t) => t.id).sort();
-  assert.deepEqual(ids({ statuses: ['A_REPRENDRE'] }), ['a']);
-  assert.deepEqual(ids({ statuses: ['EN_COURS'] }), ['b']);
+  assert.deepEqual(ids({ statuses: ['EN_COURS'] }), ['a', 'b'], 'chrono arrêté ou pas, la tâche reste « En cours »');
   assert.deepEqual(ids({ priorities: ['HAUTE'] }), ['b']);
   assert.deepEqual(ids({ assignees: ['u2'] }), ['c']);
   assert.deepEqual(ids({ statuses: ['VALIDEE'], assignees: ['u1'] }), []);

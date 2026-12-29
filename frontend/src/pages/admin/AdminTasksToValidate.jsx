@@ -22,18 +22,17 @@ const STATUS_META = {
   DECLAREE: { label: 'Déclarée', pill: 'declared' },
   VALIDEE: { label: 'À faire', pill: 'todo' },
   EN_COURS: { label: 'En cours', pill: 'progress' },
-  TERMINEE: { label: 'Terminée', pill: 'done' },
-  CONFIRMEE: { label: 'Confirmée', pill: 'confirmed' },
+  TERMINEE: { label: 'À valider', pill: 'done' },
+  CONFIRMEE: { label: 'Terminée', pill: 'confirmed' },
 };
 
 const STATUS_FILTERS = [
   { value: '', label: 'Tous' },
   { value: 'DECLAREE', label: 'Déclarée' },
-  { value: 'TERMINEE', label: 'Terminée' },
+  { value: 'TERMINEE', label: 'À valider' },
   { value: 'EN_COURS', label: 'En cours' },
-  { value: 'A_REPRENDRE', label: 'À reprendre' },
   { value: 'VALIDEE', label: 'À faire' },
-  { value: 'CONFIRMEE', label: 'Confirmée' },
+  { value: 'CONFIRMEE', label: 'Terminée' },
 ];
 
 const PRIORITY_CLS = { URGENT: 'urgent', HAUTE: 'haute', NORMALE: 'normale', FAIBLE: 'faible' };
@@ -251,11 +250,11 @@ function AdminTasksToValidate() {
       const current = await taskService.getTask(id);
       if (current.status !== 'TERMINEE') {
         throw Object.assign(new Error('Statut changé'), {
-          response: { data: { error: `La tâche n'est plus terminée (statut actuel : ${current.status})` } },
+          response: { data: { error: `La tâche n'est plus « À valider » (statut actuel : ${current.status})` } },
         });
       }
       await taskService.confirmTask(id);
-      notifySuccess('Tâche confirmée');
+      notifySuccess('Tâche confirmée : elle passe en « Terminée »');
       await load();
     } catch (err) {
       notifyError(err.response?.data?.error || 'Impossible de confirmer la tâche');
@@ -316,7 +315,7 @@ function AdminTasksToValidate() {
 
   async function handleBulkConfirm() {
     if (selectedDoneIds.length === 0 || isProcessing) return;
-    if (!window.confirm(`Confirmer ${selectedDoneIds.length} tâche(s) terminée(s) ?`)) return;
+    if (!window.confirm(`Confirmer ${selectedDoneIds.length} tâche(s) « À valider » ? Elles passeront en « Terminée ».`)) return;
 
     setPendingAction('bulk-confirm');
     try {
@@ -349,7 +348,7 @@ function AdminTasksToValidate() {
       notifyError('Le motif est requis pour le renvoi groupé');
       return;
     }
-    if (!window.confirm(`Le motif "${bulkMotif}" sera appliqué aux ${selectedDoneIds.length} tâches terminées. Continuer ?`)) {
+    if (!window.confirm(`Le motif "${bulkMotif}" sera appliqué aux ${selectedDoneIds.length} tâches « À valider ». Continuer ?`)) {
       return;
     }
 
@@ -510,7 +509,7 @@ function AdminTasksToValidate() {
               <div className="validate-bulk-reject">
                 <input
                   className="form-input"
-                  placeholder="Motif pour les tâches terminées"
+                  placeholder="Motif pour les tâches « À valider »"
                   value={bulkMotif}
                   onChange={(e) => setBulkMotif(e.target.value)}
                   disabled={isProcessing}

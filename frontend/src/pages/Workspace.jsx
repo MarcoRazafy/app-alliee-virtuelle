@@ -323,7 +323,7 @@ function Workspace() {
                 </span>
                 <div>
                   <AnimatedNumber className="stat-tile-value" value={doneCount} />
-                  <div className="stat-tile-label">Terminées</div>
+                  <div className="stat-tile-label">Finies</div>
                 </div>
               </div>
               <div className="stat-tile">

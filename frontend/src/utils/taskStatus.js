@@ -2,9 +2,9 @@ export const STATUS_PILL = {
   DECLAREE: { label: 'Non validée', className: 'pill--declared' },
   VALIDEE: { label: 'À faire', className: 'pill--todo' },
   EN_COURS: { label: 'En cours', className: 'pill--progress' },
-  A_REPRENDRE: { label: 'À reprendre', className: 'pill--paused' },
-  TERMINEE: { label: 'Terminée', className: 'pill--done' },
-  CONFIRMEE: { label: 'Confirmée', className: 'pill--confirmed' },
+  // TERMINEE : l'employé a fini, l'admin doit vérifier. CONFIRMEE : tout est fini.
+  TERMINEE: { label: 'À valider', className: 'pill--done' },
+  CONFIRMEE: { label: 'Terminée', className: 'pill--confirmed' },
 };
 
 export const PRIORITY_LABEL = {
@@ -43,9 +43,9 @@ export function formatRelativeDeadline(deadline) {
   return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
 }
 
+// Statut montré à l'écran : « À reprendre » n'existe plus, une tâche en cours reste « En cours » même chrono arrêté.
 export function displayStatusOf(task) {
   if (!task) return null;
-  if (task.status === 'EN_COURS' && !task.has_active_session) return 'A_REPRENDRE';
   return task.status;
 }
 

@@ -8,9 +8,8 @@ import { IconChevronDown } from './icons';
 const OPTIONS = [
   { value: 'VALIDEE', label: 'À faire', cls: 'todo' },
   { value: 'EN_COURS', label: 'En cours', cls: 'progress' },
-  { value: 'A_REPRENDRE', label: 'À reprendre', cls: 'paused' },
-  { value: 'TERMINEE', label: 'Terminée', cls: 'done' },
-  { value: 'CONFIRMEE', label: 'Confirmée', cls: 'confirmed' },
+  { value: 'TERMINEE', label: 'À valider', cls: 'done' },
+  { value: 'CONFIRMEE', label: 'Terminée', cls: 'confirmed' },
 ];
 
 export default function StatusDropdown({ taskId, status, displayStatus, onChanged }) {

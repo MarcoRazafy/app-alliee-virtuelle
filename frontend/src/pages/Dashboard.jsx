@@ -6,6 +6,7 @@ import * as statsService from '../services/statsService';
 import * as sessionService from '../services/sessionService';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import NewTaskModal from '../components/employee/NewTaskModal';
+import FinishTaskDialog from '../components/FinishTaskDialog';
 import { formatDurationShort, formatRelativeTime } from '../utils/formatters';
 import { deadlineInfo } from '../utils/deadlineBadge';
 import { businessDayNow } from '../utils/businessDay';
@@ -13,6 +14,12 @@ import { boardMove, buildTimeline, countOverdue, groupTasksByColumn, workedSecon
 import { notifyError, notifySuccess } from '../utils/toast';
 import { IconCheckCircle, IconClock, IconPlay, IconStop, IconArrowRight } from '../components/icons';
 import '../styles/dashboard-timeline.css';
+
+function apiErrorMessage(err, fallback) {
+  const data = err.response?.data;
+  const message = typeof data?.error === 'string' ? data.error : data?.error?.message;
+  return typeof message === 'string' ? message : fallback;
+}
 
 const COLUMN_LIMIT = 4;
 const TICK_MS = 30000;
@@ -33,7 +40,7 @@ const ACTIVITY_META = {
 const COLUMNS = [
   { key: 'todo', label: 'À faire', tone: 'todo' },
   { key: 'inProgress', label: 'En cours', tone: 'progress' },
-  { key: 'review', label: 'En attente de validation', tone: 'review' },
+  { key: 'review', label: 'À valider', tone: 'review' },
 ];
 
 function clock(iso) {
@@ -120,7 +127,7 @@ function TaskCard({ task, tone, today, location, dragging, onDragStart, onDragEn
       <span className="dbt-task-title">{task.title}</span>
       {task.list_name && <span className="dbt-task-project">{task.list_name}</span>}
       {task.status === 'DECLAREE' && <span className="dbt-task-meta">Pas encore validée par l’admin</span>}
-      {task.status === 'TERMINEE' && <span className="dbt-task-meta">Terminée, en attente de confirmation</span>}
+      {task.status === 'TERMINEE' && <span className="dbt-task-meta">En attente de la confirmation de l’admin</span>}
       {info && (
         <span className={`dbt-task-due dbt-task-due--${info.urgency}`}>
           {info.urgency === 'normal' ? `Échéance ${info.label}` : info.label}
@@ -201,6 +208,8 @@ function Dashboard() {
   const columns = useMemo(() => groupTasksByColumn(tasks), [tasks]);
   const [dragTask, setDragTask] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
+  // Tâche glissée dans « À valider » : on demande d'abord « À valider » ou « Terminée ».
+  const [finishTask, setFinishTask] = useState(null);
 
   const endDrag = () => {
     setDragTask(null);
@@ -216,32 +225,51 @@ function Dashboard() {
       if (reason) notifyError(reason);
       return;
     }
-    const nextStatus = action === 'start' ? 'EN_COURS' : 'TERMINEE';
+    if (action === 'complete') {
+      setFinishTask(task);
+      return;
+    }
     const previous = tasks;
     setTasks((list) =>
       list.map((item) => {
-        if (item.id === task.id) return { ...item, status: nextStatus, has_active_session: action === 'start' };
-        if (action === 'start') return { ...item, has_active_session: false };
-        return item;
+        if (item.id === task.id) return { ...item, status: 'EN_COURS', has_active_session: true };
+        return { ...item, has_active_session: false };
       })
     );
     try {
-      if (action === 'start') {
-        const result = await taskService.startTimelog(task.id);
-        notifySuccess(
-          result?.switchedFromTaskId
-            ? `Chrono précédent arrêté (${formatDurationShort(result.switchedFromDuration)}), chrono démarré sur « ${task.title} »`
-            : `Chrono démarré sur « ${task.title} »`
-        );
-      } else {
-        await taskService.completeTask(task.id);
-        notifySuccess(`« ${task.title} » est terminée et attend la validation`);
-      }
+      const result = await taskService.startTimelog(task.id);
+      notifySuccess(
+        result?.switchedFromTaskId
+          ? `Chrono précédent arrêté (${formatDurationShort(result.switchedFromDuration)}), chrono démarré sur « ${task.title} »`
+          : `Chrono démarré sur « ${task.title} »`
+      );
     } catch (err) {
       setTasks(previous);
-      const data = err.response?.data;
-      const message = typeof data?.error === 'string' ? data.error : data?.error?.message;
-      notifyError(typeof message === 'string' ? message : 'Impossible de déplacer la tâche');
+      notifyError(apiErrorMessage(err, 'Impossible de déplacer la tâche'));
+    } finally {
+      load();
+    }
+  };
+
+  // Choix fait dans la petite fenêtre : TERMINEE (« À valider ») ou CONFIRMEE (« Terminée »).
+  const finishFromBoard = async (status) => {
+    const task = finishTask;
+    if (!task) return;
+    const previous = tasks;
+    setTasks((list) =>
+      list.map((item) => (item.id === task.id ? { ...item, status, has_active_session: false } : item))
+    );
+    try {
+      await taskService.completeTask(task.id, status);
+      notifySuccess(
+        status === 'CONFIRMEE'
+          ? `« ${task.title} » est terminée`
+          : `« ${task.title} » est « À valider » : l’admin va la vérifier`
+      );
+      setFinishTask(null);
+    } catch (err) {
+      setTasks(previous);
+      notifyError(apiErrorMessage(err, 'Impossible de terminer la tâche'));
     } finally {
       load();
     }
@@ -319,7 +347,7 @@ function Dashboard() {
               <p className="dbt-kpi-value">
                 {weekConfirmed} tâche{weekConfirmed > 1 ? 's' : ''}
               </p>
-              <p className="dbt-kpi-label">confirmée{weekConfirmed > 1 ? 's' : ''} cette semaine</p>
+              <p className="dbt-kpi-label">terminée{weekConfirmed > 1 ? 's' : ''} cette semaine</p>
             </Link>
             <Link to="/tasks" className={`dbt-card dbt-kpi${overdue > 0 ? ' dbt-kpi--alert' : ''}`}>
               <p className="dbt-kpi-value">{overdue > 0 ? `${overdue} en retard` : 'Aucun retard'}</p>
@@ -420,6 +448,9 @@ function Dashboard() {
       </div>
 
       <NewTaskModal open={createOpen} onClose={() => setCreateOpen(false)} onCreated={load} />
+      {finishTask && (
+        <FinishTaskDialog title={finishTask.title} onChoose={finishFromBoard} onClose={() => setFinishTask(null)} />
+      )}
     </EmployeeLayout>
   );
 }

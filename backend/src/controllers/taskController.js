@@ -851,7 +851,12 @@ async function completeTask(req, res, next) {
       return res.status(403).json({ error: 'Cette tâche ne vous est pas assignée' });
     }
     if (task.status !== taskModel.TASK_STATUS.IN_PROGRESS) {
-      return res.status(400).json({ error: 'Seule une tâche En cours peut être marquée Terminée' });
+      return res.status(400).json({ error: 'Seule une tâche En cours peut être terminée' });
+    }
+    // L'employé choisit : « À valider » (TERMINEE, l'admin vérifie) ou « Terminée » (CONFIRMEE, rien à vérifier).
+    const requested = req.body?.status ?? taskModel.TASK_STATUS.DONE;
+    if (![taskModel.TASK_STATUS.DONE, taskModel.TASK_STATUS.CONFIRMED].includes(requested)) {
+      return res.status(400).json({ error: 'Choix invalide : « À valider » ou « Terminée »' });
     }
 
     await db.withTransaction(async (client) => {
@@ -860,13 +865,13 @@ async function completeTask(req, res, next) {
         await taskModel.stopSession(activeSession.id, client);
       }
 
-      await taskModel.updateStatus(id, taskModel.TASK_STATUS.DONE, client);
+      await taskModel.updateStatus(id, requested, client);
       await taskModel.recordHistory(
         {
           taskId: id,
           fieldChanged: 'status',
           oldValue: task.status,
-          newValue: taskModel.TASK_STATUS.DONE,
+          newValue: requested,
           changedBy: req.user.id,
         },
         client
@@ -877,6 +882,7 @@ async function completeTask(req, res, next) {
           action: 'COMPLETE_TASK',
           entityType: 'task',
           entityId: id,
+          details: { to: requested },
         },
         client
       );
@@ -884,7 +890,7 @@ async function completeTask(req, res, next) {
       await dailyModel.addDailyDone(req.user.id, todayDateString(), id, client);
     });
 
-    res.status(200).json({ status: taskModel.TASK_STATUS.DONE });
+    res.status(200).json({ status: requested });
   } catch (err) {
     next(err);
   }
@@ -899,7 +905,7 @@ async function confirmTask(req, res, next) {
       return res.status(404).json({ error: 'Tâche introuvable' });
     }
     if (task.status !== taskModel.TASK_STATUS.DONE) {
-      return res.status(400).json({ error: 'Seule une tâche Terminée peut être confirmée' });
+      return res.status(400).json({ error: 'Seule une tâche « À valider » peut être confirmée' });
     }
 
     await db.withTransaction(async (client) => {
@@ -911,7 +917,7 @@ async function confirmTask(req, res, next) {
         [taskModel.TASK_STATUS.CONFIRMED, id, taskModel.TASK_STATUS.DONE]
       );
       if (updated.rowCount === 0) {
-        const conflict = new Error('La tâche n’est plus au statut Terminée');
+        const conflict = new Error('La tâche n’est plus au statut « À valider »');
         conflict.status = 409;
         throw conflict;
       }
@@ -956,7 +962,7 @@ async function rejectTask(req, res, next) {
       return res.status(404).json({ error: 'Tâche introuvable' });
     }
     if (task.status !== taskModel.TASK_STATUS.DONE) {
-      return res.status(400).json({ error: 'Seule une tâche Terminée peut être renvoyée' });
+      return res.status(400).json({ error: 'Seule une tâche « À valider » peut être renvoyée' });
     }
 
     await db.withTransaction(async (client) => {

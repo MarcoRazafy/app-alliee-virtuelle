@@ -458,7 +458,7 @@ function Profile() {
           <div className="profile-metrics-grid">
             <MetricCard
               icon="check"
-              label='Tâches confirmées'
+              label='Tâches terminées'
               value={summary.tasks_confirmed ?? 0}
               helper='Sur les 30 derniers jours'
               variant="cyan"

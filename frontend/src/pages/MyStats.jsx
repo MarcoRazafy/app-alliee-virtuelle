@@ -174,7 +174,7 @@ function ActivityChart({ rows }) {
       <div className="employee-stats-empty-chart">
         <span className="employee-stats-empty-icon"><Icon type="trend" /></span>
         <h3>Aucune activité sur cette période</h3>
-        <p>Les tâches terminées, les tâches confirmées et le temps travaillé apparaîtront ici.</p>
+        <p>Les tâches passées « À valider », les tâches terminées et le temps travaillé apparaîtront ici.</p>
       </div>
     );
   }
@@ -208,7 +208,7 @@ function ActivityChart({ rows }) {
   const labelEvery = Math.max(1, Math.ceil(52 / step));
 
   return (
-    <div className="employee-stats-chart-scroll" ref={wrapRef} role="img" aria-label="Évolution des tâches terminées, des tâches confirmées et du temps travaillé">
+    <div className="employee-stats-chart-scroll" ref={wrapRef} role="img" aria-label="Évolution des tâches passées à valider, des tâches terminées et du temps travaillé">
       <svg className="employee-stats-activity-chart" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid meet">
         {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
           const y = padding.top + innerHeight - ratio * innerHeight;
@@ -223,7 +223,7 @@ function ActivityChart({ rows }) {
 
           return (
             <g key={row.date}>
-              <title>{`${formatLongDate(row.date)} — ${row.tasks_completed || 0} tâche(s) terminée(s), ${row.tasks_confirmed || 0} confirmée(s), ${formatDurationShort(row.hours_worked_seconds)}`}</title>
+              <title>{`${formatLongDate(row.date)} — ${row.tasks_completed || 0} tâche(s) passée(s) à valider, ${row.tasks_confirmed || 0} terminée(s), ${formatDurationShort(row.hours_worked_seconds)}`}</title>
               <rect
                 className="employee-stats-chart-bar"
                 x={x}
@@ -243,7 +243,7 @@ function ActivityChart({ rows }) {
           );
         })}
 
-        {/* Confirmées : ligne verte en pointillés et points carrés, sous la courbe des terminées */}
+        {/* Terminées (CONFIRMEE) : ligne verte en pointillés et points carrés, sous la courbe « À valider » */}
         <path className="employee-stats-chart-line employee-stats-chart-line--confirmed" d={toPath(confirmedPoints)} />
         {confirmedPoints.map((point, index) => (
           <g
@@ -256,7 +256,7 @@ function ActivityChart({ rows }) {
           </g>
         ))}
 
-        {/* Terminées : ligne pleine et points ronds */}
+        {/* « À valider » (TERMINEE) : ligne pleine et points ronds */}
         <path className="employee-stats-chart-line" d={toPath(completedPoints)} pathLength="1" />
         {completedPoints.map((point, index) => (
           <g key={`completed-${point.row.date}`} className="employee-stats-chart-point-group" style={{ '--chart-delay': `${300 + index * 35}ms` }}>
@@ -374,7 +374,7 @@ function MyStats() {
     <EmployeeLayout
       title="Mes statistiques"
       breadcrumb={[{ label: 'Accueil', to: '/dashboard' }, { label: 'Statistiques' }]}
-      subtitle="Analysez votre activité, votre temps de travail et vos tâches confirmées"
+      subtitle="Analysez votre activité, votre temps de travail et vos tâches terminées"
       skeleton={loading && !stats ? 'stats' : null}
     >
       <section className="employee-stats-page">
@@ -450,7 +450,7 @@ function MyStats() {
             <div className="employee-stats-kpi-grid">
               <StatCard
                 icon="check"
-                label="Tâches confirmées"
+                label="Tâches terminées"
                 value={summary.tasks_confirmed ?? 0}
                 helper="Travail validé par un administrateur"
                 variant="confirmed"
@@ -465,7 +465,7 @@ function MyStats() {
                     value={summary.completion_rate ?? 0}
                     format={(value) => `${Math.round(value)}%`}
                   />
-                  <span>Basé sur les tâches confirmées</span>
+                  <span>Basé sur les tâches terminées</span>
                 </div>
               </article>
 
@@ -506,13 +506,13 @@ function MyStats() {
                     <p>
                       {stats.by_day.length > 14
                         ? 'Affichage des 14 derniers jours avec activité.'
-                        : 'Comparaison du temps travaillé, des tâches terminées et des tâches confirmées.'}
+                        : 'Comparaison du temps travaillé, des tâches passées à valider et des tâches terminées.'}
                     </p>
                   </div>
                   <div className="employee-stats-chart-legend" aria-label="Légende du graphique">
                     <span><i className="employee-stats-legend-bar" /> Temps travaillé</span>
-                    <span><i className="employee-stats-legend-line" /> Tâches terminées</span>
-                    <span><i className="employee-stats-legend-line employee-stats-legend-line--confirmed" /> Tâches confirmées</span>
+                    <span><i className="employee-stats-legend-line" /> Tâches passées à valider</span>
+                    <span><i className="employee-stats-legend-line employee-stats-legend-line--confirmed" /> Tâches terminées</span>
                   </div>
                 </header>
                 <ActivityChart rows={stats.by_day} />
@@ -558,7 +558,7 @@ function MyStats() {
                 <div className="employee-stats-definition-note">
                   <Icon type="target" />
                   <p>
-                    Une tâche est comptée comme complétée uniquement lorsqu’elle est au statut <strong>Confirmée</strong>.
+                    Une tâche est comptée comme complétée uniquement lorsqu’elle est au statut <strong>Terminée</strong>.
                   </p>
                 </div>
               </aside>

@@ -46,8 +46,9 @@ const STATUS_META = {
 
 const TABS = [
   { key: 'all', label: 'Toutes' },
-  { key: 'open', label: 'Non terminées' },
-  { key: 'done', label: 'Terminées' },
+  // « Finies » = « À valider » + « Terminée ».
+  { key: 'open', label: 'Non finies' },
+  { key: 'done', label: 'Finies' },
 ];
 
 const DEADLINE_SORTS = [
@@ -102,8 +103,8 @@ function InfoRow({ label, value, href }) {
 const STATUS_SEG = [
   { key: 'VALIDEE', label: 'À faire', color: 'var(--color-accent)' },
   { key: 'EN_COURS', label: 'En cours', color: 'var(--color-warning)' },
-  { key: 'TERMINEE', label: 'Terminées', color: '#38bdf8' },
-  { key: 'CONFIRMEE', label: 'Confirmées', color: 'var(--color-success)' },
+  { key: 'TERMINEE', label: 'À valider', color: '#38bdf8' },
+  { key: 'CONFIRMEE', label: 'Terminées', color: 'var(--color-success)' },
   { key: 'DECLAREE', label: 'Déclarées', color: 'var(--color-text-muted)' },
 ];
 
@@ -595,7 +596,7 @@ function AdminUserProfile() {
       <div className="aup-kpis">
         <KpiCard icon={<IconListUl />} label="Assignées" value={stats.tasks_assigned} />
         <KpiCard icon={<IconClock />} label="En cours" value={counts.progress} tone="progress" />
-        <KpiCard icon={<IconCheckCircle />} label="Terminées" value={counts.done} tone="done" />
+        <KpiCard icon={<IconCheckCircle />} label="Finies" value={counts.done} tone="done" />
         <KpiCard icon={<IconAlert />} label="En retard" value={stats.tasks_late} tone="late" />
         <KpiCard icon={<IconClock />} label="Temps travaillé" value={formatDurationShort(stats.hours_worked_seconds)} />
         <KpiCard icon={<IconBarChart />} label="Taux de complétion" value={`${stats.completion_rate}%`} tone="rate" />

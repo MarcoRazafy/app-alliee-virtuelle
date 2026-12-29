@@ -94,9 +94,10 @@ function notifyTimelogChanged() {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event('timelog:changed'));
 }
 
-export function completeTask(id) {
+// status : 'TERMINEE' (« À valider », l'admin vérifie) ou 'CONFIRMEE' (« Terminée », rien à vérifier).
+export function completeTask(id, status = 'TERMINEE') {
   // Terminer arrête aussi le chrono de la tâche : le widget du chrono doit se rafraîchir.
-  return api.post(`/api/tasks/${id}/complete`).then((res) => {
+  return api.post(`/api/tasks/${id}/complete`, { status }).then((res) => {
     notifyTimelogChanged();
     return res.data;
   });

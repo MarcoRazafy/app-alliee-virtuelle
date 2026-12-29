@@ -4,9 +4,8 @@ import { IconSearch } from './icons';
 const STATUS_OPTIONS = [
   { value: 'DECLAREE', label: 'Non validée' },
   { value: 'EN_COURS', label: 'En cours' },
-  { value: 'A_REPRENDRE', label: 'À reprendre' },
-  { value: 'TERMINEE', label: 'Terminée' },
-  { value: 'CONFIRMEE', label: 'Confirmée' },
+  { value: 'TERMINEE', label: 'À valider' },
+  { value: 'CONFIRMEE', label: 'Terminée' },
 ];
 
 const PRIORITY_OPTIONS = ['URGENT', 'HAUTE', 'NORMALE', 'FAIBLE'];

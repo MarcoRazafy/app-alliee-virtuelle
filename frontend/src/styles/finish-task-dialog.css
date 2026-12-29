@@ -1,0 +1,111 @@
+/* Petite fenêtre « Terminer la tâche » : À valider ou Terminée. */
+
+/* Au-dessus de la fiche d'une tâche ouverte en fenêtre (z-index 3000). */
+.finish-backdrop {
+  z-index: 3100;
+}
+
+.finish-card {
+  width: min(440px, 100%);
+}
+
+.finish-card .modal-card-head h2 {
+  overflow-wrap: anywhere;
+}
+
+.finish-choices {
+  display: grid;
+  gap: 10px;
+}
+
+.finish-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--input-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.finish-choice:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.finish-choice:focus-visible {
+  outline: 2px solid var(--color-accent-light);
+  outline-offset: 2px;
+}
+
+.finish-choice:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.finish-choice-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+
+.finish-choice-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.finish-choice-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.finish-choice-text strong {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.finish-choice-text small {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* Mêmes couleurs que les badges « À valider » et « Terminée ». */
+.finish-choice--review .finish-choice-icon {
+  background: rgba(34, 197, 94, 0.14);
+  color: var(--color-success);
+}
+
+.finish-choice--review:hover:not(:disabled) {
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.finish-choice--done .finish-choice-icon {
+  background: var(--color-success);
+  color: #fff;
+}
+
+.finish-choice--done:hover:not(:disabled) {
+  border-color: var(--color-success);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finish-choice {
+    transition: none;
+  }
+
+  .finish-choice:hover:not(:disabled) {
+    transform: none;
+  }
+}

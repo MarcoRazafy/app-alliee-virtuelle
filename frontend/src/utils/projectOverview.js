@@ -1,11 +1,11 @@
 // Vue d'ensemble de la page Projets (admin), calculée à partir de /api/spaces/tree.
 
 export const STATUS_ORDER = [
-  { key: 'DECLAREE', label: 'À valider', tone: 'declared' },
+  { key: 'DECLAREE', label: 'Non validée', tone: 'declared' },
   { key: 'VALIDEE', label: 'À faire', tone: 'todo' },
   { key: 'EN_COURS', label: 'En cours', tone: 'progress' },
-  { key: 'TERMINEE', label: 'Terminée', tone: 'done' },
-  { key: 'CONFIRMEE', label: 'Confirmée', tone: 'confirmed' },
+  { key: 'TERMINEE', label: 'À valider', tone: 'done' },
+  { key: 'CONFIRMEE', label: 'Terminée', tone: 'confirmed' },
 ];
 
 /** Segments de la barre d'avancement, en % du total ; les statuts vides sont omis. */
@@ -19,7 +19,7 @@ export function statusSegments(counts = {}) {
   }));
 }
 
-/** Part des tâches confirmées, arrondie. */
+/** Part des tâches terminées (statut CONFIRMEE), arrondie. */
 export function confirmedPercent(counts = {}) {
   const total = STATUS_ORDER.reduce((sum, s) => sum + Number(counts[s.key] || 0), 0);
   return total === 0 ? 0 : Math.round((Number(counts.CONFIRMEE || 0) / total) * 100);

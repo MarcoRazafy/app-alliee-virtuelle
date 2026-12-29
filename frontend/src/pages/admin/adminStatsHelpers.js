@@ -13,8 +13,8 @@ export const STATUS_INFO = {
   DECLAREE: { label: 'Déclarée', color: '#64748b' },
   VALIDEE: { label: 'À faire', color: '#3b82f6' },
   EN_COURS: { label: 'En cours', color: '#f59e0b' },
-  TERMINEE: { label: 'Terminée', color: '#8b5cf6' },
-  CONFIRMEE: { label: 'Confirmée', color: '#22c55e' },
+  TERMINEE: { label: 'À valider', color: '#8b5cf6' },
+  CONFIRMEE: { label: 'Terminée', color: '#22c55e' },
 };
 
 export const LEADERBOARD_METRICS = [

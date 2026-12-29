@@ -5,7 +5,7 @@ import { isLateTask, statusCounts, matchesTab, deadlineCell } from './myTasksVie
 const TODAY = '2026-12-23';
 const tasks = [
   { id: 1, status: 'VALIDEE', displayStatus: 'VALIDEE', deadline: '2026-08-31' },
-  { id: 2, status: 'EN_COURS', displayStatus: 'A_REPRENDRE', deadline: '2026-12-20' },
+  { id: 2, status: 'EN_COURS', displayStatus: 'EN_COURS', deadline: '2026-12-20' },
   { id: 3, status: 'TERMINEE', displayStatus: 'TERMINEE', deadline: '2026-01-01' },
   { id: 4, status: 'VALIDEE', displayStatus: 'VALIDEE', deadline: null },
   { id: 5, status: 'EN_COURS', displayStatus: 'EN_COURS', deadline: '2026-12-23' },
@@ -23,8 +23,7 @@ test('statusCounts compte par statut affiché et les retards', () => {
   const c = statusCounts(tasks, TODAY);
   assert.equal(c.all, 5);
   assert.equal(c.VALIDEE, 2);
-  assert.equal(c.A_REPRENDRE, 1);
-  assert.equal(c.EN_COURS, 1);
+  assert.equal(c.EN_COURS, 2, 'chrono arrêté ou pas, une tâche en cours reste « En cours »');
   assert.equal(c.TERMINEE, 1);
   assert.equal(c.DECLAREE, 0);
   assert.equal(c.late, 2);
@@ -32,7 +31,7 @@ test('statusCounts compte par statut affiché et les retards', () => {
 
 test('matchesTab filtre par onglet', () => {
   assert.deepEqual(tasks.filter((t) => matchesTab(t, 'late', TODAY)).map((t) => t.id), [1, 2]);
-  assert.deepEqual(tasks.filter((t) => matchesTab(t, 'A_REPRENDRE', TODAY)).map((t) => t.id), [2]);
+  assert.deepEqual(tasks.filter((t) => matchesTab(t, 'EN_COURS', TODAY)).map((t) => t.id), [2, 5]);
   assert.equal(tasks.filter((t) => matchesTab(t, 'all', TODAY)).length, 5);
 });
 

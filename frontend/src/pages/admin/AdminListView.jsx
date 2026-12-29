@@ -23,16 +23,16 @@ import { businessDayNow } from '../../utils/businessDay';
 import '../../styles/admin.css';
 
 const STATUS_GROUPS = [
-  { key: 'DECLAREE', label: 'Déclarée (à valider)', pill: 'declared' },
+  { key: 'DECLAREE', label: 'Non validée', pill: 'declared' },
   { key: 'VALIDEE', label: 'À faire', pill: 'todo' },
   { key: 'EN_COURS', label: 'En cours', pill: 'progress' },
-  { key: 'TERMINEE', label: 'Terminée', pill: 'done' },
-  { key: 'CONFIRMEE', label: 'Confirmée', pill: 'confirmed' },
+  { key: 'TERMINEE', label: 'À valider', pill: 'done' },
+  { key: 'CONFIRMEE', label: 'Terminée', pill: 'confirmed' },
 ];
 
 const PRIORITY_CLS = { URGENT: 'urgent', HAUTE: 'haute', NORMALE: 'normale', FAIBLE: 'faible' };
 
-/** Barre empilée des statuts (couleur + motif pour « Terminée », détail au survol et pour les lecteurs d'écran). */
+/** Barre empilée des statuts (couleur + motif pour « À valider », détail au survol et pour les lecteurs d'écran). */
 function StatusBar({ counts, label }) {
   const segments = statusSegments(counts);
   const summary = STATUS_ORDER.map((s) => `${Number(counts?.[s.key] || 0)} ${s.label.toLowerCase()}`).join(', ');
@@ -98,7 +98,7 @@ function SpaceOverview({ space, onOpenList }) {
               <strong>{totals.tasks}</strong>
             </div>
             <div className="lists-kpi lists-kpi--warn">
-              <span>À valider</span>
+              <span>Non validées</span>
               <strong>{totals.declared}</strong>
             </div>
             <div className={`lists-kpi${totals.late > 0 ? ' lists-kpi--late' : ''}`}>
@@ -417,7 +417,7 @@ function AdminListView() {
             <div className="lists-summary">
               <div className="lists-summary-line">
                 <span>
-                  <strong>{tasks.length}</strong> tâche{tasks.length > 1 ? 's' : ''} · {confirmedPercent(listCounts)} % confirmées
+                  <strong>{tasks.length}</strong> tâche{tasks.length > 1 ? 's' : ''} · {confirmedPercent(listCounts)} % terminées
                 </span>
                 {lateCount > 0 && (
                   <span className="lists-late">

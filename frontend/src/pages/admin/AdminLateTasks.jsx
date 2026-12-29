@@ -122,7 +122,7 @@ function AdminLateTasks() {
           <strong>
             {tasks.length} tâche{tasks.length > 1 ? 's' : ''} en retard
           </strong>
-          <span>Une tâche confirmée n'est jamais considérée en retard.</span>
+          <span>Une tâche « À valider » ou « Terminée » n'est jamais considérée en retard.</span>
         </div>
         {maxDays > 0 && (
           <div className="late-summary-worst">

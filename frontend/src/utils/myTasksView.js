@@ -7,9 +7,8 @@ export const STATUS_TABS = [
   { value: 'DECLAREE', label: 'Non validées' },
   { value: 'VALIDEE', label: 'À faire' },
   { value: 'EN_COURS', label: 'En cours' },
-  { value: 'A_REPRENDRE', label: 'À reprendre' },
-  { value: 'TERMINEE', label: 'Terminées' },
-  { value: 'CONFIRMEE', label: 'Confirmées' },
+  { value: 'TERMINEE', label: 'À valider' },
+  { value: 'CONFIRMEE', label: 'Terminées' },
   { value: 'late', label: 'En retard' },
 ];
 

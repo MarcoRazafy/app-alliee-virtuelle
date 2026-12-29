@@ -32,6 +32,7 @@ import { sanitizeHtml, linkifyHtml } from '../utils/sanitizeHtml';
 import { createPortal } from 'react-dom';
 import RichTextEditor from '../components/RichTextEditor';
 import StatusDropdown from '../components/StatusDropdown';
+import FinishTaskDialog from '../components/FinishTaskDialog';
 import ProjectPicker from '../components/ProjectPicker';
 import { useProjectLists } from '../components/MoveTasksDialog';
 import '../styles/task-detail.css';
@@ -119,6 +120,8 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
   const [descDraft, setDescDraft] = useState('');
   const [showAssignManage, setShowAssignManage] = useState(false);
   const [showAllHistory, setShowAllHistory] = useState(false);
+  // Petite fenêtre « À valider ou Terminée » ouverte par le bouton ✓.
+  const [finishing, setFinishing] = useState(false);
   const [editingDeadline, setEditingDeadline] = useState(false);
   const [editingStart, setEditingStart] = useState(false);
   const [moving, setMoving] = useState(false);
@@ -204,13 +207,14 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
     }
   }
 
-  async function handleComplete() {
+  async function handleComplete(status) {
     try {
-      await taskService.completeTask(id);
-      notifySuccess('Tâche terminée !');
+      await taskService.completeTask(id, status);
+      notifySuccess(status === 'CONFIRMEE' ? 'Tâche terminée !' : 'Tâche envoyée « À valider » : l’admin va la vérifier');
+      setFinishing(false);
       await loadData();
     } catch (err) {
-      notifyError(err.response?.data?.error || 'Impossible de marquer la tâche comme terminée');
+      notifyError(err.response?.data?.error || 'Impossible de terminer la tâche');
     }
   }
 
@@ -437,7 +441,7 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
   const sortedHistory = [...history].sort((a, b) => new Date(b.start_time) - new Date(a.start_time));
   const HISTORY_PREVIEW = 3;
   const visibleHistory = showAllHistory ? sortedHistory : sortedHistory.slice(0, HISTORY_PREVIEW);
-  const displayStatus = task.status === 'EN_COURS' && !activeSession ? 'A_REPRENDRE' : task.status;
+  const displayStatus = task.status;
   const assignees =
     task.assignees && task.assignees.length
       ? task.assignees
@@ -707,12 +711,16 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                         <button
                           type="button"
                           className="tk-icon-btn tk-icon-btn--done"
-                          onClick={handleComplete}
+                          onClick={() => setFinishing(true)}
                           disabled={task.status !== 'EN_COURS'}
-                          title="Marquer comme terminée"
+                          title="Terminer la tâche"
+                          aria-label="Terminer la tâche"
                         >
                           <IconCheckCircle />
                         </button>
+                      )}
+                      {finishing && (
+                        <FinishTaskDialog title={task.title} onChoose={handleComplete} onClose={() => setFinishing(false)} />
                       )}
                     </span>
                   )}

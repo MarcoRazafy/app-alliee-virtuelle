@@ -339,8 +339,8 @@ const STATUS_FR = {
   DECLAREE: "en attente de validation par l'admin",
   VALIDEE: 'à faire',
   EN_COURS: 'en cours',
-  TERMINEE: 'terminée (en attente de confirmation)',
-  CONFIRMEE: 'déjà confirmée',
+  TERMINEE: '« À valider » (en attente de confirmation)',
+  CONFIRMEE: 'déjà « Terminée »',
 };
 
 /** Une de MES tâches ; si son statut ne permet pas l'action, on explique pourquoi plutôt que « introuvable ». */
@@ -395,7 +395,7 @@ const EMPLOYEE_ACTIONS = {
 
   terminer_tache: {
     declaration: {
-      description: "Marquer une de mes tâches EN COURS comme terminée (elle part en validation chez l'admin).",
+      description: "Passer une de mes tâches EN COURS en « À valider » (elle part en vérification chez l'admin).",
       parameters: { type: 'OBJECT', properties: { tache: str('Titre de la tâche') }, required: ['tache'] },
     },
     async prepare(args, user) {
@@ -403,11 +403,11 @@ const EMPLOYEE_ACTIONS = {
       if (task.status !== 'EN_COURS') {
         throw new ActionError(`« ${task.title} » n'est pas en cours : démarrez-la d'abord pour pouvoir la terminer.`);
       }
-      return { params: { task_id: task.id }, summary: `Marquer « ${task.title} » comme terminée (le chrono sera arrêté).` };
+      return { params: { task_id: task.id }, summary: `Passer « ${task.title} » en « À valider » (le chrono sera arrêté).` };
     },
     async run(params, user) {
       await runHandler(taskController.completeTask, { user, params: { id: params.task_id } });
-      return 'Tâche terminée : elle attend maintenant la confirmation.';
+      return 'Tâche passée en « À valider » : elle attend maintenant la confirmation de l’admin.';
     },
   },
 
@@ -514,11 +514,11 @@ async function activeUser(name, self) {
 }
 
 const STATUS_LABEL_FR = {
-  DECLAREE: 'déclarée (à valider)',
+  DECLAREE: 'non validée (proposée par l’employé)',
   VALIDEE: 'à faire',
   EN_COURS: 'en cours',
-  TERMINEE: 'terminée (à confirmer)',
-  CONFIRMEE: 'déjà confirmée',
+  TERMINEE: '« À valider » (à confirmer)',
+  CONFIRMEE: 'déjà « Terminée »',
 };
 
 /** Une tâche de l'équipe (admin) par son titre, éventuellement limitée aux tâches d'un employé. */
@@ -663,7 +663,7 @@ Object.assign(ADMIN_ACTIONS, {
         }
       }
       if (!done) throw new ActionError(failed[0] || 'Aucune tâche confirmée.');
-      const base = done === 1 ? 'Tâche confirmée.' : `${done} tâches confirmées.`;
+      const base = done === 1 ? 'Tâche confirmée : elle passe en « Terminée ».' : `${done} tâches confirmées : elles passent en « Terminée ».`;
       return failed.length ? `${base} ${failed.length} non confirmée(s) : ${failed.join(' ; ')}` : base;
     },
   },

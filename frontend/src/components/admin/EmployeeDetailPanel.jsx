@@ -12,10 +12,9 @@ const STATUS_PILL = {
   DECLAREE: { label: 'Déclarée', cls: 'declared' },
   VALIDEE: { label: 'À faire', cls: 'todo' },
   EN_COURS: { label: 'En cours', cls: 'progress' },
-  A_REPRENDRE: { label: 'À reprendre', cls: 'paused' },
   EN_PAUSE: { label: 'En pause', cls: 'paused' },
-  TERMINEE: { label: 'Terminée', cls: 'done' },
-  CONFIRMEE: { label: 'Confirmée', cls: 'confirmed' },
+  TERMINEE: { label: 'À valider', cls: 'done' },
+  CONFIRMEE: { label: 'Terminée', cls: 'confirmed' },
 };
 
 const TASK_FILTERS = [
@@ -88,7 +87,7 @@ function EmployeeDetailPanel({ employeeId, onClose }) {
   async function handleConfirm(taskId) {
     try {
       await taskService.confirmTask(taskId);
-      notifySuccess('Tâche confirmée');
+      notifySuccess('Tâche confirmée : elle passe en « Terminée »');
       await load();
     } catch (err) {
       notifyError(err.response?.data?.error || 'Impossible de confirmer la tâche');
