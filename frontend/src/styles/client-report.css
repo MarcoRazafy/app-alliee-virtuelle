@@ -36,9 +36,9 @@
 
 /* ---------- Feuille ---------- */
 .cr-paper {
-  --cr-brand: #3a1030;
-  --cr-accent: #e8643a;
-  --cr-soft: #ebe7ea;
+  --cr-brand: #072144;
+  --cr-accent: #ef9212;
+  --cr-soft: #e6e9ec;
   max-width: 880px;
   margin: 0 auto;
   overflow: hidden;
@@ -66,7 +66,20 @@
   justify-content: center;
 }
 .cr-logo img { max-height: var(--cr-logo-h, 44px); max-width: calc(var(--cr-logo-h, 44px) * 6); object-fit: contain; }
-.cr-logo-text { font-size: 20px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+/* Logo de L'Alliée par défaut : il suit la taille réglée (--cr-logo-h), sans dépasser sur petit écran. */
+.cr-logo-default {
+  --cr-ld-h: min(var(--cr-logo-h, 44px), 12vw);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--cr-ld-h) * 0.24);
+  color: #f9f5f1;
+  font-size: calc(var(--cr-ld-h) * 0.42);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.cr-logo .cr-logo-default img { height: var(--cr-ld-h); width: auto; max-height: none; max-width: none; }
+.cr-logo--foot .cr-logo-default { --cr-ld-h: min(var(--cr-logo-foot-h, 28px), 8vw); }
 .cr-head p { margin: 16px 0 2px; font-size: 16px; }
 .cr-head h1 { margin: 0; color: var(--cr-accent); font-size: 36px; font-weight: 800; letter-spacing: -0.01em; }
 .cr-sub { margin-top: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
@@ -271,7 +284,6 @@
 }
 .cr-logo--foot { height: var(--cr-logo-foot-h, 28px); justify-content: flex-start; }
 .cr-logo--foot img { max-height: var(--cr-logo-foot-h, 28px); max-width: calc(var(--cr-logo-foot-h, 28px) * 6); }
-.cr-logo--foot .cr-logo-text { font-size: 13px; }
 .cr-foot-text { color: var(--cr-accent); letter-spacing: 0.14em; text-transform: uppercase; }
 
 /* ---------- Bulles de personnalisation (jamais dans le PDF) ---------- */
@@ -295,7 +307,15 @@
   white-space: nowrap;
 }
 .cr-cm--brand { top: 16px; left: 16px; }
-.cr-cm--logo { top: 72px; right: 16px; flex-direction: column; align-items: flex-start; gap: 6px; }
+/* Réglages du logo : juste sous le logo, centrés, pour ne jamais le cacher (mode Personnaliser seulement). */
+.cr-cm--logo {
+  top: calc(84px + var(--cr-logo-h, 44px) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
 .cr-cm-row { display: flex; align-items: center; gap: 8px; }
 .cr-cm-row--sub { padding-left: 30px; color: #3b4a63; font-weight: 500; }
 .cr-size { display: flex; align-items: center; gap: 6px; }
@@ -358,7 +378,7 @@
 .cr-link { padding: 0; border: 0; background: none; color: #b91c1c; font: inherit; text-decoration: underline; cursor: pointer; }
 .cr-paper--customizing .cr-head .cr-logo {
   width: max-content;
-  margin: 0 auto;
+  margin: 0 auto 104px;
   padding: 0 8px;
   border-radius: 6px;
   outline: 2px dashed rgba(255, 255, 255, 0.7);
@@ -424,7 +444,10 @@
   .cr-dates { grid-template-columns: 1fr 1fr; }
   .cr-body { padding: 20px; }
   .cr-cm { position: static; transform: none; margin: 6px auto; width: max-content; max-width: 100%; flex-wrap: wrap; white-space: normal; }
+  .cr-cm-row { flex-wrap: wrap; row-gap: 6px; }
+  .cr-cm-row--sub { padding-left: 0; }
   .cr-paper--customizing .cr-head { padding-top: 16px; padding-bottom: 16px; }
+  .cr-paper--customizing .cr-head .cr-logo { margin-bottom: 0; }
   .cr-paper--customizing .cr-body { padding-bottom: 20px; }
   .cr-foot { flex-wrap: wrap; }
   .cr-wait { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }

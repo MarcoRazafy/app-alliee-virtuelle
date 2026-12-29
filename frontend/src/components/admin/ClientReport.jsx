@@ -9,7 +9,8 @@ import { loadHtml2pdf, pdfErrorMessage } from '../../utils/pdfExport';
 import '../../styles/client-report.css';
 
 const LOGO_SIZE = { min: 24, max: 120, default: 44 };
-const DEFAULT_BRANDING = { brand: '#3a1030', accent: '#e8643a', logo: null, footer: '', texts: {}, logo_size: LOGO_SIZE.default };
+// Couleurs de L'Alliée Virtuelle par défaut (bleu nuit + orange) ; chaque client peut les changer.
+const DEFAULT_BRANDING = { brand: '#072144', accent: '#ef9212', logo: null, footer: '', texts: {}, logo_size: LOGO_SIZE.default };
 // Textes fixes du rapport, réécrits au besoin pour chaque client (clic en mode Personnaliser).
 const DEFAULT_TEXTS = {
   subtitle: 'Point d’avancement des projets',
@@ -26,8 +27,8 @@ const DEFAULT_TEXTS = {
   waitingBadge: 'À VALIDER',
 };
 const PRESETS = [
+  { name: 'L’Alliée Virtuelle', brand: '#072144', accent: '#ef9212' },
   { name: 'Prune & orange', brand: '#3a1030', accent: '#e8643a' },
-  { name: 'L’Alliée Virtuelle', brand: '#07162d', accent: '#256bff' },
   { name: 'Forêt & or', brand: '#0f3d2e', accent: '#d4a23a' },
   { name: 'Ardoise & rose', brand: '#1f2937', accent: '#ec4899' },
 ];
@@ -132,9 +133,15 @@ function EditableText({ value, editing, onChange, label }) {
   );
 }
 
+// Sans logo du client, le rapport porte celui de L'Alliée Virtuelle (pictogramme + nom, sur une ligne).
 function ReportLogo({ branding, clientName }) {
   if (branding.logo) return <img src={branding.logo} alt={`Logo ${clientName}`} />;
-  return <span className="cr-logo-text">{clientName}</span>;
+  return (
+    <span className="cr-logo-default">
+      <img src="/logo-mark.png" alt="" aria-hidden="true" />
+      <span>L’Alliée Virtuelle</span>
+    </span>
+  );
 }
 
 function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved }) {
@@ -454,11 +461,11 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                     </div>
                     <div className="cr-cm cr-cm--logo" data-html2canvas-ignore="true">
                       <div className="cr-cm-row">
-                        <span className="cr-arrow" aria-hidden="true">←</span>
+                        <span className="cr-arrow" aria-hidden="true">↑</span>
                         <span className="cr-step">2</span>
-                        Logo du client ·
+                        {branding.logo ? 'Logo du client ·' : 'Logo de L’Alliée par défaut ·'}
                         <label className="cr-file">
-                          {branding.logo ? 'changer' : 'ajouter'}
+                          {branding.logo ? 'changer' : 'mettre celui du client'}
                           <input type="file" accept={LOGO_ACCEPT} onChange={handleLogo} />
                         </label>
                         {branding.logo && (
