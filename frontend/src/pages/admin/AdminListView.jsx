@@ -297,6 +297,14 @@ function AdminListView() {
     revealContent();
   }
 
+  // Tableau de bord d'un seul projet du client (projet, ou liste sans projet).
+  function openProjectDashboard(clientId, spaceId, project) {
+    clearHierarchySelection();
+    setSelectedSpaceId(spaceId);
+    setSelectedClient({ id: clientId, spaceId, project: { id: project.id, name: project.name } });
+    revealContent();
+  }
+
   return (
     <div className={`lists-shell${selectedList ? ' lists-shell--detail' : ''}`}>
       <aside className="lists-panel lists-panel--tree">
@@ -313,6 +321,8 @@ function AdminListView() {
           onTreeLoaded={handleTreeLoaded}
           onSelectClient={handleSelectClient}
           selectedClientId={selectedClient?.id || null}
+          onSelectClientProject={(project, folder, space) => openProjectDashboard(folder.id, space.id, project)}
+          selectedClientProjectId={selectedClient?.project?.id || null}
           refreshKey={treeRefreshKey}
           logoRefreshKey={treeLogoKey}
           onClientLogoChanged={() => setTreeRefreshKey((k) => k + 1)}
@@ -322,8 +332,12 @@ function AdminListView() {
       <section className="lists-panel lists-panel--content" ref={contentRef}>
         {!selectedList && selectedClient && (
           <ClientReport
+            key={`${selectedClient.id}:${selectedClient.project?.id || ''}`}
             folderId={selectedClient.id}
+            projectId={selectedClient.project?.id || null}
             refreshKey={treeRefreshKey}
+            onOpenDashboard={(project) => openProjectDashboard(selectedClient.id, selectedClient.spaceId, project)}
+            onBack={() => setSelectedClient({ id: selectedClient.id, spaceId: selectedClient.spaceId })}
             onBrandingSaved={() => setTreeLogoKey((k) => k + 1)}
             onOpenProject={(project) => {
               // Un projet ouvre sa première liste ; une liste sans projet s'ouvre directement.
@@ -380,7 +394,14 @@ function AdminListView() {
                     ))}
                   {(() => {
                     const project = listFolder?.projects?.find((p) => p.id === selectedList.project_id);
-                    return project ? <span>{project.name}</span> : null;
+                    if (!project) return null;
+                    return selectedClient ? (
+                      <button type="button" onClick={() => openProjectDashboard(selectedClient.id, selectedClient.spaceId, project)}>
+                        {project.name}
+                      </button>
+                    ) : (
+                      <span>{project.name}</span>
+                    );
                   })()}
                 </nav>
                 <h2 className="lists-content-title">{selectedList.name}</h2>

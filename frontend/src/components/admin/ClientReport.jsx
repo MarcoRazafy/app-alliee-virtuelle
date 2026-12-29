@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifyError, notifyInfo, notifySuccess } from '../../utils/toast';
-import { IconDownload, IconPencil, IconSettings, IconUser } from '../icons';
+import { IconArrowLeft, IconArrowRight, IconDownload, IconPencil, IconSettings, IconUser } from '../icons';
 import { LOGO_ACCEPT, LOGO_FILE_TYPES, LOGO_MAX_LENGTH, processLogo, readAsDataUrl } from '../../utils/clientLogo';
 import { requestErrorMessage } from '../../utils/requestError';
 import { loadHtml2pdf, pdfErrorMessage } from '../../utils/pdfExport';
 import ReportIndicators from './ReportIndicators';
-import ReportStatusBoxes from './ReportStatusBoxes';
+import ReportStatusBoxes, { ReportTaskTitle } from './ReportStatusBoxes';
 import ReportActionPlan from './ReportActionPlan';
 import '../../styles/client-report.css';
 
@@ -30,8 +30,15 @@ const DEFAULT_TEXTS = {
   todo: 'À FAIRE · PAR ORDRE DE PRIORITÉ',
   feedback: 'RETOUR ATTENDU · AVIS OU VALIDATION CLIENT REQUIS',
   plan: 'PLAN D’ACTION PROPOSÉ',
+  // Tableau de bord d'un seul projet.
+  projectSubtitle: 'Point d’avancement du projet',
+  projectTitle: 'ÉTAT DU PROJET',
+  projectSec1: 'L’avancement du projet',
+  projectSec3: 'Le détail du projet',
   waitingBadge: 'À VALIDER',
 };
+// Dans le tableau de bord d'un projet, ces textes ont leur propre version (modifiable à part).
+const PROJECT_TEXT_KEYS = { subtitle: 'projectSubtitle', title: 'projectTitle', sec1: 'projectSec1', sec3: 'projectSec3' };
 const PRESETS = [
   { name: 'L’Alliée Virtuelle', brand: '#072144', accent: '#ef9212' },
   { name: 'Prune & orange', brand: '#3a1030', accent: '#e8643a' },
@@ -156,7 +163,11 @@ function ReportLogo({ branding, clientName }) {
   );
 }
 
-function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved }) {
+/**
+ * Rapport « État des projets » d'un client ; avec projectId, tableau de bord de ce seul projet.
+ * onOpenDashboard(projet) ouvre le tableau de bord d'un projet ; onBack revient au rapport du client.
+ */
+function ClientReport({ folderId, projectId = null, refreshKey = 0, onOpenProject, onOpenDashboard, onBack, onBrandingSaved }) {
   const location = useLocation();
   const paperRef = useRef(null);
   const customizingRef = useRef(false);
@@ -188,7 +199,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
 
   function load() {
     hierarchyService
-      .getClientReport(folderId)
+      .getClientReport(folderId, projectId)
       .then((report) => {
         const b = toBranding(report.branding);
         setData(report);
@@ -209,7 +220,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
   }, [folderId]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(load, [folderId, refreshKey]);
+  useEffect(load, [folderId, projectId, refreshKey]);
 
   const paperStyle = useMemo(
     () => ({
@@ -235,6 +246,8 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
   if (!data) return <p className="cr-loading">Chargement du rapport…</p>;
 
   const clientName = data.client.name;
+  const projectMode = Boolean(projectId);
+  const projectName = projectMode ? data.projects[0]?.name || '' : '';
   const brandingChanged = JSON.stringify(branding) !== JSON.stringify(savedBranding);
 
   async function finishCustomizing() {
@@ -305,6 +318,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
   async function downloadPdf() {
     if (!paperRef.current || exporting) return;
     setExporting(true);
+    const pdfName = projectMode ? `Etat_du_projet_${clientName}_${projectName}` : `Etat_des_projets_${clientName}`;
     try {
       // Laisse React afficher l'en-tête et le pied de page avant la capture.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -312,7 +326,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
       await html2pdf()
         .set({
           margin: [0, 0, 0, 0],
-          filename: `Etat_des_projets_${clientName.replace(/[^\p{L}\p{N}]+/gu, '_')}.pdf`,
+          filename: `${pdfName.replace(/[^\p{L}\p{N}]+/gu, '_')}.pdf`,
           image: { type: 'jpeg', quality: 0.96 },
           html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
@@ -351,14 +365,17 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
   const editing = customizing && !exporting;
   const defaults = { ...DEFAULT_TEXTS, waitingTitle: `En attente de ${clientName}` };
   // T('clé') : texte affiché, modifiable en mode Personnaliser.
-  const T = (key) => (
-    <EditableText
-      value={branding.texts[key] || defaults[key]}
-      editing={editing}
-      label={defaults[key]}
-      onChange={(v) => setText(key, v, defaults[key])}
-    />
-  );
+  const T = (name) => {
+    const key = (projectMode && PROJECT_TEXT_KEYS[name]) || name;
+    return (
+      <EditableText
+        value={branding.texts[key] || defaults[key]}
+        editing={editing}
+        label={defaults[key]}
+        onChange={(v) => setText(key, v, defaults[key])}
+      />
+    );
+  };
   const showFrame = customizing || exporting;
   const visibleTasks = projectFilter ? data.tasks.filter((t) => t.project_id === projectFilter) : data.tasks;
   const paperClass = [
@@ -374,8 +391,15 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
     <div className="cr">
       <div className="lists-content-header">
         <div>
-          <span className="lists-content-eyebrow">{data.client.space_name} › Client</span>
-          <h2 className="lists-content-title">{clientName}</h2>
+          {projectMode && onBack && (
+            <button type="button" className="lists-back cr-back" onClick={onBack}>
+              <IconArrowLeft /> État des projets de {clientName}
+            </button>
+          )}
+          <span className="lists-content-eyebrow">
+            {data.client.space_name} › {projectMode ? `${clientName} › Projet` : 'Client'}
+          </span>
+          <h2 className="lists-content-title">{projectMode ? projectName : clientName}</h2>
         </div>
         <div className="lists-content-actions">
           {customizing ? (
@@ -416,9 +440,9 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
         </div>
       </div>
 
-      <div className="cr-tabs" role="tablist" aria-label="Vues du client">
+      <div className="cr-tabs" role="tablist" aria-label={projectMode ? 'Vues du projet' : 'Vues du client'}>
         <button type="button" role="tab" aria-selected={tab === 'report'} onClick={() => setTab('report')}>
-          État des projets
+          {projectMode ? 'État du projet' : 'État des projets'}
         </button>
         <button
           type="button"
@@ -553,7 +577,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                   <small>{T('kpiDone')}</small>
                   <b>{kpis.done}</b>
                   <span>
-                    sur {kpis.projects} projet{kpis.projects > 1 ? 's' : ''} · 31 derniers jours
+                    {projectMode ? '31 derniers jours' : `sur ${kpis.projects} projet${kpis.projects > 1 ? 's' : ''} · 31 derniers jours`}
                   </span>
                 </div>
                 <div className="cr-kpi">
@@ -616,7 +640,9 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                       {deadlines.map((t) => (
                         <div key={t.id} className={`cr-date${t.late ? ' cr-date--late' : ''}`}>
                           <b>{shortDate(t.deadline)}</b>
-                          <span>{t.title}</span>
+                          <span>
+                            <ReportTaskTitle task={t} exporting={exporting} />
+                          </span>
                           <small>
                             {t.late ? 'En retard · ' : ''}
                             {t.project}
@@ -626,13 +652,16 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                     </div>
                   )}
 
-                  <div className="cr-sec">
-                    <span className="cr-n">03</span>
-                    <span className="cr-bar" />
-                    {T('sec3')}
-                  </div>
                   {projects.map((p, i) => (
                     <section key={p.id} className="cr-detail cr-avoid">
+                      {/* Titre « 03 » dans le premier projet : le PDF ne le laisse pas seul en bas de page. */}
+                      {i === 0 && (
+                        <div className="cr-sec cr-sec--detail">
+                          <span className="cr-n">03</span>
+                          <span className="cr-bar" />
+                          {T('sec3')}
+                        </div>
+                      )}
                       <div className="cr-detail-head cr-avoid">
                         <span className="cr-big">{i + 1}</span>
                         <span className="cr-bar" />
@@ -640,6 +669,17 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                         <small>
                           {p.done.length} fait{p.done.length > 1 ? 's' : ''} · {p.todo.length} à faire
                         </small>
+                        {!projectMode && onOpenDashboard && !exporting && !customizing && (
+                          <button
+                            type="button"
+                            className="cr-dash-link"
+                            data-html2canvas-ignore="true"
+                            onClick={() => onOpenDashboard(p)}
+                            aria-label={`Ouvrir le tableau de bord du projet ${p.name}`}
+                          >
+                            Tableau de bord <IconArrowRight />
+                          </button>
+                        )}
                       </div>
                       {editingObjective === p.id ? (
                         <form
@@ -701,7 +741,7 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                         )
                       )}
                       <ReportIndicators project={p} exporting={exporting} onSaved={load} />
-                      <ReportStatusBoxes project={p} T={T} />
+                      <ReportStatusBoxes project={p} T={T} exporting={exporting} />
                       <ReportActionPlan project={p} title={T('plan')} exporting={exporting} onSaved={load} />
                     </section>
                   ))}
@@ -717,7 +757,10 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                         <ul>
                           {waiting.map((t) => (
                             <li key={t.id}>
-                              <strong>{t.title}</strong> · {t.project}
+                              <strong>
+                                <ReportTaskTitle task={t} exporting={exporting} />
+                              </strong>{' '}
+                              · {t.project}
                             </li>
                           ))}
                         </ul>
@@ -760,17 +803,19 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
       {tab === 'tasks' && (
         <div className="cr-tasks">
           <div className="cr-tasks-bar">
-            <label>
-              Projet
-              <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
-                <option value="">Tous les projets</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {!projectMode && (
+              <label>
+                Projet
+                <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
+                  <option value="">Tous les projets</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <span className="cr-tasks-hint">Cochez « En attente du client » pour faire remonter la tâche dans le rapport.</span>
           </div>
           {visibleTasks.length === 0 ? (

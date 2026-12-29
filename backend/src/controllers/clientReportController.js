@@ -23,6 +23,9 @@ async function getReport(req, res, next) {
   try {
     const { id } = req.params;
     if (badId(res, id, 'Client')) return;
+    // ?project=<id> : tableau de bord d'un seul projet (ou d'une liste sans projet) de ce client.
+    const onlyUnit = req.query.project ? String(req.query.project) : null;
+    if (onlyUnit && badId(res, onlyUnit, 'Projet')) return;
     const folder = await clientReportModel.findClientFolder(id);
     if (!folder) return res.status(404).json({ error: 'Client introuvable' });
 
@@ -32,8 +35,10 @@ async function getReport(req, res, next) {
       clientReportModel.findClientProjects(id),
     ]);
     const today = businessDayNow();
-    const report = buildClientReport({ projects: clientProjects, lists, tasks, today });
+    const report = buildClientReport({ projects: clientProjects, lists, tasks, today, onlyUnit });
+    if (onlyUnit && report.projects.length === 0) return res.status(404).json({ error: 'Projet introuvable' });
     const { listUnit } = reportUnits(clientProjects, lists);
+    const shownTasks = onlyUnit ? tasks.filter((t) => listUnit.get(t.list_id)?.id === onlyUnit) : tasks;
     const listName = new Map(lists.map((l) => [l.id, l.name]));
 
     res.status(200).json({
@@ -54,7 +59,7 @@ async function getReport(req, res, next) {
       },
       generated_on: today,
       ...report,
-      tasks: tasks.map((t) => ({
+      tasks: shownTasks.map((t) => ({
         id: t.id,
         title: t.title,
         status: t.status,

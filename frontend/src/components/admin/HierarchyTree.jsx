@@ -195,6 +195,8 @@ function HierarchyTree({
   onTreeLoaded,
   onSelectClient,
   selectedClientId = null,
+  onSelectClientProject,
+  selectedClientProjectId = null,
   refreshKey = 0,
   logoRefreshKey = 0,
   onClientLogoChanged,
@@ -668,6 +670,7 @@ function HierarchyTree({
   }
 
   function renderProject(project, projectLists, space, folder, depth, searching) {
+    const isClient = Boolean(space.is_client_space);
     const open = searching || !collapsed.has(project.id);
     const key = `project:${project.id}`;
     const creatingHere = creating && creating.at === 'project' && creating.parentId === project.id;
@@ -681,8 +684,11 @@ function HierarchyTree({
             kind="project"
             icon={<IconBriefcase />}
             label={project.name}
+            active={isClient && selectedClientProjectId === project.id && !selectedListId}
             open={open}
             onToggle={() => toggle(project.id)}
+            // Dans un espace clients, cliquer sur un projet ouvre son tableau de bord (la flèche replie/déplie).
+            onSelect={isClient ? () => onSelectClientProject?.(project, folder, space) : undefined}
             dnd={dndProps(
               { type: 'project', id: project.id, name: project.name, folderId: folder.id },
               { type: 'project', id: project.id, name: project.name, folderId: folder.id }
@@ -738,7 +744,7 @@ function HierarchyTree({
             kind={isClient ? 'client' : 'folder'}
             icon={isClient ? <ClientAvatar folderId={folder.id} version={folder.logo_version} /> : <IconFolder />}
             label={folder.name}
-            active={isClient && selectedClientId === folder.id && !selectedListId}
+            active={isClient && selectedClientId === folder.id && !selectedListId && !selectedClientProjectId}
             open={open}
             onToggle={() => toggle(folder.id)}
             onSelect={isClient ? () => onSelectClient?.(folder, space) : undefined}

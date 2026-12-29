@@ -69,8 +69,13 @@ function reportUnits(projects = [], lists = []) {
   return { units, listUnit };
 }
 
-function buildClientReport({ projects: clientProjects = [], lists, tasks, today }) {
-  const { units } = reportUnits(clientProjects, lists);
+/**
+ * onlyUnit (facultatif) : id d'un projet ou d'une liste sans projet → tableau de bord de ce seul projet
+ * (chiffres, échéances et attentes calculés sur lui uniquement).
+ */
+function buildClientReport({ projects: clientProjects = [], lists, tasks, today, onlyUnit = null }) {
+  const { units: allUnits } = reportUnits(clientProjects, lists);
+  const units = onlyUnit ? allUnits.filter((u) => u.id === onlyUnit) : allUnits;
   const projects = units.map((unit) => {
     const ids = new Set(unit.list_ids);
     const own = tasks.filter((t) => ids.has(t.list_id)).map((t) => toTaskItem(t, today));
@@ -111,6 +116,8 @@ function buildClientReport({ projects: clientProjects = [], lists, tasks, today 
 const REPORT_TEXT_KEYS = new Set([
   'subtitle', 'title', 'overview', 'kpiDone', 'kpiTodo', 'sec1', 'sec2', 'sec3',
   'goal', 'done', 'doing', 'todo', 'feedback', 'plan', 'waitingTitle', 'waitingBadge',
+  // Tableau de bord d'un seul projet : ses propres titres.
+  'projectSubtitle', 'projectTitle', 'projectSec1', 'projectSec3',
 ]);
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;

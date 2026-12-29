@@ -53,8 +53,10 @@ export function deleteList(id) {
 }
 
 // Rapport « État des projets » d'un client (dossier d'un espace clients).
-export function getClientReport(folderId) {
-  return api.get(`/api/client-reports/folders/${folderId}`).then((res) => res.data);
+// projectId (facultatif) : tableau de bord d'un seul projet de ce client.
+export function getClientReport(folderId, projectId = null) {
+  const params = projectId ? { project: projectId } : undefined;
+  return api.get(`/api/client-reports/folders/${folderId}`, { params }).then((res) => res.data);
 }
 
 export function saveClientBranding(folderId, branding) {

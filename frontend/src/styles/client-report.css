@@ -99,6 +99,7 @@
   text-transform: uppercase;
 }
 .cr-sec:first-child { margin-top: 0; }
+.cr-detail > .cr-sec--detail { margin-top: 26px; }
 .cr-sec::after { content: ''; flex: 1; height: 1px; background: #ddd; }
 .cr-n { font-size: 22px; letter-spacing: 0; }
 .cr-bar { width: 3px; height: 20px; background: var(--cr-accent); flex: none; }
@@ -155,6 +156,28 @@
 .cr-big { font-size: 24px; font-weight: 800; }
 .cr-detail-head h3 { flex: 1; margin: 0; font-size: 18px; }
 .cr-detail-head small { color: var(--cr-accent); font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; }
+/* Lien vers le tableau de bord d'un seul projet (masqué dans le PDF). */
+.cr-dash-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #cfc6cd;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--cr-brand);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cr-dash-link:hover,
+.cr-dash-link:focus-visible { border-color: var(--cr-brand); background: #f4f2f5; }
+.cr-dash-link svg { width: 14px; height: 14px; }
+/* Retour au rapport du client depuis le tableau de bord d'un projet (toujours visible). */
+.cr .lists-back.cr-back { display: flex; width: fit-content; }
 
 .cr-goal {
   position: relative;
@@ -393,6 +416,10 @@
 .cr-st-line { margin: 0; line-height: 1.75; overflow-wrap: anywhere; }
 /* Espace à droite (et non à gauche) : une pastille renvoyée à la ligne reste alignée sur le titre. */
 .cr-st-title { margin-right: 6px; color: #2b2230; }
+/* Titre de tâche cliquable (ouvre la tâche) ; dans le PDF c'est du simple texte. */
+.cr-task-link { color: inherit; text-decoration: none; border-radius: 3px; cursor: pointer; }
+.cr-task-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.cr-task-link:focus-visible { outline: 2px solid #256bff; outline-offset: 2px; }
 .cr-st-line .cr-badge { margin: 0 6px 0 0; }
 .cr-box--feedback .cr-st-title { font-weight: 700; }
 .cr-check { width: 18px; height: 18px; flex: none; display: grid; place-items: center; margin-top: 2px; border: 2px solid var(--cr-brand); border-radius: 4px; }
@@ -661,6 +688,9 @@
   .cr-plan-form textarea { font-size: 16px; }
   .cr-plan { padding: 14px 14px 14px 16px; }
   .cr-plan-count { flex-basis: 100%; }
+  /* Bouton « Tableau de bord » sous le nom du projet : le titre garde toute la largeur. */
+  .cr-detail-head { flex-wrap: wrap; row-gap: 8px; }
+  .cr-detail-head .cr-dash-link { flex-basis: 100%; justify-content: center; min-height: 40px; }
   .cr-plan-actions .btn-outline, .cr-plan-actions .btn { flex: 1; min-width: 0; justify-content: center; padding-inline: 12px; }
   .cr-kpis, .cr-projects, .cr-cols { grid-template-columns: 1fr; }
   /* Indicateurs : en saisie, le nom passe sur toute la largeur, Réalisé et Cible côte à côte dessous. */

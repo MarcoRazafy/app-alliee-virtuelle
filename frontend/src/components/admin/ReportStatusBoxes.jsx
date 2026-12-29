@@ -1,4 +1,16 @@
+import { Link, useLocation } from 'react-router-dom';
 import { IconChat, IconCheckCircle, IconChecklist, IconRefresh } from '../icons';
+
+/** Titre d'une tâche du rapport : lien vers la tâche à l'écran, simple texte dans le PDF. */
+export function ReportTaskTitle({ task, exporting }) {
+  const location = useLocation();
+  if (exporting) return task.title;
+  return (
+    <Link to={`/tasks/${task.id}`} state={{ backgroundLocation: location }} className="cr-task-link">
+      {task.title}
+    </Link>
+  );
+}
 
 const PRIORITY = {
   URGENT: { label: 'URGENT', tone: 'urgent' },
@@ -23,7 +35,7 @@ function linkLabel(kind, index, count) {
   return count > 1 ? `${base} ${index + 1}` : base;
 }
 
-function TaskLine({ task, kind }) {
+function TaskLine({ task, kind, exporting }) {
   const prio = PRIORITY[task.priority] || PRIORITY.NORMALE;
   const links = task.links || [];
   return (
@@ -32,7 +44,9 @@ function TaskLine({ task, kind }) {
       <div className="cr-st-body">
         <p className="cr-st-line">
           {STATUS_PILL[kind] && <span className={`cr-st-pill cr-st-pill--${kind}`}>{STATUS_PILL[kind]}</span>}
-          <span className="cr-st-title">{task.title}</span>
+          <span className="cr-st-title">
+            <ReportTaskTitle task={task} exporting={exporting} />
+          </span>
           {/* Priorité et échéance : seulement pour ce qui reste à faire. */}
           {kind !== 'done' && <span className={`cr-st-prio cr-st-prio--${prio.tone}`}>{prio.label}</span>}
           {kind !== 'done' && task.deadline && (
@@ -53,7 +67,7 @@ function TaskLine({ task, kind }) {
   );
 }
 
-function Box({ kind, icon, title, tasks }) {
+function Box({ kind, icon, title, tasks, exporting }) {
   return (
     <div className={`cr-box cr-box--${kind}`}>
       <h6>
@@ -65,7 +79,7 @@ function Box({ kind, icon, title, tasks }) {
       ) : (
         <ul className="cr-st-list">
           {tasks.map((t) => (
-            <TaskLine key={t.id} task={t} kind={kind} />
+            <TaskLine key={t.id} task={t} kind={kind} exporting={exporting} />
           ))}
         </ul>
       )}
@@ -78,17 +92,17 @@ function Box({ kind, icon, title, tasks }) {
  * et Retour attendu du client. Chaque tâche montre ses liens et sa note.
  * T(clé) rend le titre du cadre, modifiable en mode Personnaliser.
  */
-function ReportStatusBoxes({ project, T }) {
+function ReportStatusBoxes({ project, T, exporting = false }) {
   return (
     <>
       {/* Deux rangées séparées : le PDF peut couper la page entre elles sans casser la grille. */}
       <div className="cr-cols cr-boxes cr-avoid">
-        <Box kind="done" icon={<IconCheckCircle />} title={T('done')} tasks={project.done} />
-        <Box kind="doing" icon={<IconRefresh />} title={T('doing')} tasks={project.doing || []} />
+        <Box kind="done" icon={<IconCheckCircle />} title={T('done')} tasks={project.done} exporting={exporting} />
+        <Box kind="doing" icon={<IconRefresh />} title={T('doing')} tasks={project.doing || []} exporting={exporting} />
       </div>
       <div className="cr-cols cr-boxes cr-avoid">
-        <Box kind="planned" icon={<IconChecklist />} title={T('todo')} tasks={project.planned || project.todo} />
-        <Box kind="feedback" icon={<IconChat />} title={T('feedback')} tasks={project.feedback || []} />
+        <Box kind="planned" icon={<IconChecklist />} title={T('todo')} tasks={project.planned || project.todo} exporting={exporting} />
+        <Box kind="feedback" icon={<IconChat />} title={T('feedback')} tasks={project.feedback || []} exporting={exporting} />
       </div>
     </>
   );

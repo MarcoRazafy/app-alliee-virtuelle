@@ -102,6 +102,15 @@ test('détail : En cours / À faire / Retour attendu, triés par priorité puis 
   assert.strictEqual(p.planned[0].note, null);
 });
 
+test('tableau de bord d’un seul projet : chiffres, échéances et attentes de ce projet uniquement', () => {
+  const r = buildClientReport({ lists, tasks, today: '2026-12-24', onlyUnit: 'L2' });
+  assert.deepStrictEqual(r.projects.map((p) => p.id), ['L2']);
+  assert.deepStrictEqual(r.kpis, { done: 0, todo: 2, projects: 1, late: 1, waiting: 1 });
+  assert.deepStrictEqual(r.deadlines.map((t) => t.id), ['d', 'e']);
+  assert.deepStrictEqual(r.waiting.map((t) => t.id), ['d']);
+  assert.deepStrictEqual(buildClientReport({ lists, tasks, today: '2026-12-24', onlyUnit: 'inconnu' }).projects, []);
+});
+
 test('échéances triées par date et retard calculé', () => {
   const r = buildClientReport({ lists, tasks, today: '2026-12-24' });
   assert.deepStrictEqual(r.deadlines.map((t) => t.id), ['d', 'a', 'e']);

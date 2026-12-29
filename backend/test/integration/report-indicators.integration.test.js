@@ -106,6 +106,36 @@ test("l'admin écrit le plan d'action proposé ; vide l'efface ; trop long refus
   assert.equal(cleared.body.action_plan, null);
 });
 
+test('tableau de bord par projet : ?project= limite le rapport et les tâches à ce projet', async () => {
+  const { rows } = await db.query('SELECT folder_id FROM task_lists WHERE id = $1', [listId]);
+  const folderId = rows[0].folder_id;
+  const other = await db.query("INSERT INTO task_lists (folder_id, name) VALUES ($1, 'Autre projet') RETURNING id", [folderId]);
+  const employee = await db.query('SELECT id FROM users WHERE email = $1', [EMPLOYEE.email]);
+  const created = await request(app)
+    .post('/api/tasks')
+    .set(as(adminToken))
+    .send({ title: 'Tâche ailleurs', priority: 'NORMALE', deadline: '2099-02-01', assigned_to: employee.rows[0].id, list_id: other.rows[0].id });
+  assert.equal(created.status, 201);
+
+  const all = await request(app).get(`/api/client-reports/folders/${folderId}`).set(as(adminToken));
+  assert.equal(all.status, 200);
+  assert.ok(all.body.projects.length >= 2);
+
+  const one = await request(app).get(`/api/client-reports/folders/${folderId}?project=${listId}`).set(as(adminToken));
+  assert.equal(one.status, 200);
+  assert.deepEqual(one.body.projects.map((p) => p.id), [listId]);
+  assert.equal(one.body.kpis.projects, 1);
+  assert.ok(one.body.tasks.every((t) => t.project_id === listId));
+  assert.ok(!one.body.tasks.some((t) => t.title === 'Tâche ailleurs'));
+
+  const unknown = await request(app)
+    .get(`/api/client-reports/folders/${folderId}?project=00000000-0000-4000-8000-000000000000`)
+    .set(as(adminToken));
+  assert.equal(unknown.status, 404);
+  assert.equal((await request(app).get(`/api/client-reports/folders/${folderId}?project=abc`).set(as(adminToken))).status, 404);
+  assert.equal((await request(app).get(`/api/client-reports/folders/${folderId}?project=${listId}`).set(as(employeeToken))).status, 403);
+});
+
 test('un projet inconnu renvoie 404', async () => {
   const res = await request(app)
     .put('/api/client-reports/projects/00000000-0000-4000-8000-000000000000/indicators')
