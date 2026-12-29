@@ -206,6 +206,18 @@ export function deleteAttachment(taskId, fileId) {
   return api.delete(`/api/tasks/${taskId}/attachments/${fileId}`).then((res) => res.data);
 }
 
+export function getLinks(taskId) {
+  return api.get(`/api/tasks/${taskId}/links`).then((res) => res.data);
+}
+
+export function addLink(taskId, url) {
+  return api.post(`/api/tasks/${taskId}/links`, { url }).then((res) => res.data);
+}
+
+export function deleteLink(taskId, linkId) {
+  return api.delete(`/api/tasks/${taskId}/links/${linkId}`).then((res) => res.data);
+}
+
 export function updateComment(taskId, commentId, content) {
   return api.patch(`/api/tasks/${taskId}/comments/${commentId}`, { content }).then((res) => res.data);
 }

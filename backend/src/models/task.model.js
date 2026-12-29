@@ -639,6 +639,36 @@ async function deleteAttachment(attachmentId) {
   await db.query('DELETE FROM task_attachments WHERE id = $1', [attachmentId]);
 }
 
+async function findLinks(taskId) {
+  const result = await db.query(
+    `SELECT l.id, l.url, l.created_at, l.added_by, u.full_name AS added_by_name
+     FROM task_links l
+     LEFT JOIN users u ON u.id = l.added_by
+     WHERE l.task_id = $1
+     ORDER BY l.created_at DESC`,
+    [taskId]
+  );
+  return result.rows;
+}
+
+async function findLinkById(linkId) {
+  const result = await db.query('SELECT * FROM task_links WHERE id = $1', [linkId]);
+  return result.rows[0] || null;
+}
+
+async function createLink({ taskId, url, addedBy }) {
+  const result = await db.query(
+    `INSERT INTO task_links (task_id, url, added_by) VALUES ($1, $2, $3)
+     RETURNING id, url, created_at, added_by`,
+    [taskId, url, addedBy]
+  );
+  return result.rows[0];
+}
+
+async function deleteLink(linkId) {
+  await db.query('DELETE FROM task_links WHERE id = $1', [linkId]);
+}
+
 async function deleteTask(taskId, client = db) {
   await client.query('DELETE FROM tasks WHERE id = $1', [taskId]);
 }
@@ -912,6 +942,10 @@ module.exports = {
   findAttachmentById,
   createAttachment,
   deleteAttachment,
+  findLinks,
+  findLinkById,
+  createLink,
+  deleteLink,
   deleteTask,
   addManualTimelog,
   findLateTasks,

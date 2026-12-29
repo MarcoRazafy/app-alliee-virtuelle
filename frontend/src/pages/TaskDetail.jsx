@@ -5,6 +5,7 @@ import * as userService from '../services/userService';
 import * as avatarService from '../services/avatarService';
 import * as externalUserService from '../services/externalUserService';
 import AttachmentUpload from '../components/AttachmentUpload';
+import TaskLinks from '../components/TaskLinks';
 import CommentSection from '../components/CommentSection';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import AdminLayout from '../components/admin/AdminLayout';
@@ -806,6 +807,7 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                 )}
                 <div className="tk-prop-value tk-prop-value--block">
                   <AttachmentUpload taskId={id} canUpload={canAttach} inputId="tk-attach-input" hideTrigger />
+                  <TaskLinks taskId={id} canAdd={canAttach} />
                 </div>
               </div>
             </div>

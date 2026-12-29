@@ -47,6 +47,10 @@ router.post('/tasks/:id/attachments', handleSingleUpload, taskController.uploadA
 router.delete('/tasks/:id/attachments/:fileId', taskController.deleteAttachment);
 router.get('/attachments/:fileId/download', taskController.downloadAttachment);
 
+router.get('/tasks/:id/links', taskController.getLinks);
+router.post('/tasks/:id/links', taskController.addLink);
+router.delete('/tasks/:id/links/:linkId', taskController.deleteLink);
+
 router.post('/tasks', taskController.createTask);
 router.post('/tasks/move', taskController.moveTasks);
 router.post('/tasks/:id/validate', authMiddleware.requireRole('ADMIN'), taskController.validateTask);

@@ -7,7 +7,21 @@ const {
   isValidTitle,
   isFutureDate,
   isTodayOrFuture,
+  normalizeLink,
 } = require('../src/utils/validators');
+
+test('normalizeLink : garde les liens web, ajoute https:// si besoin, refuse le reste', () => {
+  assert.equal(normalizeLink('https://docs.google.com/document/d/abc'), 'https://docs.google.com/document/d/abc');
+  assert.equal(normalizeLink('  www.canva.com/design/x  '), 'https://www.canva.com/design/x');
+  assert.equal(normalizeLink('http://exemple.mg'), 'http://exemple.mg/');
+  assert.equal(normalizeLink('javascript:alert(1)'), null);
+  assert.equal(normalizeLink('ftp://serveur.test/fichier'), null);
+  assert.equal(normalizeLink('pas un lien'), null);
+  assert.equal(normalizeLink('motseul'), null);
+  assert.equal(normalizeLink(''), null);
+  assert.equal(normalizeLink(null), null);
+  assert.equal(normalizeLink(`https://a.test/${'x'.repeat(2001)}`), null);
+});
 
 test('isValidEmail : accepte un email correct, refuse le reste', () => {
   assert.equal(isValidEmail('marco@alliee.test'), true);

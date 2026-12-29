@@ -92,7 +92,7 @@ function AttachmentUpload({ taskId, canUpload, inputId, hideTrigger = false }) {
   }
 
   return (
-    <div>
+    <div className="attach-list">
       {canUpload && hideTrigger && (
         <input
           id={inputId}

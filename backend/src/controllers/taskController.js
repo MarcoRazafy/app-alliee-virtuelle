@@ -5,7 +5,7 @@ const userModel = require('../models/user.model');
 const externalUserModel = require('../models/externalUser.model');
 const extraTaskRequestModel = require('../models/extraTaskRequest.model');
 const mailService = require('../services/mail.service');
-const { isValidTitle, isValidPriority, isTodayOrFuture, isValidEmail } = require('../utils/validators');
+const { isValidTitle, isValidPriority, isTodayOrFuture, isValidEmail, normalizeLink } = require('../utils/validators');
 const { businessDayNow } = require('../utils/businessDay');
 const { FINISHED_STATUSES } = require('../utils/lateTasks');
 const { COMMENT_REACTIONS } = require('../utils/reactions');
@@ -1313,6 +1313,83 @@ async function uploadAttachment(req, res, next) {
   }
 }
 
+async function getLinks(req, res, next) {
+  try {
+    const { id } = req.params;
+    const task = await taskModel.findById(id);
+    if (!task) {
+      return res.status(404).json({ error: 'Tâche introuvable' });
+    }
+    if (!(await canAccessTask(task, req.user))) {
+      return res.status(403).json({ error: 'Accès refusé à cette tâche' });
+    }
+    res.status(200).json(await taskModel.findLinks(id));
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function addLink(req, res, next) {
+  try {
+    const { id } = req.params;
+    const task = await taskModel.findById(id);
+    if (!task) {
+      return res.status(404).json({ error: 'Tâche introuvable' });
+    }
+    if (!(await canAccessTask(task, req.user))) {
+      return res.status(403).json({ error: 'Accès refusé à cette tâche' });
+    }
+    const url = normalizeLink(req.body?.url);
+    if (!url) {
+      return res.status(400).json({ error: 'Lien invalide : collez une adresse web, par exemple https://…' });
+    }
+
+    const link = await taskModel.createLink({ taskId: id, url, addedBy: req.user.id });
+    await taskModel.recordAudit({
+      userId: req.user.id,
+      action: 'ADD_TASK_LINK',
+      entityType: 'task_link',
+      entityId: link.id,
+      details: { task_id: id, url },
+    });
+    res.status(201).json(link);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function deleteLink(req, res, next) {
+  try {
+    const { id, linkId } = req.params;
+    if (!isUuid(linkId)) {
+      return res.status(404).json({ error: 'Lien introuvable' });
+    }
+    const link = await taskModel.findLinkById(linkId);
+    if (!link || link.task_id !== id) {
+      return res.status(404).json({ error: 'Lien introuvable' });
+    }
+    const task = await taskModel.findById(id);
+    if (!task || !(await canAccessTask(task, req.user))) {
+      return res.status(403).json({ error: 'Accès refusé à cette tâche' });
+    }
+    if (req.user.role !== 'ADMIN' && link.added_by !== req.user.id) {
+      return res.status(403).json({ error: 'Vous ne pouvez supprimer que les liens que vous avez ajoutés.' });
+    }
+
+    await taskModel.deleteLink(linkId);
+    await taskModel.recordAudit({
+      userId: req.user.id,
+      action: 'DELETE_TASK_LINK',
+      entityType: 'task_link',
+      entityId: linkId,
+      details: { task_id: id, url: link.url },
+    });
+    res.status(200).json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function downloadAttachment(req, res, next) {
   try {
     const { fileId } = req.params;
@@ -1666,6 +1743,9 @@ module.exports = {
   uploadAttachment,
   downloadAttachment,
   deleteAttachment,
+  getLinks,
+  addLink,
+  deleteLink,
   deleteTask,
   updateTask,
   moveTasks,
