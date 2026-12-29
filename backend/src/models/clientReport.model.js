@@ -14,7 +14,7 @@ async function findClientFolder(folderId) {
 
 async function findProjectsOfClient(folderId) {
   const { rows } = await db.query(
-    `SELECT id, name, objective, project_id
+    `SELECT id, name, objective, indicators, action_plan, project_id
        FROM task_lists
       WHERE folder_id = $1 AND deleted_at IS NULL
       ORDER BY name ASC`,
@@ -27,14 +27,18 @@ async function findProjectsOfClient(folderId) {
 // au bout de 31 jours pour qu'il reste un point d'avancement et non un historique complet.
 async function findTasksOfClient(folderId) {
   const { rows } = await db.query(
-    `SELECT t.id, t.title, t.status, t.deadline::text AS deadline, t.waiting_client, t.list_id,
+    `SELECT t.id, t.title, t.status, t.priority, t.deadline::text AS deadline, t.waiting_client, t.list_id,
             u.full_name AS assigned_to_name,
+            n.content AS note,
+            COALESCE((SELECT json_agg(tl.url ORDER BY tl.created_at)
+                        FROM task_links tl WHERE tl.task_id = t.id), '[]'::json) AS links,
             (SELECT string_agg(e.full_name, ', ' ORDER BY lower(e.full_name))
                FROM task_external_assignees tea JOIN external_users e ON e.id = tea.external_user_id
               WHERE tea.task_id = t.id) AS external_names
        FROM tasks t
        JOIN task_lists l ON l.id = t.list_id AND l.deleted_at IS NULL
        LEFT JOIN users u ON u.id = t.assigned_to
+       LEFT JOIN task_notes n ON n.task_id = t.id
       WHERE l.folder_id = $1
         AND t.parent_task_id IS NULL
         AND (t.status NOT IN ('TERMINEE', 'CONFIRMEE') OR t.updated_at > now() - INTERVAL '31 days')
@@ -46,12 +50,36 @@ async function findTasksOfClient(folderId) {
 
 async function findClientProjects(folderId) {
   const { rows } = await db.query(
-    `SELECT id, name, objective FROM task_projects
+    `SELECT id, name, objective, indicators, action_plan FROM task_projects
       WHERE folder_id = $1 AND deleted_at IS NULL
       ORDER BY name ASC`,
     [folderId]
   );
   return rows;
+}
+
+/** Tableau « Indicateurs » d'un projet (kind 'project') ou d'une liste sans projet (kind 'list'). */
+async function updateIndicators(kind, id, indicators) {
+  const table = kind === 'project' ? 'task_projects' : 'task_lists';
+  const { rows } = await db.query(
+    `UPDATE ${table} SET indicators = $2::jsonb
+      WHERE id = $1 AND deleted_at IS NULL
+      RETURNING id, name, indicators`,
+    [id, JSON.stringify(indicators)]
+  );
+  return rows[0] || null;
+}
+
+/** « Plan d'action proposé » d'un projet (kind 'project') ou d'une liste sans projet (kind 'list'). */
+async function updateActionPlan(kind, id, actionPlan) {
+  const table = kind === 'project' ? 'task_projects' : 'task_lists';
+  const { rows } = await db.query(
+    `UPDATE ${table} SET action_plan = $2
+      WHERE id = $1 AND deleted_at IS NULL
+      RETURNING id, name, action_plan`,
+    [id, actionPlan]
+  );
+  return rows[0] || null;
 }
 
 async function updateProjectObjective(projectId, objective) {
@@ -143,6 +171,8 @@ module.exports = {
   findProjectsOfClient,
   findClientProjects,
   updateProjectObjective,
+  updateActionPlan,
+  updateIndicators,
   findTasksOfClient,
   updateBranding,
   updateLogo,

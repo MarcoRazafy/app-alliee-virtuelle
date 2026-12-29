@@ -6,6 +6,9 @@ import { IconDownload, IconPencil, IconSettings, IconUser } from '../icons';
 import { LOGO_ACCEPT, LOGO_FILE_TYPES, LOGO_MAX_LENGTH, processLogo, readAsDataUrl } from '../../utils/clientLogo';
 import { requestErrorMessage } from '../../utils/requestError';
 import { loadHtml2pdf, pdfErrorMessage } from '../../utils/pdfExport';
+import ReportIndicators from './ReportIndicators';
+import ReportStatusBoxes from './ReportStatusBoxes';
+import ReportActionPlan from './ReportActionPlan';
 import '../../styles/client-report.css';
 
 const LOGO_SIZE = { min: 24, max: 120, default: 44 };
@@ -23,7 +26,10 @@ const DEFAULT_TEXTS = {
   sec3: 'Le détail par projet',
   goal: 'OBJECTIF',
   done: 'FAIT',
-  todo: 'À FAIRE',
+  doing: 'EN COURS',
+  todo: 'À FAIRE · PAR ORDRE DE PRIORITÉ',
+  feedback: 'RETOUR ATTENDU · AVIS OU VALIDATION CLIENT REQUIS',
+  plan: 'PLAN D’ACTION PROPOSÉ',
   waitingBadge: 'À VALIDER',
 };
 const PRESETS = [
@@ -43,6 +49,12 @@ const STATUS_LABEL = {
 function mixWithWhite(hex, weight) {
   const n = parseInt(hex.slice(1), 16);
   const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * weight));
+  return `rgb(${ch.join(',')})`;
+}
+
+function mixWithBlack(hex, weight) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c * (1 - weight)));
   return `rgb(${ch.join(',')})`;
 }
 
@@ -204,6 +216,9 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
       '--cr-brand': branding.brand,
       '--cr-accent': branding.accent,
       '--cr-soft': mixWithWhite(branding.brand, 0.9),
+      // Fond très clair et texte plus foncé de la couleur d'accent (cadre « Retour attendu », liens).
+      '--cr-accent-tint': mixWithWhite(branding.accent, 0.92),
+      '--cr-accent-ink': mixWithBlack(branding.accent, 0.35),
       '--cr-logo-h': `${branding.logo_size}px`,
       '--cr-logo-foot-h': `${Math.min(48, Math.round(branding.logo_size * 0.6))}px`,
     }),
@@ -685,37 +700,9 @@ function ClientReport({ folderId, refreshKey = 0, onOpenProject, onBrandingSaved
                           </button>
                         )
                       )}
-                      <div className="cr-cols cr-avoid">
-                        <div className="cr-col cr-col--done">
-                          <h6>{T('done')}</h6>
-                          {p.done.length === 0 && <p className="cr-col-empty">Rien de terminé ces 31 derniers jours.</p>}
-                          {p.done.map((t) => (
-                            <div key={t.id} className="cr-item">
-                              <span className="cr-check" />
-                              <span>{t.title}</span>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="cr-col cr-col--todo">
-                          <h6>{T('todo')}</h6>
-                          {p.todo.length === 0 && <p className="cr-col-empty">Tout est fait.</p>}
-                          {p.todo.map((t) => (
-                            <div key={t.id} className="cr-item">
-                              <span className="cr-check" />
-                              <span>
-                                {t.title}
-                                {t.deadline && (
-                                  <span className={`cr-badge${t.late ? ' cr-badge--late' : ''}`}>
-                                    {t.late ? 'EN RETARD · ' : ''}
-                                    {shortDate(t.deadline).toUpperCase()}
-                                  </span>
-                                )}
-                                {t.waiting_client && <span className="cr-badge cr-badge--wait">EN ATTENTE DE VOUS</span>}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
+                      <ReportIndicators project={p} exporting={exporting} onSaved={load} />
+                      <ReportStatusBoxes project={p} T={T} />
+                      <ReportActionPlan project={p} title={T('plan')} exporting={exporting} onSaved={load} />
                     </section>
                   ))}
 

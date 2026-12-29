@@ -210,16 +210,194 @@
 }
 .cr-goal-form div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 
-.cr-col { padding: 14px 16px; border-radius: 12px; }
-.cr-col--done { background: var(--cr-soft); }
-.cr-col--todo { border: 2px solid var(--cr-brand); }
-.cr-col h6 { margin: 0 0 10px; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; }
-.cr-col--todo h6 { color: var(--cr-accent); }
+/* ---------- Indicateurs (sous l'objectif) ---------- */
+.cr-ind { margin-bottom: 14px; }
+.cr-ind-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.cr-ind-table th,
+.cr-ind-table td { padding: 11px 12px; text-align: left; vertical-align: top; overflow-wrap: break-word; hyphens: auto; }
+.cr-ind-table thead th {
+  padding-top: 6px;
+  border-bottom: 2px solid var(--cr-brand);
+  color: var(--cr-brand);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cr-ind-table thead th:first-child,
+.cr-ind-table tbody th { width: 50%; }
+.cr-ind-table tbody th { font-weight: 700; color: #1f2533; }
+.cr-ind-table tbody tr { border-bottom: 1px solid #e3e6ec; }
+.cr-ind-table tbody td { color: #3b4250; }
+.cr-ind-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-top: 6px;
+  padding: 0 10px;
+  border: 1px dashed #cfc6cd;
+  border-radius: 8px;
+  background: none;
+  color: #6b5d68;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cr-ind-edit:hover,
+.cr-ind-edit:focus-visible { border-color: var(--cr-accent); color: var(--cr-brand); }
+.cr-ind-edit svg { width: 13px; height: 13px; }
+
+.cr-ind-form { margin-bottom: 14px; padding: 12px; border: 2px solid var(--cr-brand); border-radius: 12px; }
+.cr-ind-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 36px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cr-ind-row--head span {
+  color: var(--cr-brand);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cr-ind-row input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #cfd5df;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2533;
+  font: inherit;
+  font-size: 13px;
+}
+.cr-ind-cell { min-width: 0; }
+.cr-ind-cap { display: none; }
+.cr-ind-row input:focus { outline: 2px solid #256bff; outline-offset: 0; border-color: transparent; }
+.cr-ind-remove {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #9aa1ad;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.cr-ind-remove:hover,
+.cr-ind-remove:focus-visible { background: #fdecec; color: #b91c1c; }
+.cr-ind-addrow {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #256bff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cr-ind-addrow:hover { text-decoration: underline; }
+.cr-ind-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+/* La feuille du rapport reste blanche, même en thème sombre : « Annuler » doit rester lisible. */
+.cr-goal-form .btn-outline,
+.cr-ind-form .btn-outline,
+.cr-plan-form .btn-outline { color: #2b2230; border-color: #cfc6cd; }
+.cr-goal-form .btn-outline:hover,
+.cr-ind-form .btn-outline:hover,
+.cr-plan-form .btn-outline:hover { color: var(--cr-brand); border-color: var(--cr-brand); background: #f4f2f5; }
+
+/* ---------- Plan d'action proposé (en bas du détail d'un projet) ---------- */
+.cr-plan-add { margin-bottom: 4px; }
+.cr-plan {
+  padding: 16px 18px;
+  border: 2px solid var(--cr-brand);
+  border-left: 6px solid var(--cr-accent);
+  border-radius: 14px;
+  background: #fff;
+}
+.cr-plan h6 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--cr-brand);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+}
+.cr-plan h6 svg { width: 16px; height: 16px; flex: none; color: var(--cr-accent); }
+.cr-plan-text { margin: 0; color: #2b2230; font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cr-plan-form { padding: 12px; border: 2px solid var(--cr-brand); border-radius: 12px; }
+.cr-plan-form label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--cr-brand);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cr-plan-form textarea {
+  width: 100%;
+  min-height: 130px;
+  padding: 10px 12px;
+  border: 1px solid #cfd5df;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2533;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  resize: vertical;
+}
+.cr-plan-form textarea:focus { outline: 2px solid #256bff; outline-offset: 0; border-color: transparent; }
+.cr-plan-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.cr-plan-count { margin-right: auto; color: #8a7d87; font-size: 12px; }
+
+/* ---------- Détail d'un projet : 4 cadres (Fait, En cours, À faire, Retour attendu) ---------- */
+.cr-boxes { margin-bottom: 12px; }
+.cr-box { min-width: 0; padding: 16px 18px; border: 2px solid transparent; border-radius: 14px; background: #fff; }
+.cr-box--done { background: var(--cr-soft); }
+.cr-box--doing { border-color: var(--cr-brand); }
+.cr-box--planned { border-color: #c9c2c7; background: #fbfafb; }
+.cr-box--feedback { border-color: var(--cr-accent); background: var(--cr-accent-tint); }
+.cr-box h6 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--cr-brand);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.35;
+}
+.cr-box h6 svg { width: 16px; height: 16px; flex: none; }
+.cr-box--done h6 svg { color: #15803d; }
+.cr-box--doing h6 { color: #2f54c9; }
+.cr-box--feedback h6 { color: var(--cr-accent-ink); }
+.cr-box--feedback h6 svg { color: var(--cr-accent); }
 .cr-col-empty { margin: 0; color: #8a7d87; font-size: 12px; }
-.cr-item { display: flex; gap: 10px; margin-bottom: 9px; font-size: 13px; line-height: 1.45; }
-.cr-check { width: 18px; height: 18px; flex: none; display: grid; place-items: center; margin-top: 1px; border-radius: 4px; }
-.cr-col--done .cr-check { background: var(--cr-brand); }
-.cr-col--done .cr-check::after {
+.cr-st-list { margin: 0; padding: 0; list-style: none; }
+.cr-st-item { display: flex; gap: 10px; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+.cr-st-item:last-child { margin-bottom: 0; }
+.cr-st-body { min-width: 0; flex: 1; }
+.cr-st-line { margin: 0; line-height: 1.75; overflow-wrap: anywhere; }
+/* Espace à droite (et non à gauche) : une pastille renvoyée à la ligne reste alignée sur le titre. */
+.cr-st-title { margin-right: 6px; color: #2b2230; }
+.cr-st-line .cr-badge { margin: 0 6px 0 0; }
+.cr-box--feedback .cr-st-title { font-weight: 700; }
+.cr-check { width: 18px; height: 18px; flex: none; display: grid; place-items: center; margin-top: 2px; border: 2px solid var(--cr-brand); border-radius: 4px; }
+.cr-box--done .cr-check { background: var(--cr-brand); }
+.cr-box--done .cr-check::after {
   content: '';
   width: 8px;
   height: 4px;
@@ -227,7 +405,47 @@
   border-left: 2px solid #fff;
   transform: rotate(-45deg) translate(1px, -1px);
 }
-.cr-col--todo .cr-check { border: 2px solid var(--cr-accent); }
+.cr-box--feedback .cr-check { border-color: var(--cr-accent); background: #fff; }
+.cr-st-pill {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.cr-st-pill--doing { background: #e4ebfb; color: #2f54c9; }
+.cr-st-pill--planned { background: #ece8eb; color: #5b5058; }
+.cr-st-pill--feedback { background: var(--cr-accent); color: #fff; }
+.cr-st-prio {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  border: 1px solid #cfc6cd;
+  border-radius: 6px;
+  color: #5b5058;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.cr-st-prio--urgent { border-color: #b91c1c; background: #b91c1c; color: #fff; }
+.cr-st-prio--high { border-color: var(--cr-accent); color: var(--cr-accent-ink); }
+.cr-st-prio--low { color: #8a7d87; }
+.cr-st-link { margin-right: 10px; color: var(--cr-accent-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.cr-st-link:hover { color: var(--cr-brand); }
+.cr-st-note {
+  margin: 5px 0 0;
+  padding: 3px 0 3px 10px;
+  border-left: 3px solid var(--cr-accent);
+  color: #5b5058;
+  font-size: 12px;
+  font-style: italic;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .cr-badge {
   display: inline-block;
   margin-left: 6px;
@@ -241,7 +459,6 @@
   white-space: nowrap;
 }
 .cr-badge--late { background: #b91c1c; }
-.cr-badge--wait { background: var(--cr-brand); }
 
 .cr-wait {
   display: flex;
@@ -440,7 +657,21 @@
 .cr-tasks input[type='checkbox'] { width: 18px; height: 18px; cursor: pointer; }
 
 @media (max-width: 760px) {
+  /* Plan d'action : 16 px évite le zoom automatique d'iOS pendant la saisie. */
+  .cr-plan-form textarea { font-size: 16px; }
+  .cr-plan { padding: 14px 14px 14px 16px; }
+  .cr-plan-count { flex-basis: 100%; }
+  .cr-plan-actions .btn-outline, .cr-plan-actions .btn { flex: 1; min-width: 0; justify-content: center; padding-inline: 12px; }
   .cr-kpis, .cr-projects, .cr-cols { grid-template-columns: 1fr; }
+  /* Indicateurs : en saisie, le nom passe sur toute la largeur, Réalisé et Cible côte à côte dessous. */
+  .cr-ind-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; padding-bottom: 8px; border-bottom: 1px solid #e3e6ec; }
+  .cr-ind-row--head { display: none; }
+  .cr-ind-row .cr-ind-label { grid-column: 1 / -1; }
+  .cr-ind-cap { display: block; margin-bottom: 3px; color: var(--cr-brand); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .cr-ind-remove { align-self: end; margin-bottom: 1px; }
+  .cr-ind-table th, .cr-ind-table td { padding: 9px 6px; }
+  .cr-ind-table td { font-size: 12px; }
+  .cr-ind-table thead th:first-child, .cr-ind-table tbody th { width: 38%; }
   .cr-dates { grid-template-columns: 1fr 1fr; }
   .cr-body { padding: 20px; }
   .cr-cm { position: static; transform: none; margin: 6px auto; width: max-content; max-width: 100%; flex-wrap: wrap; white-space: normal; }

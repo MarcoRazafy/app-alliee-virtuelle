@@ -84,6 +84,18 @@ export function saveProjectObjective(id, objective, kind = 'list') {
   return api.put(`/api/client-reports/${path}/${id}/objective`, { objective }).then((res) => res.data);
 }
 
+// Tableau « Indicateurs » sous l'objectif : [{ label, done, target }].
+export function saveProjectIndicators(id, indicators, kind = 'list') {
+  const path = kind === 'project' ? 'projects' : 'lists';
+  return api.put(`/api/client-reports/${path}/${id}/indicators`, { indicators }).then((res) => res.data);
+}
+
+// « Plan d'action proposé » en bas du détail d'un projet : texte libre (null ou vide l'efface).
+export function saveProjectActionPlan(id, actionPlan, kind = 'list') {
+  const path = kind === 'project' ? 'projects' : 'lists';
+  return api.put(`/api/client-reports/${path}/${id}/action-plan`, { action_plan: actionPlan }).then((res) => res.data);
+}
+
 export function setTaskWaitingClient(taskId, waiting) {
   return api.put(`/api/client-reports/tasks/${taskId}/waiting`, { waiting }).then((res) => res.data);
 }

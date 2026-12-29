@@ -1,6 +1,59 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { buildClientReport, parseBranding, parseLogo, decodeLogo } = require('../src/utils/clientReport');
+const { buildClientReport, parseBranding, parseLogo, decodeLogo, parseIndicators, parseActionPlan } = require('../src/utils/clientReport');
+
+test('parseIndicators : nettoie les lignes, ignore les vides, exige un nom', () => {
+  const ok = parseIndicators([
+    { label: ' 1. Résultat final  (Ventes) ', done: '[X] ventes', target: '[12] ventes' },
+    { label: '', done: ' ', target: '' },
+    { label: '2. Opportunités', done: null, target: '50 appels' },
+  ]);
+  assert.deepStrictEqual(ok.value, [
+    { label: '1. Résultat final (Ventes)', done: '[X] ventes', target: '[12] ventes' },
+    { label: '2. Opportunités', done: '', target: '50 appels' },
+  ]);
+  assert.deepStrictEqual(parseIndicators([]).value, []);
+  assert.ok(parseIndicators([{ label: '', done: '3', target: '' }]).error);
+  assert.ok(parseIndicators([{ label: 'x'.repeat(121) }]).error);
+  assert.ok(parseIndicators([{ label: 'A', done: 3 }]).error);
+  assert.ok(parseIndicators('pas un tableau').error);
+  assert.ok(parseIndicators(Array.from({ length: 21 }, (_, i) => ({ label: `L${i}` }))).error);
+});
+
+test('parseActionPlan : garde les lignes, nettoie les blancs, vide = null, limite 2000', () => {
+  assert.deepStrictEqual(parseActionPlan('  1. Relancer le client  \r\n\r\n\r\n\r\n2. Valider la maquette \n'), {
+    value: '1. Relancer le client\n\n2. Valider la maquette',
+  });
+  assert.deepStrictEqual(parseActionPlan('   \n '), { value: null });
+  assert.deepStrictEqual(parseActionPlan(null), { value: null });
+  assert.ok(parseActionPlan(42).error);
+  assert.ok(parseActionPlan('x'.repeat(2001)).error);
+  assert.strictEqual(parseActionPlan('x'.repeat(2000)).value.length, 2000);
+});
+
+test('le rapport reprend le plan d’action de chaque projet', () => {
+  const r = buildClientReport({
+    projects: [{ id: 'P1', name: 'Site', action_plan: 'Relancer' }],
+    lists: [{ id: 'L1', name: 'Pages', project_id: 'P1' }, { id: 'L2', name: 'Seule' }],
+    tasks: [],
+    today: '2026-12-24',
+  });
+  assert.deepStrictEqual(r.projects.map((p) => p.action_plan), ['Relancer', '']);
+});
+
+test('le rapport reprend les indicateurs de chaque projet', () => {
+  const r = buildClientReport({
+    projects: [{ id: 'P1', name: 'Lancement', objective: 'Ouvrir', indicators: [{ label: 'Ventes', done: '3', target: '12' }] }],
+    lists: [
+      { id: 'L1', name: 'Contenu', project_id: 'P1' },
+      { id: 'L2', name: 'Seule', indicators: null },
+    ],
+    tasks: [],
+    today: '2026-12-29',
+  });
+  assert.deepStrictEqual(r.projects[0].indicators, [{ label: 'Ventes', done: '3', target: '12' }]);
+  assert.deepStrictEqual(r.projects[1].indicators, []);
+});
 
 const lists = [
   { id: 'L1', name: 'Vision Focus', objective: 'Plateforme prête' },
@@ -24,6 +77,29 @@ test('Fait = Terminée/Confirmée, À faire = le reste, par projet', () => {
   assert.strictEqual(vf.objective, 'Plateforme prête');
   assert.strictEqual(r.projects[2].percent, 0);
   assert.deepStrictEqual(r.kpis, { done: 2, todo: 3, projects: 3, late: 1, waiting: 1 });
+});
+
+test('détail : En cours / À faire / Retour attendu, triés par priorité puis échéance', () => {
+  const own = [
+    { id: 'p1', title: 'Sans date', status: 'VALIDEE', priority: 'HAUTE', deadline: null, list_id: 'L1' },
+    { id: 'p2', title: 'Normale tôt', status: 'VALIDEE', priority: 'NORMALE', deadline: '2027-01-02', list_id: 'L1' },
+    { id: 'p3', title: 'Haute tard', status: 'DECLAREE', priority: 'HAUTE', deadline: '2027-02-01', list_id: 'L1' },
+    { id: 'p4', title: 'Urgente', status: 'VALIDEE', priority: 'URGENT', deadline: '2027-03-01', list_id: 'L1' },
+    { id: 'p5', title: 'Haute tôt', status: 'VALIDEE', priority: 'HAUTE', deadline: '2027-01-15', list_id: 'L1' },
+    { id: 'c1', title: 'En cours', status: 'EN_COURS', priority: 'FAIBLE', deadline: null, list_id: 'L1',
+      note: 'Brouillon envoyé', links: ['https://docs.example.com/d'] },
+    { id: 'w1', title: 'À valider', status: 'EN_COURS', priority: 'NORMALE', deadline: '2027-01-05', list_id: 'L1', waiting_client: true },
+    { id: 'f1', title: 'Fini', status: 'CONFIRMEE', priority: 'URGENT', deadline: '2026-12-01', list_id: 'L1' },
+  ];
+  const [p] = buildClientReport({ lists: [lists[0]], tasks: own, today: '2026-12-24' }).projects;
+  assert.deepStrictEqual(p.planned.map((t) => t.id), ['p4', 'p5', 'p3', 'p1', 'p2']);
+  assert.deepStrictEqual(p.doing.map((t) => t.id), ['c1']);
+  assert.deepStrictEqual(p.feedback.map((t) => t.id), ['w1']);
+  assert.deepStrictEqual(p.done.map((t) => t.id), ['f1']);
+  assert.strictEqual(p.doing[0].note, 'Brouillon envoyé');
+  assert.deepStrictEqual(p.doing[0].links, ['https://docs.example.com/d']);
+  assert.deepStrictEqual(p.planned[0].links, []);
+  assert.strictEqual(p.planned[0].note, null);
 });
 
 test('échéances triées par date et retard calculé', () => {

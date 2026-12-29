@@ -12,6 +12,8 @@ router.get('/client-reports/folders/:id/logo', authMiddleware, requireAdmin, cli
 router.put('/client-reports/folders/:id/logo', authMiddleware, requireAdmin, clientReportController.updateLogo);
 router.put('/client-reports/spaces/:id', authMiddleware, requireAdmin, clientReportController.setClientSpace);
 router.put('/client-reports/:kind(lists|projects)/:id/objective', authMiddleware, requireAdmin, clientReportController.updateObjective);
+router.put('/client-reports/:kind(lists|projects)/:id/indicators', authMiddleware, requireAdmin, clientReportController.updateIndicators);
+router.put('/client-reports/:kind(lists|projects)/:id/action-plan', authMiddleware, requireAdmin, clientReportController.updateActionPlan);
 router.put('/client-reports/tasks/:id/waiting', authMiddleware, requireAdmin, clientReportController.setWaiting);
 
 module.exports = router;

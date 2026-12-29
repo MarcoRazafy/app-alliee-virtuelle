@@ -3,20 +3,37 @@
 
 const DONE_STATUSES = new Set(['TERMINEE', 'CONFIRMEE']);
 const UPCOMING_LIMIT = 4;
+// Ordre du cadre « À faire » : la priorité la plus haute d'abord.
+const PRIORITY_RANK = { URGENT: 0, HAUTE: 1, NORMALE: 2, FAIBLE: 3 };
 
 function toTaskItem(task, today) {
   return {
     id: task.id,
     title: task.title,
     status: task.status,
+    priority: task.priority || 'NORMALE',
     deadline: task.deadline,
     late: !DONE_STATUSES.has(task.status) && Boolean(task.deadline) && task.deadline < today,
     waiting_client: Boolean(task.waiting_client),
+    note: task.note || null,
+    links: Array.isArray(task.links) ? task.links : [],
   };
 }
 
 function byDeadline(a, b) {
   return String(a.deadline || '').localeCompare(String(b.deadline || ''));
+}
+
+/** Priorité d'abord, puis échéance la plus proche (les tâches sans date à la fin), puis titre. */
+function byPriorityThenDeadline(a, b) {
+  const rank = (t) => PRIORITY_RANK[t.priority] ?? 4;
+  if (rank(a) !== rank(b)) return rank(a) - rank(b);
+  if (a.deadline !== b.deadline) {
+    if (!a.deadline) return 1;
+    if (!b.deadline) return -1;
+    return a.deadline < b.deadline ? -1 : 1;
+  }
+  return String(a.title).localeCompare(String(b.title), 'fr');
 }
 
 /**
@@ -30,11 +47,21 @@ function reportUnits(projects = [], lists = []) {
     kind: 'project',
     name: p.name,
     objective: p.objective || '',
+    indicators: Array.isArray(p.indicators) ? p.indicators : [],
+    action_plan: p.action_plan || '',
     list_ids: lists.filter((l) => l.project_id === p.id).map((l) => l.id),
   }));
   for (const l of lists) {
     if (!l.project_id || !known.has(l.project_id)) {
-      units.push({ id: l.id, kind: 'list', name: l.name, objective: l.objective || '', list_ids: [l.id] });
+      units.push({
+        id: l.id,
+        kind: 'list',
+        name: l.name,
+        objective: l.objective || '',
+        indicators: Array.isArray(l.indicators) ? l.indicators : [],
+        action_plan: l.action_plan || '',
+        list_ids: [l.id],
+      });
     }
   }
   const listUnit = new Map();
@@ -48,12 +75,16 @@ function buildClientReport({ projects: clientProjects = [], lists, tasks, today 
     const ids = new Set(unit.list_ids);
     const own = tasks.filter((t) => ids.has(t.list_id)).map((t) => toTaskItem(t, today));
     const done = own.filter((t) => DONE_STATUSES.has(t.status));
-    const todo = own.filter((t) => !DONE_STATUSES.has(t.status)).sort(byDeadline);
+    const todo = own.filter((t) => !DONE_STATUSES.has(t.status)).sort(byPriorityThenDeadline);
     const total = done.length + todo.length;
     return {
       ...unit,
       done,
       todo,
+      // Les cadres du détail : En cours, À faire (par priorité) et Retour attendu du client.
+      doing: todo.filter((t) => !t.waiting_client && t.status === 'EN_COURS'),
+      planned: todo.filter((t) => !t.waiting_client && t.status !== 'EN_COURS'),
+      feedback: todo.filter((t) => t.waiting_client),
       percent: total === 0 ? 0 : Math.round((done.length / total) * 100),
     };
   });
@@ -79,7 +110,7 @@ function buildClientReport({ projects: clientProjects = [], lists, tasks, today 
 // Textes fixes du rapport que l'admin peut réécrire pour chaque client.
 const REPORT_TEXT_KEYS = new Set([
   'subtitle', 'title', 'overview', 'kpiDone', 'kpiTodo', 'sec1', 'sec2', 'sec3',
-  'goal', 'done', 'todo', 'waitingTitle', 'waitingBadge',
+  'goal', 'done', 'doing', 'todo', 'feedback', 'plan', 'waitingTitle', 'waitingBadge',
 ]);
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -140,4 +171,58 @@ function parseBranding(body = {}) {
   return { value };
 }
 
-module.exports = { buildClientReport, reportUnits, parseBranding, parseLogo, decodeLogo, DONE_STATUSES, REPORT_TEXT_KEYS };
+const INDICATORS_MAX_ROWS = 20;
+const INDICATOR_LIMITS = { label: 120, done: 60, target: 60 };
+
+/**
+ * Tableau « Indicateurs » d'un projet, saisi à la main : [{ label, done, target }].
+ * Les lignes entièrement vides sont ignorées ; une ligne remplie doit avoir un indicateur.
+ */
+function parseIndicators(raw) {
+  if (!Array.isArray(raw)) return { error: 'Indicateurs invalides' };
+  const value = [];
+  for (const row of raw) {
+    if (!row || typeof row !== 'object' || Array.isArray(row)) return { error: 'Indicateurs invalides' };
+    const clean = {};
+    for (const [key, max] of Object.entries(INDICATOR_LIMITS)) {
+      const v = row[key];
+      if (v !== null && v !== undefined && typeof v !== 'string') return { error: 'Indicateurs invalides' };
+      clean[key] = (v || '').replace(/\s+/g, ' ').trim();
+      if (clean[key].length > max) return { error: `Un indicateur dépasse ${max} caractères` };
+    }
+    if (!clean.label && !clean.done && !clean.target) continue;
+    if (!clean.label) return { error: 'Chaque ligne remplie doit avoir un nom d’indicateur' };
+    value.push(clean);
+  }
+  if (value.length > INDICATORS_MAX_ROWS) return { error: `${INDICATORS_MAX_ROWS} lignes maximum` };
+  return { value };
+}
+
+const ACTION_PLAN_MAX = 2000;
+
+/** « Plan d'action proposé » écrit à la main : texte libre, lignes gardées ; renvoie { value } ou { error }. */
+function parseActionPlan(raw) {
+  if (raw === null || raw === undefined) return { value: null };
+  if (typeof raw !== 'string') return { error: 'Plan d’action invalide' };
+  const text = raw
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/\s+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  if (text.length > ACTION_PLAN_MAX) return { error: `Plan d’action trop long (${ACTION_PLAN_MAX} caractères maximum)` };
+  return { value: text || null };
+}
+
+module.exports = {
+  buildClientReport,
+  reportUnits,
+  parseBranding,
+  parseLogo,
+  decodeLogo,
+  parseIndicators,
+  parseActionPlan,
+  DONE_STATUSES,
+  REPORT_TEXT_KEYS,
+};

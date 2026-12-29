@@ -1,6 +1,14 @@
 const clientReportModel = require('../models/clientReport.model');
 const taskModel = require('../models/task.model');
-const { buildClientReport, reportUnits, parseBranding, parseLogo, decodeLogo } = require('../utils/clientReport');
+const {
+  buildClientReport,
+  reportUnits,
+  parseBranding,
+  parseLogo,
+  decodeLogo,
+  parseIndicators,
+  parseActionPlan,
+} = require('../utils/clientReport');
 const { businessDayNow } = require('../utils/businessDay');
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -179,6 +187,38 @@ async function updateObjective(req, res, next) {
   }
 }
 
+// Tableau « Indicateurs » sous l'objectif : lignes saisies à la main par l'admin.
+async function updateIndicators(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Projet')) return;
+    const parsed = parseIndicators(req.body?.indicators);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const kind = req.params.kind === 'projects' ? 'project' : 'list';
+    const updated = await clientReportModel.updateIndicators(kind, id, parsed.value);
+    if (!updated) return res.status(404).json({ error: 'Projet introuvable' });
+    res.status(200).json(updated);
+  } catch (err) {
+    next(err);
+  }
+}
+
+// « Plan d'action proposé » en bas du détail d'un projet : texte libre écrit par l'admin.
+async function updateActionPlan(req, res, next) {
+  try {
+    const { id } = req.params;
+    if (badId(res, id, 'Projet')) return;
+    const parsed = parseActionPlan(req.body?.action_plan);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const kind = req.params.kind === 'projects' ? 'project' : 'list';
+    const updated = await clientReportModel.updateActionPlan(kind, id, parsed.value);
+    if (!updated) return res.status(404).json({ error: 'Projet introuvable' });
+    res.status(200).json(updated);
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function setWaiting(req, res, next) {
   try {
     const { id } = req.params;
@@ -194,4 +234,14 @@ async function setWaiting(req, res, next) {
   }
 }
 
-module.exports = { getReport, updateBranding, getLogo, updateLogo, setClientSpace, updateObjective, setWaiting };
+module.exports = {
+  getReport,
+  updateBranding,
+  getLogo,
+  updateLogo,
+  setClientSpace,
+  updateObjective,
+  updateIndicators,
+  updateActionPlan,
+  setWaiting,
+};
