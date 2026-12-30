@@ -164,18 +164,37 @@ function ReportLogo({ branding, clientName }) {
 }
 
 /**
+ * Colle le pied de page en bas de la dernière page du PDF : ajoute un espace blanc juste avant lui.
+ * container : copie de la feuille que html2pdf va capturer ; pageHeight : hauteur d'une page, en pixels.
+ */
+function pinFooterToPageBottom(container, pageHeight) {
+  const foot = container.querySelector('.cr-foot');
+  if (!foot) return;
+  const used = (foot.getBoundingClientRect().bottom - container.getBoundingClientRect().top) % pageHeight;
+  // 2 px de marge : un arrondi ne doit pas ajouter une page blanche.
+  const gap = Math.floor(pageHeight - used) - 2;
+  if (used === 0 || gap <= 0) return;
+  const spacer = document.createElement('div');
+  spacer.style.height = `${gap}px`;
+  foot.before(spacer);
+}
+
+/**
  * Rapport « État des projets » d'un client ; avec projectId, tableau de bord de ce seul projet.
  * onOpenDashboard(projet) ouvre le tableau de bord d'un projet ; onBack revient au rapport du client.
  */
 function ClientReport({ folderId, projectId = null, refreshKey = 0, onOpenProject, onOpenDashboard, onBack, onBrandingSaved }) {
   const location = useLocation();
   const paperRef = useRef(null);
+  const stageRef = useRef(null);
   const customizingRef = useRef(false);
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [tab, setTab] = useState('report');
   const [customizing, setCustomizing] = useState(false);
   const [exporting, setExporting] = useState(false);
+  // PDF d'un client : tableau de bord de chaque projet, chargé au moment du téléchargement.
+  const [exportReports, setExportReports] = useState(null);
   const [branding, setBranding] = useState(DEFAULT_BRANDING);
   const [savedBranding, setSavedBranding] = useState(DEFAULT_BRANDING);
   const [editingObjective, setEditingObjective] = useState(null);
@@ -320,25 +339,45 @@ function ClientReport({ folderId, projectId = null, refreshKey = 0, onOpenProjec
     setExporting(true);
     const pdfName = projectMode ? `Etat_du_projet_${clientName}_${projectName}` : `Etat_des_projets_${clientName}`;
     try {
+      // PDF d'un client : chaque projet a ses propres pages, avec son en-tête et son pied de page.
+      if (!projectMode && data.projects.length > 0) {
+        const reports = await Promise.all(data.projects.map((p) => hierarchyService.getClientReport(folderId, p.id)));
+        setExportReports(reports);
+      }
       // Laisse React afficher l'en-tête et le pied de page avant la capture.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const html2pdf = await loadHtml2pdf();
-      await html2pdf()
-        .set({
-          margin: [0, 0, 0, 0],
-          filename: `${pdfName.replace(/[^\p{L}\p{N}]+/gu, '_')}.pdf`,
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css', 'legacy'], avoid: ['.cr-avoid'] },
-        })
-        .from(paperRef.current)
-        .save();
+      // Une feuille par projet dans le PDF d'un client, sinon la feuille affichée.
+      const sheets = [...stageRef.current.querySelectorAll(':scope > .cr-paper')];
+      let worker = html2pdf().set({
+        margin: [0, 0, 0, 0],
+        filename: `${pdfName.replace(/[^\p{L}\p{N}]+/gu, '_')}.pdf`,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        // Le pied de page n'est jamais coupé en deux.
+        pagebreak: { mode: ['css', 'legacy'], avoid: ['.cr-avoid', '.cr-foot'] },
+      });
+      sheets.forEach((sheet, i) => {
+        // Chaque feuille commence sur une nouvelle page.
+        if (i > 0) worker = worker.get('pdf').then((pdf) => pdf.addPage());
+        worker = worker
+          .from(sheet)
+          .toContainer()
+          // « function » : html2pdf passe son état (copie de la feuille, taille de page) dans this.
+          .then(function pinFooter() {
+            pinFooterToPageBottom(this.prop.container, this.prop.pageSize.inner.px.height);
+          })
+          .toCanvas()
+          .toPdf();
+      });
+      await worker.save();
     } catch (err) {
       console.error('Rapport client : PDF impossible', err);
       notifyError(pdfErrorMessage(err));
     } finally {
       setExporting(false);
+      setExportReports(null);
     }
   }
 
@@ -361,12 +400,11 @@ function ClientReport({ folderId, projectId = null, refreshKey = 0, onOpenProjec
     }
   }
 
-  const { kpis, projects, deadlines, waiting } = data;
   const editing = customizing && !exporting;
   const defaults = { ...DEFAULT_TEXTS, waitingTitle: `En attente de ${clientName}` };
   // T('clé') : texte affiché, modifiable en mode Personnaliser.
-  const T = (name) => {
-    const key = (projectMode && PROJECT_TEXT_KEYS[name]) || name;
+  const T = (name, asProject = projectMode) => {
+    const key = (asProject && PROJECT_TEXT_KEYS[name]) || name;
     return (
       <EditableText
         value={branding.texts[key] || defaults[key]}
@@ -386,6 +424,349 @@ function ClientReport({ folderId, projectId = null, refreshKey = 0, onOpenProjec
   ]
     .filter(Boolean)
     .join(' ');
+
+  // Morceaux du rapport ; asProject : version « tableau de bord d'un projet » (titres « État du projet »).
+  function renderHeader(report, asProject) {
+    const text = (name) => T(name, asProject);
+    return (
+      <header className="cr-head">
+        {customizing && (
+          <>
+            <div className="cr-cm cr-cm--brand" data-html2canvas-ignore="true">
+              <span className="cr-step">1</span>
+              Couleur du fond
+              <input
+                type="color"
+                value={branding.brand}
+                onChange={(e) => setBranding((b) => ({ ...b, brand: e.target.value }))}
+                aria-label="Couleur principale"
+              />
+              <HexField
+                value={branding.brand}
+                label="Code de la couleur principale"
+                onChange={(brand) => setBranding((b) => ({ ...b, brand }))}
+              />
+              <span className="cr-presets">
+                Modèles :
+                {PRESETS.map((p) => (
+                  <button
+                    key={p.name}
+                    type="button"
+                    title={p.name}
+                    aria-label={`Modèle ${p.name}`}
+                    style={{ background: `linear-gradient(135deg, ${p.brand} 50%, ${p.accent} 50%)` }}
+                    onClick={() => setBranding((b) => ({ ...b, brand: p.brand, accent: p.accent }))}
+                  />
+                ))}
+              </span>
+            </div>
+            <div className="cr-cm cr-cm--logo" data-html2canvas-ignore="true">
+              <div className="cr-cm-row">
+                <span className="cr-arrow" aria-hidden="true">↑</span>
+                <span className="cr-step">2</span>
+                {branding.logo ? 'Logo du client ·' : 'Logo de L’Alliée par défaut ·'}
+                <label className="cr-file">
+                  {branding.logo ? 'changer' : 'mettre celui du client'}
+                  <input type="file" accept={LOGO_ACCEPT} onChange={handleLogo} />
+                </label>
+                {branding.logo && (
+                  <button
+                    type="button"
+                    className="cr-link"
+                    onClick={() => {
+                      setLogoSource(null);
+                      setBranding((b) => ({ ...b, logo: null }));
+                    }}
+                  >
+                    retirer
+                  </button>
+                )}
+              </div>
+              <div className="cr-cm-row cr-cm-row--sub">
+                <label className="cr-size">
+                  Taille
+                  <input
+                    type="range"
+                    min={LOGO_SIZE.min}
+                    max={LOGO_SIZE.max}
+                    step={2}
+                    value={branding.logo_size}
+                    onChange={(e) => setBranding((b) => ({ ...b, logo_size: Number(e.target.value) }))}
+                    aria-label="Taille du logo"
+                  />
+                  <output>{branding.logo_size} px</output>
+                </label>
+                <label className="cr-check-label">
+                  <input type="checkbox" checked={autoClear} onChange={(e) => toggleAutoClear(e.target.checked)} />
+                  Effacer le fond
+                </label>
+              </div>
+            </div>
+            <div className="cr-cm cr-cm--accent" data-html2canvas-ignore="true">
+              <span className="cr-arrow" aria-hidden="true">↑</span>
+              <span className="cr-step">3</span>
+              Couleur d’accent (titre, traits, badges)
+              <input
+                type="color"
+                value={branding.accent}
+                onChange={(e) => setBranding((b) => ({ ...b, accent: e.target.value }))}
+                aria-label="Couleur d’accent"
+              />
+              <HexField
+                value={branding.accent}
+                label="Code de la couleur d’accent"
+                onChange={(accent) => setBranding((b) => ({ ...b, accent }))}
+              />
+            </div>
+          </>
+        )}
+        <div className="cr-logo">
+          <ReportLogo branding={branding} clientName={clientName} />
+        </div>
+        <p>{text('subtitle')}</p>
+        <h1>{text('title')}</h1>
+        <div className="cr-sub">
+          <b>{monthLabel(report.generated_on)}</b>
+          {report.projects.length > 0 && ` · ${report.projects.map((p) => p.name).join(' · ')}`}
+        </div>
+      </header>
+    );
+  }
+
+  function renderBody(report, asProject) {
+    const { kpis, projects, deadlines, waiting } = report;
+    const text = (name) => T(name, asProject);
+    return (
+      <div className="cr-body">
+        <div className="cr-sec">{text('overview')}</div>
+        <div className="cr-kpis cr-avoid">
+          <div className="cr-kpi cr-kpi--dark">
+            <small>{text('kpiDone')}</small>
+            <b>{kpis.done}</b>
+            <span>
+              {asProject ? '31 derniers jours' : `sur ${kpis.projects} projet${kpis.projects > 1 ? 's' : ''} · 31 derniers jours`}
+            </span>
+          </div>
+          <div className="cr-kpi">
+            <small>{text('kpiTodo')}</small>
+            <b>{kpis.todo}</b>
+            <span>
+              {kpis.late > 0 ? `dont ${kpis.late} en retard` : 'aucune en retard'}
+              {kpis.waiting > 0 && ` · ${kpis.waiting} en attente de votre retour`}
+            </span>
+          </div>
+        </div>
+
+        {projects.length === 0 ? (
+          <p className="cr-empty">Aucun projet pour ce client. Ajoutez-en un depuis le menu ⋮ du client dans l’arborescence.</p>
+        ) : (
+          <>
+            <div className="cr-sec">
+              <span className="cr-n">01</span>
+              <span className="cr-bar" />
+              {text('sec1')}
+            </div>
+            <div className="cr-projects">
+              {projects.map((p, i) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="cr-proj cr-avoid"
+                  onClick={() => onOpenProject?.(p)}
+                  disabled={p.list_ids.length === 0}
+                  title={p.list_ids.length === 0 ? 'Aucune liste dans ce projet' : `Ouvrir ${p.name}`}
+                >
+                  <span className="cr-proj-name">
+                    <span className="cr-num">{i + 1}</span>
+                    {p.name}
+                  </span>
+                  <span className="cr-track">
+                    <i style={{ width: `${p.percent}%` }} />
+                  </span>
+                  <span className="cr-legend">
+                    <span>
+                      <b>{p.done.length}</b> fait{p.done.length > 1 ? 's' : ''}
+                    </span>
+                    <span className="cr-legend-todo">
+                      <b>{p.todo.length}</b> à faire
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            <div className="cr-sec">
+              <span className="cr-n">02</span>
+              <span className="cr-bar" />
+              {text('sec2')}
+            </div>
+            {deadlines.length === 0 ? (
+              <p className="cr-empty">Aucune échéance à venir.</p>
+            ) : (
+              <div className="cr-dates cr-avoid">
+                {deadlines.map((t) => (
+                  <div key={t.id} className={`cr-date${t.late ? ' cr-date--late' : ''}`}>
+                    <b>{shortDate(t.deadline)}</b>
+                    <span>
+                      <ReportTaskTitle task={t} exporting={exporting} />
+                    </span>
+                    <small>
+                      {t.late ? 'En retard · ' : ''}
+                      {t.project}
+                    </small>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {projects.map((p, i) => (
+              <section key={p.id} className="cr-detail cr-avoid">
+                {/* Titre « 03 » dans le premier projet : le PDF ne le laisse pas seul en bas de page. */}
+                {i === 0 && (
+                  <div className="cr-sec cr-sec--detail">
+                    <span className="cr-n">03</span>
+                    <span className="cr-bar" />
+                    {text('sec3')}
+                  </div>
+                )}
+                <div className="cr-detail-head cr-avoid">
+                  <span className="cr-big">{i + 1}</span>
+                  <span className="cr-bar" />
+                  <h3>{p.name}</h3>
+                  <small>
+                    {p.done.length} fait{p.done.length > 1 ? 's' : ''} · {p.todo.length} à faire
+                  </small>
+                  {!asProject && onOpenDashboard && !exporting && !customizing && (
+                    <button
+                      type="button"
+                      className="cr-dash-link"
+                      data-html2canvas-ignore="true"
+                      onClick={() => onOpenDashboard(p)}
+                      aria-label={`Ouvrir le tableau de bord du projet ${p.name}`}
+                    >
+                      Tableau de bord <IconArrowRight />
+                    </button>
+                  )}
+                </div>
+                {editingObjective === p.id ? (
+                  <form
+                    className="cr-goal-form"
+                    data-html2canvas-ignore="true"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      saveObjective(p);
+                    }}
+                  >
+                    <textarea
+                      value={objectiveDraft}
+                      onChange={(e) => setObjectiveDraft(e.target.value)}
+                      maxLength={500}
+                      rows={2}
+                      placeholder="Ex. : Plateforme prête et à jour pour le lancement de janvier."
+                      aria-label={`Objectif du projet ${p.name}`}
+                      autoFocus
+                    />
+                    <div>
+                      <button type="button" className="btn-outline" onClick={() => setEditingObjective(null)}>
+                        Annuler
+                      </button>
+                      <button type="submit" className="btn btn-primary">
+                        Enregistrer
+                      </button>
+                    </div>
+                  </form>
+                ) : p.objective ? (
+                  <div className="cr-goal cr-avoid">
+                    <b>{text('goal')}</b>
+                    <span>{p.objective}</span>
+                    <button
+                      type="button"
+                      className="cr-goal-edit"
+                      data-html2canvas-ignore="true"
+                      onClick={() => {
+                        setEditingObjective(p.id);
+                        setObjectiveDraft(p.objective);
+                      }}
+                      aria-label={`Modifier l’objectif de ${p.name}`}
+                    >
+                      <IconPencil />
+                    </button>
+                  </div>
+                ) : (
+                  !exporting && (
+                    <button
+                      type="button"
+                      className="cr-goal-add"
+                      data-html2canvas-ignore="true"
+                      onClick={() => {
+                        setEditingObjective(p.id);
+                        setObjectiveDraft('');
+                      }}
+                    >
+                      + Ajouter l’objectif de ce projet
+                    </button>
+                  )
+                )}
+                <ReportIndicators project={p} exporting={exporting} onSaved={load} />
+                <ReportStatusBoxes project={p} T={text} exporting={exporting} />
+                <ReportActionPlan project={p} title={text('plan')} exporting={exporting} onSaved={load} />
+              </section>
+            ))}
+
+            {waiting.length > 0 && (
+              <div className="cr-wait cr-avoid">
+                <div className="cr-who">
+                  <IconUser />
+                  <small>{text('waitingBadge')}</small>
+                </div>
+                <div>
+                  <b className="cr-wait-title">{text('waitingTitle')}</b>
+                  <ul>
+                    {waiting.map((t) => (
+                      <li key={t.id}>
+                        <strong>
+                          <ReportTaskTitle task={t} exporting={exporting} />
+                        </strong>{' '}
+                        · {t.project}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  function renderFooter() {
+    return (
+      <footer className="cr-foot">
+        {customizing && (
+          <div className="cr-cm cr-cm--foot" data-html2canvas-ignore="true">
+            <span className="cr-arrow" aria-hidden="true">↓</span>
+            <span className="cr-step">4</span>
+            Pied de page (logo repris automatiquement) · texte :
+            <input
+              type="text"
+              className="cr-foot-input"
+              value={branding.footer}
+              maxLength={150}
+              placeholder="ex. site-du-client.com"
+              onChange={(e) => setBranding((b) => ({ ...b, footer: e.target.value }))}
+              aria-label="Texte du pied de page"
+            />
+          </div>
+        )}
+        <div className="cr-logo cr-logo--foot">
+          <ReportLogo branding={branding} clientName={clientName} />
+        </div>
+        <b className="cr-foot-text">{branding.footer}</b>
+        <i>{clientName}</i>
+      </footer>
+    );
+  }
 
   return (
     <div className="cr">
@@ -464,339 +845,23 @@ function ClientReport({ folderId, projectId = null, refreshKey = 0, onOpenProjec
       )}
 
       {tab === 'report' && (
-        <div className="cr-stage">
-          <article ref={paperRef} className={paperClass} style={paperStyle}>
-            {showFrame && (
-              <header className="cr-head">
-                {customizing && (
-                  <>
-                    <div className="cr-cm cr-cm--brand" data-html2canvas-ignore="true">
-                      <span className="cr-step">1</span>
-                      Couleur du fond
-                      <input
-                        type="color"
-                        value={branding.brand}
-                        onChange={(e) => setBranding((b) => ({ ...b, brand: e.target.value }))}
-                        aria-label="Couleur principale"
-                      />
-                      <HexField
-                        value={branding.brand}
-                        label="Code de la couleur principale"
-                        onChange={(brand) => setBranding((b) => ({ ...b, brand }))}
-                      />
-                      <span className="cr-presets">
-                        Modèles :
-                        {PRESETS.map((p) => (
-                          <button
-                            key={p.name}
-                            type="button"
-                            title={p.name}
-                            aria-label={`Modèle ${p.name}`}
-                            style={{ background: `linear-gradient(135deg, ${p.brand} 50%, ${p.accent} 50%)` }}
-                            onClick={() => setBranding((b) => ({ ...b, brand: p.brand, accent: p.accent }))}
-                          />
-                        ))}
-                      </span>
-                    </div>
-                    <div className="cr-cm cr-cm--logo" data-html2canvas-ignore="true">
-                      <div className="cr-cm-row">
-                        <span className="cr-arrow" aria-hidden="true">↑</span>
-                        <span className="cr-step">2</span>
-                        {branding.logo ? 'Logo du client ·' : 'Logo de L’Alliée par défaut ·'}
-                        <label className="cr-file">
-                          {branding.logo ? 'changer' : 'mettre celui du client'}
-                          <input type="file" accept={LOGO_ACCEPT} onChange={handleLogo} />
-                        </label>
-                        {branding.logo && (
-                          <button
-                            type="button"
-                            className="cr-link"
-                            onClick={() => {
-                              setLogoSource(null);
-                              setBranding((b) => ({ ...b, logo: null }));
-                            }}
-                          >
-                            retirer
-                          </button>
-                        )}
-                      </div>
-                      <div className="cr-cm-row cr-cm-row--sub">
-                        <label className="cr-size">
-                          Taille
-                          <input
-                            type="range"
-                            min={LOGO_SIZE.min}
-                            max={LOGO_SIZE.max}
-                            step={2}
-                            value={branding.logo_size}
-                            onChange={(e) => setBranding((b) => ({ ...b, logo_size: Number(e.target.value) }))}
-                            aria-label="Taille du logo"
-                          />
-                          <output>{branding.logo_size} px</output>
-                        </label>
-                        <label className="cr-check-label">
-                          <input type="checkbox" checked={autoClear} onChange={(e) => toggleAutoClear(e.target.checked)} />
-                          Effacer le fond
-                        </label>
-                      </div>
-                    </div>
-                    <div className="cr-cm cr-cm--accent" data-html2canvas-ignore="true">
-                      <span className="cr-arrow" aria-hidden="true">↑</span>
-                      <span className="cr-step">3</span>
-                      Couleur d’accent (titre, traits, badges)
-                      <input
-                        type="color"
-                        value={branding.accent}
-                        onChange={(e) => setBranding((b) => ({ ...b, accent: e.target.value }))}
-                        aria-label="Couleur d’accent"
-                      />
-                      <HexField
-                        value={branding.accent}
-                        label="Code de la couleur d’accent"
-                        onChange={(accent) => setBranding((b) => ({ ...b, accent }))}
-                      />
-                    </div>
-                  </>
-                )}
-                <div className="cr-logo">
-                  <ReportLogo branding={branding} clientName={clientName} />
-                </div>
-                <p>{T('subtitle')}</p>
-                <h1>{T('title')}</h1>
-                <div className="cr-sub">
-                  <b>{monthLabel(data.generated_on)}</b>
-                  {projects.length > 0 && ` · ${projects.map((p) => p.name).join(' · ')}`}
-                </div>
-              </header>
-            )}
-
-            <div className="cr-body">
-              <div className="cr-sec">{T('overview')}</div>
-              <div className="cr-kpis cr-avoid">
-                <div className="cr-kpi cr-kpi--dark">
-                  <small>{T('kpiDone')}</small>
-                  <b>{kpis.done}</b>
-                  <span>
-                    {projectMode ? '31 derniers jours' : `sur ${kpis.projects} projet${kpis.projects > 1 ? 's' : ''} · 31 derniers jours`}
-                  </span>
-                </div>
-                <div className="cr-kpi">
-                  <small>{T('kpiTodo')}</small>
-                  <b>{kpis.todo}</b>
-                  <span>
-                    {kpis.late > 0 ? `dont ${kpis.late} en retard` : 'aucune en retard'}
-                    {kpis.waiting > 0 && ` · ${kpis.waiting} en attente de votre retour`}
-                  </span>
-                </div>
-              </div>
-
-              {projects.length === 0 ? (
-                <p className="cr-empty">Aucun projet pour ce client. Ajoutez-en un depuis le menu ⋮ du client dans l’arborescence.</p>
-              ) : (
-                <>
-                  <div className="cr-sec">
-                    <span className="cr-n">01</span>
-                    <span className="cr-bar" />
-                    {T('sec1')}
-                  </div>
-                  <div className="cr-projects">
-                    {projects.map((p, i) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        className="cr-proj cr-avoid"
-                        onClick={() => onOpenProject?.(p)}
-                        disabled={p.list_ids.length === 0}
-                        title={p.list_ids.length === 0 ? 'Aucune liste dans ce projet' : `Ouvrir ${p.name}`}
-                      >
-                        <span className="cr-proj-name">
-                          <span className="cr-num">{i + 1}</span>
-                          {p.name}
-                        </span>
-                        <span className="cr-track">
-                          <i style={{ width: `${p.percent}%` }} />
-                        </span>
-                        <span className="cr-legend">
-                          <span>
-                            <b>{p.done.length}</b> fait{p.done.length > 1 ? 's' : ''}
-                          </span>
-                          <span className="cr-legend-todo">
-                            <b>{p.todo.length}</b> à faire
-                          </span>
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="cr-sec">
-                    <span className="cr-n">02</span>
-                    <span className="cr-bar" />
-                    {T('sec2')}
-                  </div>
-                  {deadlines.length === 0 ? (
-                    <p className="cr-empty">Aucune échéance à venir.</p>
-                  ) : (
-                    <div className="cr-dates cr-avoid">
-                      {deadlines.map((t) => (
-                        <div key={t.id} className={`cr-date${t.late ? ' cr-date--late' : ''}`}>
-                          <b>{shortDate(t.deadline)}</b>
-                          <span>
-                            <ReportTaskTitle task={t} exporting={exporting} />
-                          </span>
-                          <small>
-                            {t.late ? 'En retard · ' : ''}
-                            {t.project}
-                          </small>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {projects.map((p, i) => (
-                    <section key={p.id} className="cr-detail cr-avoid">
-                      {/* Titre « 03 » dans le premier projet : le PDF ne le laisse pas seul en bas de page. */}
-                      {i === 0 && (
-                        <div className="cr-sec cr-sec--detail">
-                          <span className="cr-n">03</span>
-                          <span className="cr-bar" />
-                          {T('sec3')}
-                        </div>
-                      )}
-                      <div className="cr-detail-head cr-avoid">
-                        <span className="cr-big">{i + 1}</span>
-                        <span className="cr-bar" />
-                        <h3>{p.name}</h3>
-                        <small>
-                          {p.done.length} fait{p.done.length > 1 ? 's' : ''} · {p.todo.length} à faire
-                        </small>
-                        {!projectMode && onOpenDashboard && !exporting && !customizing && (
-                          <button
-                            type="button"
-                            className="cr-dash-link"
-                            data-html2canvas-ignore="true"
-                            onClick={() => onOpenDashboard(p)}
-                            aria-label={`Ouvrir le tableau de bord du projet ${p.name}`}
-                          >
-                            Tableau de bord <IconArrowRight />
-                          </button>
-                        )}
-                      </div>
-                      {editingObjective === p.id ? (
-                        <form
-                          className="cr-goal-form"
-                          data-html2canvas-ignore="true"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            saveObjective(p);
-                          }}
-                        >
-                          <textarea
-                            value={objectiveDraft}
-                            onChange={(e) => setObjectiveDraft(e.target.value)}
-                            maxLength={500}
-                            rows={2}
-                            placeholder="Ex. : Plateforme prête et à jour pour le lancement de janvier."
-                            aria-label={`Objectif du projet ${p.name}`}
-                            autoFocus
-                          />
-                          <div>
-                            <button type="button" className="btn-outline" onClick={() => setEditingObjective(null)}>
-                              Annuler
-                            </button>
-                            <button type="submit" className="btn btn-primary">
-                              Enregistrer
-                            </button>
-                          </div>
-                        </form>
-                      ) : p.objective ? (
-                        <div className="cr-goal cr-avoid">
-                          <b>{T('goal')}</b>
-                          <span>{p.objective}</span>
-                          <button
-                            type="button"
-                            className="cr-goal-edit"
-                            data-html2canvas-ignore="true"
-                            onClick={() => {
-                              setEditingObjective(p.id);
-                              setObjectiveDraft(p.objective);
-                            }}
-                            aria-label={`Modifier l’objectif de ${p.name}`}
-                          >
-                            <IconPencil />
-                          </button>
-                        </div>
-                      ) : (
-                        !exporting && (
-                          <button
-                            type="button"
-                            className="cr-goal-add"
-                            data-html2canvas-ignore="true"
-                            onClick={() => {
-                              setEditingObjective(p.id);
-                              setObjectiveDraft('');
-                            }}
-                          >
-                            + Ajouter l’objectif de ce projet
-                          </button>
-                        )
-                      )}
-                      <ReportIndicators project={p} exporting={exporting} onSaved={load} />
-                      <ReportStatusBoxes project={p} T={T} exporting={exporting} />
-                      <ReportActionPlan project={p} title={T('plan')} exporting={exporting} onSaved={load} />
-                    </section>
-                  ))}
-
-                  {waiting.length > 0 && (
-                    <div className="cr-wait cr-avoid">
-                      <div className="cr-who">
-                        <IconUser />
-                        <small>{T('waitingBadge')}</small>
-                      </div>
-                      <div>
-                        <b className="cr-wait-title">{T('waitingTitle')}</b>
-                        <ul>
-                          {waiting.map((t) => (
-                            <li key={t.id}>
-                              <strong>
-                                <ReportTaskTitle task={t} exporting={exporting} />
-                              </strong>{' '}
-                              · {t.project}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            {showFrame && (
-              <footer className="cr-foot">
-                {customizing && (
-                  <div className="cr-cm cr-cm--foot" data-html2canvas-ignore="true">
-                    <span className="cr-arrow" aria-hidden="true">↓</span>
-                    <span className="cr-step">4</span>
-                    Pied de page (logo repris automatiquement) · texte :
-                    <input
-                      type="text"
-                      className="cr-foot-input"
-                      value={branding.footer}
-                      maxLength={150}
-                      placeholder="ex. site-du-client.com"
-                      onChange={(e) => setBranding((b) => ({ ...b, footer: e.target.value }))}
-                      aria-label="Texte du pied de page"
-                    />
-                  </div>
-                )}
-                <div className="cr-logo cr-logo--foot">
-                  <ReportLogo branding={branding} clientName={clientName} />
-                </div>
-                <b className="cr-foot-text">{branding.footer}</b>
-                <i>{clientName}</i>
-              </footer>
-            )}
-          </article>
+        <div className="cr-stage" ref={stageRef}>
+          {exportReports ? (
+            // PDF d'un client : une feuille par projet (en-tête, tableau de bord du projet, pied de page).
+            exportReports.map((report, i) => (
+              <article key={report.projects[0]?.id || i} className={paperClass} style={paperStyle}>
+                {renderHeader(report, true)}
+                {renderBody(report, true)}
+                {renderFooter()}
+              </article>
+            ))
+          ) : (
+            <article ref={paperRef} className={paperClass} style={paperStyle}>
+              {showFrame && renderHeader(data, projectMode)}
+              {renderBody(data, projectMode)}
+              {showFrame && renderFooter()}
+            </article>
+          )}
         </div>
       )}
 
@@ -808,7 +873,7 @@ function ClientReport({ folderId, projectId = null, refreshKey = 0, onOpenProjec
                 Projet
                 <select value={projectFilter} onChange={(e) => setProjectFilter(e.target.value)}>
                   <option value="">Tous les projets</option>
-                  {projects.map((p) => (
+                  {data.projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
