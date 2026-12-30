@@ -51,7 +51,7 @@ function resolveLink(item, isAdmin) {
   if (type === 'task') return `/tasks/${id}`;
   if (type === 'task_attachment' && details?.task_id) return `/tasks/${details.task_id}`;
   if (type === 'task_comment' && details?.task_id) return `/tasks/${details.task_id}?comment=${id}`;
-  if (type === 'extra_task_requests') return isAdmin ? '/admin/task-requests' : '/tasks';
+  if (type === 'extra_task_requests') return isAdmin ? '/admin/validate' : '/tasks';
   if (type === 'weekly_planning' || type === 'attendance_override') {
     return isAdmin ? '/admin/planning' : '/planning';
   }

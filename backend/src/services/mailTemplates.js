@@ -113,34 +113,6 @@ function newRegistration(user) {
   };
 }
 
-function newTaskRequest({ requesterName, taskTitle, message }) {
-  const adminUrl = `${env.appUrl}/admin/task-requests`;
-  const name = requesterName || '—';
-  const title = taskTitle || '—';
-  return {
-    subject: `Nouvelle demande de tâche — ${BRAND}`,
-    text:
-      `${name} demande une tâche supplémentaire :\n\nTâche : ${title}` +
-      (message ? `\nMessage : ${message}` : '') +
-      `\n\nExaminer les demandes : ${adminUrl}`,
-    html: layout({
-      title: 'Nouvelle demande de tâche',
-      intro: `<strong>${esc(name)}</strong> demande une tâche supplémentaire à faire.`,
-      bodyHtml: `
-        <tr><td style="padding:0 0 6px;font-size:14px;color:#3a4a63;">
-          <strong>Tâche :</strong> ${esc(title)}</td></tr>
-        ${
-          message
-            ? `<tr><td style="padding:0 0 16px;font-size:14px;color:#3a4a63;">
-                 <strong>Message :</strong> ${esc(message)}</td></tr>`
-            : ''
-        }`,
-      buttonLabel: 'Examiner les demandes',
-      buttonUrl: adminUrl,
-    }),
-  };
-}
-
 function htmlExcerpt(html, maxLength = 320) {
   const text = String(html || '')
     .replace(/<\s*(script|style)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
@@ -186,7 +158,6 @@ module.exports = {
   accountRejected,
   accountPending,
   newRegistration,
-  newTaskRequest,
   newAnnouncement,
   htmlExcerpt,
 };

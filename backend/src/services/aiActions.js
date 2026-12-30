@@ -3,7 +3,6 @@
 // mêmes vérifications, mêmes notifications, même historique.
 const taskModel = require('../models/task.model');
 const hierarchyModel = require('../models/hierarchy.model');
-const extraTaskRequestModel = require('../models/extraTaskRequest.model');
 const taskController = require('../controllers/taskController');
 const announcementController = require('../controllers/announcementController');
 const messageController = require('../controllers/messageController');
@@ -172,68 +171,7 @@ const str = (description) => ({ type: 'STRING', description });
 /* Admin                                                              */
 /* ------------------------------------------------------------------ */
 
-async function pendingRequest(args) {
-  const pending = await extraTaskRequestModel.findForAdmin({ status: 'PENDING' });
-  const byEmployee = args.employe ? pending.filter((r) => normalize(r.full_name).includes(normalize(args.employe))) : pending;
-  if (byEmployee.length === 0) throw new ActionError('Aucune demande de tâche supplémentaire en attente ne correspond.');
-  if (!args.tache && byEmployee.length === 1) return byEmployee[0];
-  return findOne(byEmployee, args.tache, { label: 'la demande', nameOf: (r) => r.title });
-}
-
 const ADMIN_ACTIONS = {
-  accepter_demande: {
-    declaration: {
-      description: "Accepter une demande de tâche supplémentaire d'un employé.",
-      parameters: {
-        type: 'OBJECT',
-        properties: { employe: str("Nom de l'employé"), tache: str('Titre de la tâche demandée') },
-        required: ['employe'],
-      },
-    },
-    async prepare(args) {
-      const request = await pendingRequest(args);
-      return {
-        params: { request_id: request.id },
-        summary: `Accepter la demande de ${request.full_name} : « ${request.title} ».`,
-      };
-    },
-    async run(params, user) {
-      await runHandler(taskController.approveExtraTaskRequest, { user, params: { id: params.request_id } });
-      return 'Demande acceptée.';
-    },
-  },
-
-  refuser_demande: {
-    declaration: {
-      description: "Refuser une demande de tâche supplémentaire d'un employé, avec un motif.",
-      parameters: {
-        type: 'OBJECT',
-        properties: {
-          employe: str("Nom de l'employé"),
-          tache: str('Titre de la tâche demandée'),
-          motif: str('Motif du refus, montré à l’employé'),
-        },
-        required: ['employe'],
-      },
-    },
-    async prepare(args) {
-      const request = await pendingRequest(args);
-      const motif = String(args.motif || '').trim();
-      return {
-        params: { request_id: request.id, motif },
-        summary: `Refuser la demande de ${request.full_name} : « ${request.title} »${motif ? ` (motif : ${motif})` : ''}.`,
-      };
-    },
-    async run(params, user) {
-      await runHandler(taskController.rejectExtraTaskRequest, {
-        user,
-        params: { id: params.request_id },
-        body: { note: params.motif || undefined },
-      });
-      return 'Demande refusée.';
-    },
-  },
-
   publier_annonce: {
     declaration: {
       description: "Publier une annonce visible par toute l'équipe.",
@@ -434,34 +372,6 @@ const EMPLOYEE_ACTIONS = {
         body: { content: params.commentaire },
       });
       return 'Commentaire ajouté.';
-    },
-  },
-
-  demander_tache_supplementaire: {
-    declaration: {
-      description:
-        "Demander à l'admin d'ajouter une de mes tâches à ma journée déjà validée, avec une justification.",
-      parameters: {
-        type: 'OBJECT',
-        properties: { tache: str('Titre de la tâche'), justification: str('Pourquoi cette tâche est nécessaire') },
-        required: ['tache', 'justification'],
-      },
-    },
-    async prepare(args, user) {
-      const justification = String(args.justification || '').trim();
-      if (!justification) throw new ActionError('Il faut une justification pour la demande.');
-      const task = await myTask(user, args.tache, { statuses: ['VALIDEE', 'EN_COURS', 'A_REPRENDRE'], verb: 'la demander en supplément' });
-      return {
-        params: { task_id: task.id, justification },
-        summary: `Demander à ajouter « ${task.title} » à ma journée (justification : ${justification}).`,
-      };
-    },
-    async run(params, user) {
-      await runHandler(taskController.createExtraTaskRequest, {
-        user,
-        body: { task_id: params.task_id, message: params.justification },
-      });
-      return "Demande envoyée à l'admin.";
     },
   },
 };
@@ -858,7 +768,7 @@ Object.assign(EMPLOYEE_ACTIONS, {
       const selection = await taskModel.findDailySelection(user.id, businessDayNow());
       if (selection.some((s) => s.validated_at)) {
         throw new ActionError(
-          "Votre To do d'aujourd'hui est déjà envoyé. Pour ajouter une tâche, demandez une tâche supplémentaire (avec une justification)."
+          "Votre To do d'aujourd'hui est déjà envoyé. Pour ajouter une tâche, ouvrez « Ma journée » et utilisez le bouton +."
         );
       }
       const tasks = await myTasksByTitles(user, args.taches, { statuses: ['VALIDEE', 'EN_COURS', 'A_REPRENDRE'], verb: "l'ajouter au To do" });

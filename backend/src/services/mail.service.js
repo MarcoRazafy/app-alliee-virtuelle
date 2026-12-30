@@ -126,13 +126,6 @@ function sendAnnouncementToTeam(announcement, recipientEmails) {
   return sendMail({ to: env.mailFrom, bcc: recipients.join(', '), subject, html, text });
 }
 
-function sendNewTaskRequestToAdmins(payload, adminEmails) {
-  const recipients = [...new Set((adminEmails || []).filter(Boolean))];
-  if (recipients.length === 0) return Promise.resolve(false);
-  const { subject, html, text } = templates.newTaskRequest(payload);
-  return sendMail({ to: recipients.join(', '), subject, html, text });
-}
-
 module.exports = {
   isEnabled,
   sendMail,
@@ -140,6 +133,5 @@ module.exports = {
   sendAccountRejected,
   sendAccountPending,
   sendNewRegistrationToAdmins,
-  sendNewTaskRequestToAdmins,
   sendAnnouncementToTeam,
 };

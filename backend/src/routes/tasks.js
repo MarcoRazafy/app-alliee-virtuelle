@@ -10,11 +10,6 @@ router.use(authMiddleware);
 router.get('/tasks/late', authMiddleware.requireRole('ADMIN'), taskController.getLateTasks);
 router.get('/tasks/deadline-reminder', authMiddleware.requireRole('EMPLOYEE'), taskController.getDeadlineReminder);
 
-router.post('/tasks/extra-requests', taskController.createExtraTaskRequest);
-router.get('/tasks/extra-requests/me', taskController.getMyExtraTaskRequests);
-router.get('/tasks/extra-requests', authMiddleware.requireRole('ADMIN'), taskController.listExtraTaskRequests);
-router.post('/tasks/extra-requests/:id/approve', authMiddleware.requireRole('ADMIN'), taskController.approveExtraTaskRequest);
-router.post('/tasks/extra-requests/:id/reject', authMiddleware.requireRole('ADMIN'), taskController.rejectExtraTaskRequest);
 
 router.get('/tasks', taskController.listTasks);
 router.get('/tasks/:id', taskController.getTask);

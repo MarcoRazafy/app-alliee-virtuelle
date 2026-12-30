@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import useAuthStore from '../../store/authStore';
+import useSidebarStore from '../../store/sidebarStore';
+import SidebarToggle from '../SidebarToggle';
 import ThemeToggle from '../ThemeToggle';
 import ZoomControl from '../ZoomControl';
 import ReloadButton from '../ReloadButton';
@@ -81,6 +83,8 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const narrow = !useSidebarStore((state) => state.wide);
+  const setWide = useSidebarStore((state) => state.setWide);
   const [openMenus, setOpenMenus] = useState(() => activeGroups(location.pathname));
   const menuRef = useRef(null);
   const searchRef = useRef(null);
@@ -144,6 +148,12 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
   }, []);
 
   function toggleMenu(label) {
+    // Menu étroit : les sous-menus n'ont pas la place, on l'élargit en ouvrant celui qui est demandé.
+    if (narrow && window.matchMedia('(min-width: 901px)').matches) {
+      setWide(true);
+      setOpenMenus((prev) => ({ ...prev, [label]: true }));
+      return;
+    }
     setOpenMenus((prev) => ({ ...prev, [label]: !prev[label] }));
   }
 
@@ -169,7 +179,7 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
     }
 
     return (
-      <Link key={to} to={to} className={`${base}${isActive ? ` ${activeCls}` : ''}`}>
+      <Link key={to} to={to} className={`${base}${isActive ? ` ${activeCls}` : ''}`} title={narrow ? label : undefined}>
         {!isSub && <Icon />}
         <span>{label}</span>
         {to === '/announcements' && announcementUnread > 0 && (
@@ -200,7 +210,7 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
   return (
     <div className="shell">
       {mobileNavOpen && <div className="sidebar-overlay" onClick={() => setMobileNavOpen(false)} />}
-      <aside className={`sidebar sidebar--rail${mobileNavOpen ? ' sidebar--mobile-open' : ''}`}>
+      <aside className={`sidebar${narrow ? ' sidebar--rail' : ''}${mobileNavOpen ? ' sidebar--mobile-open' : ''}`}>
         <button
           type="button"
           className="sidebar-close-btn"
@@ -213,6 +223,7 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
           <img src="/logo-mark.png" alt="" aria-hidden="true" className="sidebar-logo-mark" />
           <img src="/logo.png" alt="L'Alliée Virtuelle" className="sidebar-logo" />
         </div>
+        <SidebarToggle />
 
         <nav className="sidebar-nav">
           {navItems.map((item) => {
@@ -224,7 +235,10 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
               <div key={label} className="sidebar-subnav">
                 <button
                   type="button"
-                  className="sidebar-parent"
+                  className={`sidebar-parent${
+                    (narrow || !isOpen) && children.some((c) => location.pathname.startsWith(c.to)) ? ' sidebar-parent--active' : ''
+                  }`}
+                  title={narrow ? label : undefined}
                   onClick={() => toggleMenu(label)}
                   aria-expanded={isOpen}
                 >
@@ -251,7 +265,7 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
             <p className="sidebar-cta-link">pour débloquer le reste de l'application</p>
           </span>
         ) : (
-          <Link to="/stats" className="sidebar-cta">
+          <Link to="/stats" className="sidebar-cta" title={narrow ? 'Voir mes statistiques' : undefined}>
             <span className="sidebar-cta-icon">
               <IconTrendingUp />
             </span>
@@ -262,7 +276,7 @@ function EmployeeLayout({ title, breadcrumb, subtitle, locked, skeleton = null, 
           </Link>
         )}
 
-        <button type="button" className="sidebar-logout" onClick={handleLogout}>
+        <button type="button" className="sidebar-logout" onClick={handleLogout} title={narrow ? 'Déconnexion' : undefined}>
           <IconLogout />
           <span>Déconnexion</span>
         </button>

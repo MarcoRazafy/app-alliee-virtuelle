@@ -14,32 +14,6 @@ const PRIORITY_DOT_CLASS = {
   FAIBLE: 'priority-dot--faible',
 };
 
-function RequestControl({ task, requestState, onRequest }) {
-  if (requestState?.status === 'PENDING') {
-    return <span className="task-request-chip task-request-chip--pending">En attente</span>;
-  }
-  if (requestState?.status === 'REJECTED') {
-    return (
-      <span className="task-request-actions">
-        <span
-          className="task-request-chip task-request-chip--rejected"
-          title={requestState.admin_note ? `Motif : ${requestState.admin_note}` : 'Demande refusée'}
-        >
-          Refusée
-        </span>
-        <button type="button" className="task-request-btn" onClick={() => onRequest(task)}>
-          Redemander
-        </button>
-      </span>
-    );
-  }
-  return (
-    <button type="button" className="task-request-btn" onClick={() => onRequest(task)}>
-      Demander
-    </button>
-  );
-}
-
 function DraggableTask({
   task,
   index,
@@ -51,9 +25,6 @@ function DraggableTask({
   onToggleTask,
   onOpenTask,
   disabled,
-  requestable,
-  requestState,
-  onRequest,
 }) {
   const ref = useRef(null);
   const openTimer = useRef(null);
@@ -78,7 +49,6 @@ function DraggableTask({
 
   drag(drop(ref));
 
-  const locked = disabled && !requestable;
   const dl = deadlineInfo(task.deadline);
   const taskPath = [task.space_name, task.folder_name, task.list_name].filter(Boolean).join(' › ');
   const isAvailable = column === 'available';
@@ -107,7 +77,7 @@ function DraggableTask({
       ref={ref}
       className={`dd-row${isAvailable ? ' dd-row--available' : ''}${note ? ' dd-row--noted' : ''}${
         isDragging ? ' dd-row--dragging' : ''
-      }${locked ? ' dd-row--locked' : ''}`}
+      }${disabled ? ' dd-row--locked' : ''}`}
       onDoubleClick={(event) => {
         if (!canToggle) return;
         if (event.target.closest('button')) return;
@@ -160,11 +130,7 @@ function DraggableTask({
             {dl.label}
           </span>
         )}
-        {requestable ? (
-          <RequestControl task={task} requestState={requestState} onRequest={onRequest} />
-        ) : (
-          task.priority && <span className="dd-priority">{task.priority}</span>
-        )}
+        {task.priority && <span className="dd-priority">{task.priority}</span>}
       </span>
       {canToggle && (
         <button
@@ -221,8 +187,6 @@ function TaskBoard({
   selectedTasks,
   onUpdate,
   validated,
-  requestsByTaskId,
-  onRequestTask,
   onOpenTask,
   availableTitle = 'Tâches disponibles',
   availableHint = 'Bouton +, glisser vers la liste ou double-clic.',
@@ -278,9 +242,6 @@ function TaskBoard({
         onToggleTask={toggleTaskColumn}
         onOpenTask={onOpenTask}
         disabled={validated}
-        requestable={column === 'available' && validated && !!onRequestTask}
-        requestState={requestsByTaskId?.[task.id]}
-        onRequest={onRequestTask}
       />
     );
   }

@@ -3,7 +3,6 @@
 const db = require('../config/database');
 const taskModel = require('../models/task.model');
 const hierarchyModel = require('../models/hierarchy.model');
-const extraTaskRequestModel = require('../models/extraTaskRequest.model');
 const dailyModel = require('../models/daily.model');
 const planningModel = require('../models/planning.model');
 const userModel = require('../models/user.model');
@@ -90,18 +89,6 @@ async function timeToday() {
     })),
     temps_chronometre_aujourdhui: worked.rows.map((r) => ({ employe: r.full_name, minutes: minutes(r.seconds) })),
   };
-}
-
-// A4 : demandes de tâches supplémentaires en attente.
-async function pendingExtraRequests() {
-  const rows = await extraTaskRequestModel.findForAdmin({ status: 'PENDING' });
-  return rows.map((r) => ({
-    employe: r.full_name,
-    tache: r.title,
-    justification: r.message || null,
-    pour_le: ymd(r.date),
-    projet: r.list_name || null,
-  }));
 }
 
 // A6 : avancement de chaque liste (mêmes compteurs que la page Projets).
@@ -210,10 +197,9 @@ async function recentComments() {
 
 async function adminExtras() {
   const today = businessDayNow();
-  const [tasks, time, extraRequests, projects, presence, teamDay, comments] = await Promise.all([
+  const [tasks, time, projects, presence, teamDay, comments] = await Promise.all([
     taskModel.findAllTasks({ activeOnly: true }),
     timeToday(),
-    pendingExtraRequests(),
     projectProgress(),
     presenceToday(),
     teamDayToday(today),
@@ -227,7 +213,6 @@ async function adminExtras() {
     taches: compactAllTasks(tasks, today),
     a_valider: titles('DECLAREE'),
     a_confirmer: titles('TERMINEE'),
-    demandes_supplementaires_en_attente: extraRequests,
     avancement_par_projet: projects,
     ...time,
     presence_aujourdhui: presence,

@@ -44,7 +44,6 @@ const AdminListView = lazy(() => import('./pages/admin/AdminListView'));
 const AdminTasksToValidate = lazy(() => import('./pages/admin/AdminTasksToValidate'));
 const AdminDaily = lazy(() => import('./pages/admin/AdminDaily'));
 const AdminLateTasks = lazy(() => import('./pages/admin/AdminLateTasks'));
-const AdminTaskRequests = lazy(() => import('./pages/admin/AdminTaskRequests'));
 const AdminStatistics = lazy(() => import('./pages/admin/AdminStatistics'));
 const AdminPlanningPresence = lazy(() => import('./pages/admin/AdminPlanningPresence'));
 const AdminAssistant = lazy(() => import('./pages/admin/AdminAssistant'));
@@ -402,7 +401,8 @@ function AppRoutes() {
         <Route path="/admin/validate" element={<AdminRoute><AdminTasksToValidate /></AdminRoute>} />
         <Route path="/admin/daily" element={<AdminRoute><AdminDaily /></AdminRoute>} />
         <Route path="/admin/late" element={<AdminRoute><AdminLateTasks /></AdminRoute>} />
-        <Route path="/admin/task-requests" element={<AdminRoute><AdminTaskRequests /></AdminRoute>} />
+        {/* Page retirée : les anciens e-mails mènent encore ici. */}
+        <Route path="/admin/task-requests" element={<Navigate to="/admin/validate" replace />} />
         <Route path="/admin/stats" element={<AdminRoute><AdminStatistics /></AdminRoute>} />
         <Route path="/admin/planning" element={<AdminRoute><AdminPlanningPresence /></AdminRoute>} />
         <Route path="/admin/assistant" element={<AdminRoute><AdminAssistant /></AdminRoute>} />

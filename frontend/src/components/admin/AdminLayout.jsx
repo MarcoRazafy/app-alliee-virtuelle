@@ -6,6 +6,8 @@ import { getSocket } from '../../services/socket';
 import * as avatarService from '../../services/avatarService';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
+import useSidebarStore from '../../store/sidebarStore';
+import SidebarToggle from '../SidebarToggle';
 import ThemeToggle from '../ThemeToggle';
 import ZoomControl from '../ZoomControl';
 import ReloadButton from '../ReloadButton';
@@ -17,7 +19,6 @@ import {
   IconChecklist,
   IconListUl,
   IconCheckCircle,
-  IconBell,
   IconMegaphone,
   IconBarChart,
   IconCalendarWeek,
@@ -44,7 +45,6 @@ const NAV_ITEMS = [
     children: [
       { to: '/admin/lists', label: 'Projets', subtitle: 'Toutes les tâches par projet', icon: IconLayers },
       { to: '/admin/validate', label: 'Liste des tâches', subtitle: 'Déclarations et livraisons à contrôler', icon: IconCheckCircle, badgeKey: 'toValidate' },
-      { to: '/admin/task-requests', label: 'Demande des tâches', subtitle: 'Tâches supplémentaires à approuver', icon: IconBell, badgeKey: 'taskRequests' },
     ],
   },
   {
@@ -90,12 +90,14 @@ function AdminLayout({ children }) {
   const logout = useAuthStore((state) => state.logout);
   const { unread: announcementUnread } = useAnnouncementUnread();
 
-  const [badges, setBadges] = useState({ toValidate: 0, taskRequests: 0, mailbox: 0 });
+  const [badges, setBadges] = useState({ toValidate: 0, mailbox: 0 });
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const narrow = !useSidebarStore((state) => state.wide);
+  const setWide = useSidebarStore((state) => state.setWide);
   const [openMenus, setOpenMenus] = useState(() => activeGroups(location.pathname));
 
   const menuRef = useRef(null);
@@ -117,9 +119,6 @@ function AdminLayout({ children }) {
           setBadges((prev) => ({ ...prev, toValidate: declared.length + done.length }));
         }
       );
-      taskService.getExtraTaskRequests('PENDING').then((reqs) => {
-        setBadges((prev) => ({ ...prev, taskRequests: reqs.length }));
-      });
       emailService.getUnreadCount().then((d) => {
         setBadges((prev) => ({ ...prev, mailbox: d.unread || 0 }));
       }).catch(() => {});
@@ -179,6 +178,12 @@ function AdminLayout({ children }) {
   }, []);
 
   function toggleMenu(label) {
+    // Menu étroit : les sous-menus n'ont pas la place, on l'élargit en ouvrant celui qui est demandé.
+    if (narrow && window.matchMedia('(min-width: 901px)').matches) {
+      setWide(true);
+      setOpenMenus((prev) => ({ ...prev, [label]: true }));
+      return;
+    }
     setOpenMenus((prev) => ({ ...prev, [label]: !prev[label] }));
   }
 
@@ -217,7 +222,7 @@ function AdminLayout({ children }) {
   return (
     <div className="shell">
       {mobileNavOpen && <div className="sidebar-overlay" onClick={() => setMobileNavOpen(false)} />}
-      <aside className={`sidebar sidebar--rail${mobileNavOpen ? ' sidebar--mobile-open' : ''}`}>
+      <aside className={`sidebar${narrow ? ' sidebar--rail' : ''}${mobileNavOpen ? ' sidebar--mobile-open' : ''}`}>
         <button
           type="button"
           className="sidebar-close-btn"
@@ -232,6 +237,7 @@ function AdminLayout({ children }) {
         </div>
 
         <span className="sidebar-role-tag">Espace administrateur</span>
+        <SidebarToggle />
 
         <nav className="sidebar-nav">
           {NAV_ITEMS.map((item) => {
@@ -240,7 +246,12 @@ function AdminLayout({ children }) {
               const isActive = end ? location.pathname === to : location.pathname.startsWith(to);
               const badgeValue = badgeValueFor(badgeKey);
               return (
-                <Link key={label} to={to} className={`sidebar-link${isActive ? ' sidebar-link--active' : ''}`}>
+                <Link
+                  key={label}
+                  to={to}
+                  className={`sidebar-link${isActive ? ' sidebar-link--active' : ''}`}
+                  title={narrow ? label : undefined}
+                >
                   <Icon />
                   <span>{label}</span>
                   {badgeValue > 0 && <span className="sidebar-badge">{badgeText(badgeValue)}</span>}
@@ -256,7 +267,10 @@ function AdminLayout({ children }) {
               <div key={label} className="sidebar-subnav">
                 <button
                   type="button"
-                  className="sidebar-parent"
+                  className={`sidebar-parent${
+                    (narrow || !isOpen) && children.some((c) => location.pathname.startsWith(c.to)) ? ' sidebar-parent--active' : ''
+                  }`}
+                  title={narrow ? label : undefined}
                   onClick={() => toggleMenu(label)}
                   aria-expanded={isOpen}
                 >
@@ -264,7 +278,7 @@ function AdminLayout({ children }) {
                     <Icon />
                     <span>{label}</span>
                   </span>
-                  {!isOpen && collapsedBadge > 0 && <span className="sidebar-badge">{badgeText(collapsedBadge)}</span>}
+                  {(narrow || !isOpen) && collapsedBadge > 0 && <span className="sidebar-badge">{badgeText(collapsedBadge)}</span>}
                   <span className={`sidebar-expand-btn${isOpen ? ' sidebar-expand-btn--open' : ''}`}>
                     <IconChevronDown />
                   </span>
@@ -292,7 +306,7 @@ function AdminLayout({ children }) {
           })}
         </nav>
 
-        <button type="button" className="sidebar-logout" onClick={handleLogout}>
+        <button type="button" className="sidebar-logout" onClick={handleLogout} title={narrow ? 'Déconnexion' : undefined}>
           <IconLogout />
           <span>Déconnexion</span>
         </button>
