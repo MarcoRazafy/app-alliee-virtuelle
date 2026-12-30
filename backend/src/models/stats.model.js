@@ -9,7 +9,7 @@ const businessDay = require('../utils/businessDay');
 const sessionModel = require('./session.model');
 const TODAY = sqlToday();
 
-const STATUS_LIST = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'TERMINEE', 'CONFIRMEE'];
+const STATUS_LIST = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'A_REPRENDRE', 'TERMINEE', 'CONFIRMEE'];
 
 async function computeTeamStats(from, to) {
   const byStatusResult = await db.query(
@@ -94,7 +94,7 @@ async function computeTeamStats(from, to) {
       `SELECT ta.user_id AS assigned_to,
               COUNT(*)::INTEGER AS total_tasks,
               COUNT(*) FILTER (WHERE t.status = 'CONFIRMEE')::INTEGER AS confirmed,
-              COUNT(*) FILTER (WHERE t.status = 'EN_COURS')::INTEGER AS in_progress,
+              COUNT(*) FILTER (WHERE t.status IN ('EN_COURS', 'A_REPRENDRE'))::INTEGER AS in_progress,
               COUNT(*) FILTER (WHERE ${sqlIsLate('t')})::INTEGER AS late
        FROM tasks t JOIN task_assignees ta ON ta.task_id = t.id
        WHERE t.deadline BETWEEN $1 AND $2

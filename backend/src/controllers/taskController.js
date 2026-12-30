@@ -76,6 +76,7 @@ async function getTask(req, res, next) {
       description: task.description,
       priority: task.priority,
       status: task.status,
+      redo: task.redo || null,
       start_date: task.start_date,
       deadline: task.deadline,
       assigned_to: task.assigned_to,
@@ -122,7 +123,7 @@ async function reassignTask(req, res, next) {
     await taskModel.setAssignees(task.id, [newAssigneeId]);
     await taskModel.updateAssignee(task.id, newAssigneeId);
     let newStatus = task.status;
-    if (task.status === taskModel.TASK_STATUS.IN_PROGRESS || task.status === 'EN_PAUSE') {
+    if ([taskModel.TASK_STATUS.IN_PROGRESS, taskModel.TASK_STATUS.TO_REDO, 'EN_PAUSE'].includes(task.status)) {
       newStatus = (await taskModel.updateStatus(task.id, taskModel.TASK_STATUS.VALIDATED)).status;
     }
     await taskModel.recordAudit({
@@ -356,6 +357,7 @@ async function updateTaskDeadline(req, res, next) {
 const ADMIN_SETTABLE_STATUSES = [
   taskModel.TASK_STATUS.VALIDATED,
   taskModel.TASK_STATUS.IN_PROGRESS,
+  taskModel.TASK_STATUS.TO_REDO,
   taskModel.TASK_STATUS.DONE,
   taskModel.TASK_STATUS.CONFIRMED,
 ];
@@ -397,20 +399,17 @@ async function updateTaskStatus(req, res, next) {
     const task = await taskModel.findById(req.params.id);
     if (!task) return res.status(404).json({ error: 'Tâche introuvable' });
 
-    const requested = req.body.status;
-
-    const wantsPaused = requested === 'A_REPRENDRE';
-    const newStatus = wantsPaused ? taskModel.TASK_STATUS.IN_PROGRESS : requested;
+    const newStatus = req.body.status;
 
     if (!ADMIN_SETTABLE_STATUSES.includes(newStatus)) {
       return res.status(400).json({ error: 'Statut invalide' });
     }
-    if (newStatus === task.status && !wantsPaused) {
+    if (newStatus === task.status) {
       return res.status(200).json({ id: task.id, status: task.status });
     }
 
     await db.withTransaction(async (client) => {
-      if (wantsPaused || task.status === taskModel.TASK_STATUS.IN_PROGRESS) {
+      if (task.status === taskModel.TASK_STATUS.IN_PROGRESS) {
         const assignees = task.assignees && task.assignees.length ? task.assignees : [{ id: task.assigned_to }];
         for (const a of assignees) {
           const s = await taskModel.findActiveSessionForTask(task.id, a.id);
@@ -428,7 +427,7 @@ async function updateTaskStatus(req, res, next) {
           action: 'UPDATE_TASK_STATUS',
           entityType: 'task',
           entityId: task.id,
-          details: { title: task.title, from: task.status, to: newStatus, paused: wantsPaused || undefined },
+          details: { title: task.title, from: task.status, to: newStatus },
         },
         client
       );
@@ -592,6 +591,7 @@ async function startTimelog(req, res, next) {
     const startableStatuses = [
       taskModel.TASK_STATUS.VALIDATED,
       taskModel.TASK_STATUS.IN_PROGRESS,
+      taskModel.TASK_STATUS.TO_REDO,
       taskModel.TASK_STATUS.DONE,
     ];
     if (!startableStatuses.includes(task.status)) {
@@ -854,8 +854,8 @@ async function completeTask(req, res, next) {
     if (!isTaskAssignee(task, req.user.id)) {
       return res.status(403).json({ error: 'Cette tâche ne vous est pas assignée' });
     }
-    if (task.status !== taskModel.TASK_STATUS.IN_PROGRESS) {
-      return res.status(400).json({ error: 'Seule une tâche En cours peut être terminée' });
+    if (![taskModel.TASK_STATUS.IN_PROGRESS, taskModel.TASK_STATUS.TO_REDO].includes(task.status)) {
+      return res.status(400).json({ error: 'Seule une tâche « En cours » ou « À reprendre » peut être terminée' });
     }
     // L'employé choisit : « À valider » (TERMINEE, l'admin vérifie) ou « Terminée » (CONFIRMEE, rien à vérifier).
     const requested = req.body?.status ?? taskModel.TASK_STATUS.DONE;
@@ -970,13 +970,13 @@ async function rejectTask(req, res, next) {
     }
 
     await db.withTransaction(async (client) => {
-      await taskModel.updateStatus(id, taskModel.TASK_STATUS.IN_PROGRESS, client);
+      await taskModel.updateStatus(id, taskModel.TASK_STATUS.TO_REDO, client);
       await taskModel.recordHistory(
         {
           taskId: id,
           fieldChanged: 'status',
           oldValue: task.status,
-          newValue: `${taskModel.TASK_STATUS.IN_PROGRESS} (motif: ${motif})`,
+          newValue: `${taskModel.TASK_STATUS.TO_REDO} (motif: ${motif})`,
           changedBy: req.user.id,
         },
         client
@@ -993,7 +993,7 @@ async function rejectTask(req, res, next) {
       );
     });
 
-    res.status(200).json({ status: taskModel.TASK_STATUS.IN_PROGRESS, motif });
+    res.status(200).json({ status: taskModel.TASK_STATUS.TO_REDO, motif });
   } catch (err) {
     next(err);
   }
@@ -1654,7 +1654,8 @@ async function createExtraTaskRequest(req, res, next) {
     if (!task || !isTaskAssignee(task, req.user.id)) {
       return res.status(400).json({ error: 'Tâche invalide ou non assignée' });
     }
-    if (![taskModel.TASK_STATUS.VALIDATED, taskModel.TASK_STATUS.IN_PROGRESS].includes(task.status)) {
+    const available = [taskModel.TASK_STATUS.VALIDATED, taskModel.TASK_STATUS.IN_PROGRESS, taskModel.TASK_STATUS.TO_REDO];
+    if (!available.includes(task.status)) {
       return res.status(400).json({ error: "Cette tâche n'est pas disponible" });
     }
     if (selection.some((row) => row.task_id === taskId)) {

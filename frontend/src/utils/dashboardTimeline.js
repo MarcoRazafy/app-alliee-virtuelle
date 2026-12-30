@@ -50,23 +50,28 @@ function byDeadline(a, b) {
   return da.localeCompare(db) || String(a.title).localeCompare(String(b.title), 'fr');
 }
 
+const COLUMN_OF_STATUS = {
+  DECLAREE: 'todo',
+  VALIDEE: 'todo',
+  A_REPRENDRE: 'todo',
+  EN_COURS: 'inProgress',
+  TERMINEE: 'review',
+};
+
+const isRedo = (task) => task.status === 'A_REPRENDRE';
+
+/** Les tâches par colonne, par échéance ; une tâche renvoyée par l'admin passe en tête de « À faire ». */
 export function groupTasksByColumn(tasks = []) {
   const columns = { todo: [], inProgress: [], review: [] };
-  tasks.forEach((task) => {
-    if (task.status === 'DECLAREE' || task.status === 'VALIDEE') columns.todo.push(task);
-    else if (task.status === 'EN_COURS') columns.inProgress.push(task);
-    else if (task.status === 'TERMINEE') columns.review.push(task);
-  });
-  Object.values(columns).forEach((list) => list.sort(byDeadline));
+  tasks.forEach((task) => columns[COLUMN_OF_STATUS[task.status]]?.push(task));
+  Object.values(columns).forEach((list) => list.sort((a, b) => isRedo(b) - isRedo(a) || byDeadline(a, b)));
   return columns;
 }
-
-const COLUMN_OF_STATUS = { DECLAREE: 'todo', VALIDEE: 'todo', EN_COURS: 'inProgress', TERMINEE: 'review' };
 
 /**
  * Ce que fait le dépôt d'une tâche dans une colonne du tableau « Mes tâches ».
  * Seuls les passages que le serveur autorise à un employé sont acceptés :
- * démarrer le chrono (→ En cours) et terminer (En cours → « À valider » ou « Terminée », au choix de l'employé).
+ * démarrer le chrono (→ En cours) et terminer (En cours ou À reprendre → « À valider » ou « Terminée », au choix de l'employé).
  * Retourne { action: 'start' | 'complete' | null, reason }.
  */
 export function boardMove(task, target) {
@@ -79,7 +84,7 @@ export function boardMove(task, target) {
     return { action: 'start', reason: null };
   }
   if (target === 'review') {
-    if (task.status === 'EN_COURS') return { action: 'complete', reason: null };
+    if (task.status === 'EN_COURS' || isRedo(task)) return { action: 'complete', reason: null };
     return { action: null, reason: 'Démarrez d’abord la tâche : seule une tâche En cours peut être terminée.' };
   }
   return { action: null, reason: 'Une tâche commencée ne peut pas revenir dans « À faire ».' };

@@ -82,22 +82,23 @@
 
 /* Mêmes couleurs que les badges « À valider » et « Terminée ». */
 .finish-choice--review .finish-choice-icon {
-  background: var(--icon-tile);
-  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--status-review) var(--status-tint), transparent);
+  color: var(--status-review-ink);
 }
 
 .finish-choice--review:hover:not(:disabled) {
-  border-color: rgba(34, 197, 94, 0.45);
+  border-color: var(--status-review);
+  background: color-mix(in srgb, var(--status-review) 8%, transparent);
 }
 
 .finish-choice--done .finish-choice-icon {
-  background: var(--icon-tile);
-  color: var(--color-text-secondary);
+  background: color-mix(in srgb, var(--status-done) var(--status-tint), transparent);
+  color: var(--status-done-ink);
 }
 
 .finish-choice--done:hover:not(:disabled) {
-  border-color: var(--color-success);
-  background: rgba(34, 197, 94, 0.08);
+  border-color: var(--status-done);
+  background: color-mix(in srgb, var(--status-done) 8%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

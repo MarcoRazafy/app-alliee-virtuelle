@@ -14,8 +14,8 @@ import { groupByProject } from '../utils/dailyGrouping';
 import { IconSearch, IconPlus, IconCheck, IconCheckCircle, IconCopy, IconMoon, IconSend, IconSun, IconAlert, IconX } from '../components/icons';
 import { matchesTerms } from '../utils/textSearch';
 import { mergeFilteredMove } from '../utils/filteredDrag';
+import { isWorkable } from '../utils/taskStatus';
 
-const isSelectable = (task) => task.status === 'VALIDEE' || task.status === 'EN_COURS';
 const NO_SPACE = 'Sans espace';
 const spaceOf = (task) => task.space_name || NO_SPACE;
 
@@ -390,7 +390,7 @@ function MyDay() {
   const load = useCallback(async () => {
     const [allTasks, myDay] = await Promise.all([taskService.getTasks(), taskService.getMyDay()]);
 
-    const selectableTasks = allTasks.filter(isSelectable);
+    const selectableTasks = allTasks.filter(isWorkable);
 
     const selectedIds = new Set(myDay.map((item) => item.task_id));
     setSelected(
@@ -548,7 +548,7 @@ function MyDay() {
     try {
       const allTasks = await taskService.getTasks();
       const task = allTasks.find((t) => t.id === created?.id);
-      if (!task || !isSelectable(task)) return;
+      if (!task || !isWorkable(task)) return;
       const append = (cur) => (cur.some((t) => t.id === task.id) ? cur : [...cur, task]);
       setAvailable(append);
       setDailyAvailable(append);

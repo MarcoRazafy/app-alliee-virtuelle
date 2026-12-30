@@ -124,8 +124,10 @@ function TaskCard({ task, tone, today, location, dragging, onDragStart, onDragEn
       }}
       onDragEnd={onDragEnd}
     >
+      {task.status === 'A_REPRENDRE' && <span className="pill pill--st pill--st-redo dbt-task-tag">À reprendre</span>}
       <span className="dbt-task-title">{task.title}</span>
       {task.list_name && <span className="dbt-task-project">{task.list_name}</span>}
+      {task.redo?.motif && <span className="dbt-task-redo">{task.redo.motif}</span>}
       {task.status === 'DECLAREE' && <span className="dbt-task-meta">Pas encore validée par l’admin</span>}
       {task.status === 'TERMINEE' && <span className="dbt-task-meta">En attente de la confirmation de l’admin</span>}
       {info && (

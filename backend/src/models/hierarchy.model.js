@@ -174,6 +174,7 @@ async function getTree() {
       COALESCE(c.declared, 0) AS declared,
       COALESCE(c.todo, 0) AS todo,
       COALESCE(c.in_progress, 0) AS in_progress,
+      COALESCE(c.to_redo, 0) AS to_redo,
       COALESCE(c.done, 0) AS done,
       COALESCE(c.confirmed, 0) AS confirmed,
       COALESCE(c.late, 0) AS late
@@ -186,6 +187,7 @@ async function getTree() {
              COUNT(*) FILTER (WHERE t.status = 'DECLAREE')::INTEGER AS declared,
              COUNT(*) FILTER (WHERE t.status = 'VALIDEE')::INTEGER AS todo,
              COUNT(*) FILTER (WHERE t.status = 'EN_COURS')::INTEGER AS in_progress,
+             COUNT(*) FILTER (WHERE t.status = 'A_REPRENDRE')::INTEGER AS to_redo,
              COUNT(*) FILTER (WHERE t.status = 'TERMINEE')::INTEGER AS done,
              COUNT(*) FILTER (WHERE t.status = 'CONFIRMEE')::INTEGER AS confirmed,
              COUNT(*) FILTER (WHERE ${sqlIsLate('t')})::INTEGER AS late
@@ -228,6 +230,7 @@ async function getTree() {
         DECLAREE: row.declared,
         VALIDEE: row.todo,
         EN_COURS: row.in_progress,
+        A_REPRENDRE: row.to_redo,
         TERMINEE: row.done,
         CONFIRMEE: row.confirmed,
       },

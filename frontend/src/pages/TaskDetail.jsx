@@ -11,7 +11,8 @@ import CommentSection from '../components/CommentSection';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import AdminLayout from '../components/admin/AdminLayout';
 import { formatClock, formatDurationShort, formatDateTime, formatDate } from '../utils/formatters';
-import { STATUS_PILL, priorityPillClass } from '../utils/taskStatus';
+import { STATUS_PILL, isWorkable, priorityPillClass } from '../utils/taskStatus';
+import RedoNotice from '../components/RedoNotice';
 import { notifySuccess, notifyError } from '../utils/toast';
 import useAuthStore from '../store/authStore';
 import {
@@ -494,7 +495,7 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
         ? [{ id: task.assigned_to, full_name: task.assignee_name || 'Employé' }]
         : [];
   const externalAssignees = task.external_assignees || [];
-  const canTime = ['VALIDEE', 'EN_COURS', 'TERMINEE'].includes(task.status);
+  const canTime = isWorkable(task) || task.status === 'TERMINEE';
   const isAssignee = assignees.some((a) => a.id === user?.id);
   const canAccessAll = Boolean(user?.can_access_all_tasks);
   const canAttach = isAdmin || isAssignee || canAccessAll;
@@ -556,6 +557,8 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                 {task.title}
               </h1>
             )}
+
+            <RedoNotice redo={task.redo} status={task.status} />
 
             <div className="tk-props">
               <PropRow icon={<IconFolder />} label="Projet" full>
@@ -771,7 +774,7 @@ function TaskDetail({ taskId, isModal = false, onClose }) {
                           type="button"
                           className="tk-icon-btn tk-icon-btn--done"
                           onClick={() => setFinishing(true)}
-                          disabled={task.status !== 'EN_COURS'}
+                          disabled={!['EN_COURS', 'A_REPRENDRE'].includes(task.status)}
                           title="Terminer la tâche"
                           aria-label="Terminer la tâche"
                         >

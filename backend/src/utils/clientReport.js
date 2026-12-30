@@ -2,6 +2,8 @@
 // Fait = Terminée ou Confirmée ; À faire = tout le reste (Déclarée, Validée, En cours).
 
 const DONE_STATUSES = new Set(['TERMINEE', 'CONFIRMEE']);
+// Pour le client, une tâche à reprendre est toujours « en cours » : le renvoi reste interne.
+const DOING_STATUSES = new Set(['EN_COURS', 'A_REPRENDRE']);
 const UPCOMING_LIMIT = 4;
 // Ordre du cadre « À faire » : la priorité la plus haute d'abord.
 const PRIORITY_RANK = { URGENT: 0, HAUTE: 1, NORMALE: 2, FAIBLE: 3 };
@@ -87,8 +89,8 @@ function buildClientReport({ projects: clientProjects = [], lists, tasks, today,
       done,
       todo,
       // Les cadres du détail : En cours, À faire (par priorité) et Retour attendu du client.
-      doing: todo.filter((t) => !t.waiting_client && t.status === 'EN_COURS'),
-      planned: todo.filter((t) => !t.waiting_client && t.status !== 'EN_COURS'),
+      doing: todo.filter((t) => !t.waiting_client && DOING_STATUSES.has(t.status)),
+      planned: todo.filter((t) => !t.waiting_client && !DOING_STATUSES.has(t.status)),
       feedback: todo.filter((t) => t.waiting_client),
       percent: total === 0 ? 0 : Math.round((done.length / total) * 100),
     };
@@ -124,9 +126,8 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const LOGO_DATA_URL = /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
 const LOGO_MAX_LENGTH = 400 * 1024;
 const LOGO_SIZE_MIN = 24;
-const LOGO_SIZE_MAX = 120;
+const LOGO_SIZE_MAX = 200;
 
-/** Valide la personnalisation envoyée par l'admin ; renvoie { value } ou { error }. */
 /** Logo (ou photo) d'un client : data URL d'une image, ou null pour le retirer. */
 function parseLogo(logo) {
   if (logo === null || logo === undefined || logo === '') return { value: null };
@@ -142,6 +143,63 @@ function decodeLogo(dataUrl) {
   return { type: match[1], buffer: Buffer.from(match[2], 'base64') };
 }
 
+// Un élément du rapport : « title », « project:<id> », « task:<id>:note », « all:task-note »…
+const LAYOUT_KEY = /^[a-zA-Z][a-zA-Z0-9-]{0,40}(:[a-zA-Z0-9-]{1,60}){0,2}$/;
+const LAYOUT_MAX_ITEMS = 1000;
+const LAYOUT_MAX_LENGTH = 200 * 1024;
+const STYLE_FLAGS = ['b', 'i', 'u', 's'];
+const TEXT_SIZE_MIN = 8;
+const TEXT_SIZE_MAX = 96;
+const REWRITE_MAX = 2000;
+
+const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+/** Mise en forme d'un texte : gras, italique, souligné, barré (oui/non), couleur et taille. */
+function parseTextStyle(raw) {
+  if (!isPlainObject(raw)) return { error: 'Mise en forme invalide' };
+  const value = {};
+  for (const [name, v] of Object.entries(raw)) {
+    if (STYLE_FLAGS.includes(name) && typeof v === 'boolean') value[name] = v;
+    else if (name === 'color' && typeof v === 'string' && HEX_COLOR.test(v)) value.color = v.toLowerCase();
+    else if (name === 'size' && Number.isInteger(v) && v >= TEXT_SIZE_MIN && v <= TEXT_SIZE_MAX) value.size = v;
+    else return { error: `Mise en forme invalide (${String(name).slice(0, 20)})` };
+  }
+  return { value };
+}
+
+/**
+ * Mise en page du rapport : { styles: { élément: mise en forme }, hidden: [éléments retirés],
+ * rewrites: { élément: { from, text } } }. « from » est le texte d'origine : s'il change, la réécriture ne s'applique plus.
+ * Absente (null) : la mise en page déjà enregistrée ne change pas.
+ */
+function parseLayout(raw) {
+  if (raw === null || raw === undefined) return { value: null };
+  const invalid = { error: 'Mise en page du rapport invalide' };
+  if (!isPlainObject(raw)) return invalid;
+  const { styles = {}, hidden = [], rewrites = {} } = raw;
+  if (!isPlainObject(styles) || !Array.isArray(hidden) || !isPlainObject(rewrites)) return invalid;
+  const keys = [...Object.keys(styles), ...hidden, ...Object.keys(rewrites)];
+  if (keys.some((k) => typeof k !== 'string' || !LAYOUT_KEY.test(k))) return invalid;
+  if (keys.length > LAYOUT_MAX_ITEMS) return { error: `Trop d’éléments personnalisés (${LAYOUT_MAX_ITEMS} maximum)` };
+
+  const value = { styles: {}, hidden: [...new Set(hidden)], rewrites: {} };
+  for (const [key, style] of Object.entries(styles)) {
+    const parsed = parseTextStyle(style);
+    if (parsed.error) return parsed;
+    if (Object.keys(parsed.value).length > 0) value.styles[key] = parsed.value;
+  }
+  for (const [key, rewrite] of Object.entries(rewrites)) {
+    if (!isPlainObject(rewrite) || typeof rewrite.from !== 'string' || typeof rewrite.text !== 'string') return invalid;
+    if (rewrite.from.length > REWRITE_MAX || rewrite.text.length > REWRITE_MAX) {
+      return { error: `Un texte du rapport est trop long (${REWRITE_MAX} caractères maximum)` };
+    }
+    if (rewrite.text.trim()) value.rewrites[key] = { from: rewrite.from, text: rewrite.text };
+  }
+  if (JSON.stringify(value).length > LAYOUT_MAX_LENGTH) return { error: 'Trop de textes réécrits dans ce rapport' };
+  return { value };
+}
+
+/** Valide la personnalisation envoyée par l'admin ; renvoie { value } ou { error }. */
 function parseBranding(body = {}) {
   const value = {};
   for (const key of ['brand', 'accent']) {
@@ -175,6 +233,9 @@ function parseBranding(body = {}) {
       if (t) value.texts[k] = t;
     }
   }
+  const layout = parseLayout(body.layout);
+  if (layout.error) return layout;
+  value.layout = layout.value;
   return { value };
 }
 
@@ -226,6 +287,7 @@ module.exports = {
   buildClientReport,
   reportUnits,
   parseBranding,
+  parseLayout,
   parseLogo,
   decodeLogo,
   parseIndicators,

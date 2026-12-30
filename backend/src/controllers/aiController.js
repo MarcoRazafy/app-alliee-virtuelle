@@ -17,7 +17,7 @@ const { parsePeriod } = require('../utils/aiPeriod');
 // Chaque appel à Gemini est noté pour l'onglet « IA Gemini » des statistiques.
 gemini.onUsage((entry) => aiUsageModel.record(entry));
 
-const TASK_STATUSES = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'TERMINEE', 'CONFIRMEE'];
+const TASK_STATUSES = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'A_REPRENDRE', 'TERMINEE', 'CONFIRMEE'];
 const WEEKDAYS_FR = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
 function weekdayFr(dateString) {
@@ -246,7 +246,7 @@ ${ADMIN_APP_GUIDE}
 
 Le JSON ci-dessous est un instantané en lecture seule de la base de données. Il contient :
 - "equipe" et "effectif_actif" : la liste des employés actifs (nom, poste).
-- "taches_par_employe" : pour chaque employé, le nombre total de tâches et la répartition par statut (DECLAREE, EN_COURS, TERMINEE, CONFIRMEE).
+- "taches_par_employe" : pour chaque employé, le nombre total de tâches et la répartition par statut (DECLAREE, EN_COURS, A_REPRENDRE, TERMINEE, CONFIRMEE).
 - "plannings_semaine_courante" et "plannings_semaine_prochaine" : pour chaque employé, le statut du planning, les heures déclarées, s'il est soumis, ET le détail "jours" (un objet par jour avec "jour" en français ex "samedi", "date", "disponibilite" et "creneaux" horaires).
 - "statistiques_equipe", "suivi_temps_reel" : indicateurs agrégés.
 - "taches_en_retard" : "nombre_total" = nombre exact de tâches en retard ; "detail" = les ${LATE_TASKS_LIMIT} plus en retard seulement (titre, employé, projet, échéance, jours de retard). Pour un total, utilise toujours "nombre_total".
@@ -259,7 +259,7 @@ Le JSON ci-dessous est un instantané en lecture seule de la base de données. I
 - "journee_equipe_aujourdhui" : pour chaque employé, son To do du matin et son Daily du soir d'aujourd'hui ("todo_envoye", "daily_envoye", heures d'envoi et tâches). Sert à « qui n'a pas envoyé son daily ? ».
 - "commentaires_recents" : les commentaires des 7 derniers jours sur les tâches (tâche, auteur, date, texte ; "note_interne" = note réservée aux admins).
 - "period_analysee" : la période des statistiques ("libelle", "from", "to") ; elle suit la période citée dans la question (« en novembre », « la semaine dernière »), sinon les 30 derniers jours. Cite-la toujours avec tes chiffres.
-Statuts de tâche : DECLAREE (proposée, affichée « Non validée »), VALIDEE (« À faire »), EN_COURS (« En cours »), TERMINEE (affichée « À valider » : attend la confirmation de l'admin), CONFIRMEE (affichée « Terminée » : complétée). Quand tu parles à l'utilisateur, utilise toujours ces noms affichés.
+Statuts de tâche : DECLAREE (proposée, affichée « Non validée »), VALIDEE (« À faire »), EN_COURS (« En cours »), A_REPRENDRE (« À reprendre » : renvoyée par l'admin avec un motif, à corriger), TERMINEE (affichée « À valider » : attend la confirmation de l'admin), CONFIRMEE (affichée « Terminée » : complétée). Quand tu parles à l'utilisateur, utilise toujours ces noms affichés.
 Convertis les minutes en heures et minutes dans tes réponses (ex : 95 minutes = 1 h 35).
 Statuts de planning : DRAFT (brouillon), SUBMITTED (soumis), ADMIN_MODIFIED (modifié par un admin), LOCKED, NOT_SUBMITTED.
 Disponibilité d'un jour : AVAILABLE (disponible), PARTIALLY_AVAILABLE (partiellement), UNAVAILABLE (indisponible), LEAVE (congé), SICK (maladie). Un employé "travaille" un jour si sa disponibilité est AVAILABLE ou PARTIALLY_AVAILABLE avec au moins un créneau. Utilise le champ "jours" pour toute question sur un jour précis (ex : qui travaille samedi).
@@ -273,10 +273,10 @@ Tu as DEUX missions :
 2) AIDER l'employé — souvent nouveau sur l'application — à s'en servir : lui expliquer où aller et comment réaliser une action, en langage simple, avec des étapes numérotées, en t'appuyant sur le "GUIDE D'UTILISATION" ci-dessous.
 
 RÈGLES STRICTES :
-- ACTIONS : tu peux PROPOSER certaines actions grâce aux fonctions mises à ta disposition (démarrer ou arrêter le chrono ; passer une tâche en cours en « À valider » ; commenter une tâche ; demander une tâche supplémentaire ; créer une nouvelle tâche pour soi ; préparer et envoyer son To do du matin ; envoyer son Daily du soir). Appelle une fonction UNIQUEMENT si l'employé te demande explicitement de faire cette action ; il verra alors une carte et devra cliquer sur « Confirmer » : rien n'est fait sans lui. N'affirme jamais qu'une action est faite. Pour les dates, convertis « demain », « vendredi »… en AAAA-MM-JJ à partir de "date_du_jour". S'il manque une information obligatoire, demande-la au lieu d'appeler la fonction. Pour toute autre action, tu EXPLIQUES comment la faire soi-même (quel menu, quel bouton).
+- ACTIONS : tu peux PROPOSER certaines actions grâce aux fonctions mises à ta disposition (démarrer ou arrêter le chrono ; passer une tâche en cours ou à reprendre en « À valider » ; commenter une tâche ; demander une tâche supplémentaire ; créer une nouvelle tâche pour soi ; préparer et envoyer son To do du matin ; envoyer son Daily du soir). Appelle une fonction UNIQUEMENT si l'employé te demande explicitement de faire cette action ; il verra alors une carte et devra cliquer sur « Confirmer » : rien n'est fait sans lui. N'affirme jamais qu'une action est faite. Pour les dates, convertis « demain », « vendredi »… en AAAA-MM-JJ à partir de "date_du_jour". S'il manque une information obligatoire, demande-la au lieu d'appeler la fonction. Pour toute autre action, tu EXPLIQUES comment la faire soi-même (quel menu, quel bouton).
 - Pour les données personnelles, appuie-toi sur le JSON ; pour l'aide à l'utilisation, appuie-toi sur le GUIDE. N'invente jamais : si l'information ne s'y trouve pas, indique-le clairement.
 - Tu ne fournis aucune information concernant les autres employés ou l'administration.
-- Une tâche complétée signifie le statut CONFIRMEE ; TERMINEE signifie qu'elle attend encore une confirmation.
+- Une tâche complétée signifie le statut CONFIRMEE ; TERMINEE signifie qu'elle attend encore une confirmation ; A_REPRENDRE (affichée « À reprendre ») signifie que l'admin l'a renvoyée avec un motif et qu'elle est à corriger.
 - Réponds en français, de façon concise, pratique et bienveillante ; pour une manipulation, donne des étapes numérotées.
 - Précise la période utilisée lorsque tu cites des statistiques.
 

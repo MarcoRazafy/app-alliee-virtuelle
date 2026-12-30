@@ -56,6 +56,7 @@ async function getReport(req, res, next) {
         footer: folder.report_footer,
         texts: folder.report_texts || {},
         logo_size: folder.report_logo_size,
+        layout: folder.report_layout || {},
       },
       generated_on: today,
       ...report,
@@ -101,6 +102,7 @@ async function updateBranding(req, res, next) {
       footer: updated.report_footer,
       texts: updated.report_texts || {},
       logo_size: updated.report_logo_size,
+      layout: updated.report_layout || {},
     });
   } catch (err) {
     next(err);

@@ -4,6 +4,7 @@ import * as authService from '../services/auth';
 import { disconnectSocket } from '../services/socket';
 import { markReminderPending } from '../utils/deadlineReminder';
 import { markBirthdayPending } from '../utils/birthdayPoster';
+import { isWorkable } from '../utils/taskStatus';
 
 function extractErrorMessage(err, fallback) {
   const data = err.response?.data;
@@ -99,7 +100,7 @@ const useAuthStore = create((set, get) => ({
       const selection = selectionRes.data;
       const tasks = tasksRes.data;
       const validated = selection.length > 0 && selection.every((item) => item.validated_at);
-      const hasAvailableTasks = tasks.some((t) => t.status === 'VALIDEE' || t.status === 'EN_COURS');
+      const hasAvailableTasks = tasks.some(isWorkable);
       set({ dayValidated: validated || !hasAvailableTasks });
     } catch (err) {
       set({ dayValidated: true });

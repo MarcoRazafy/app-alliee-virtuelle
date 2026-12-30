@@ -1,14 +1,11 @@
 import { deadlineInfo, formatDeadlineDate } from './deadlineBadge.js';
+import { TASK_STATUSES } from './taskStatus.js';
 
 export const FINISHED = ['TERMINEE', 'CONFIRMEE'];
 
 export const STATUS_TABS = [
   { value: 'all', label: 'Toutes' },
-  { value: 'DECLAREE', label: 'Non validées' },
-  { value: 'VALIDEE', label: 'À faire' },
-  { value: 'EN_COURS', label: 'En cours' },
-  { value: 'TERMINEE', label: 'À valider' },
-  { value: 'CONFIRMEE', label: 'Terminées' },
+  ...TASK_STATUSES.map(({ value, plural }) => ({ value, label: plural })),
   { value: 'late', label: 'En retard' },
 ];
 

@@ -1,12 +1,7 @@
 // Vue d'ensemble de la page Projets (admin), calculée à partir de /api/spaces/tree.
+import { TASK_STATUSES } from './taskStatus.js';
 
-export const STATUS_ORDER = [
-  { key: 'DECLAREE', label: 'Non validée', tone: 'declared' },
-  { key: 'VALIDEE', label: 'À faire', tone: 'todo' },
-  { key: 'EN_COURS', label: 'En cours', tone: 'progress' },
-  { key: 'TERMINEE', label: 'À valider', tone: 'done' },
-  { key: 'CONFIRMEE', label: 'Terminée', tone: 'confirmed' },
-];
+export const STATUS_ORDER = TASK_STATUSES.map(({ value, label, tone }) => ({ key: value, label, tone }));
 
 /** Segments de la barre d'avancement, en % du total ; les statuts vides sont omis. */
 export function statusSegments(counts = {}) {

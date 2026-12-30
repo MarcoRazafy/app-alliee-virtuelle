@@ -8,11 +8,12 @@ export const TASK_FILTERS = [
   { key: 'all', label: 'Toutes' },
   { key: 'late', label: 'En retard' },
   { key: 'review', label: 'À valider' },
+  { key: 'redo', label: 'À reprendre' },
   { key: 'progress', label: 'En cours' },
   { key: 'next', label: 'À venir' },
   { key: 'done', label: 'Terminées' },
 ];
-const GROUP_ORDER = ['review', 'late', 'progress', 'next', 'done'];
+const GROUP_ORDER = ['review', 'late', 'redo', 'progress', 'next', 'done'];
 
 /** Jours de retard d'une tâche, 0 si elle n'est pas en retard. */
 export function lateDays(task, today) {
@@ -26,11 +27,13 @@ export function groupOf(task, today) {
   if (task.status === 'TERMINEE' || task.status === 'DECLAREE') return 'review';
   if (task.status === 'CONFIRMEE') return 'done';
   if (lateDays(task, today) > 0) return 'late';
+  if (task.status === 'A_REPRENDRE') return 'redo';
   return task.status === 'EN_COURS' ? 'progress' : 'next';
 }
 
 function matches(task, filter, today) {
   if (filter === 'late') return lateDays(task, today) > 0;
+  if (filter === 'redo') return task.status === 'A_REPRENDRE';
   if (filter === 'progress') return task.status === 'EN_COURS';
   return groupOf(task, today) === filter;
 }

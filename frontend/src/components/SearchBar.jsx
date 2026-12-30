@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { IconSearch } from './icons';
-
-const STATUS_OPTIONS = [
-  { value: 'DECLAREE', label: 'Non validée' },
-  { value: 'EN_COURS', label: 'En cours' },
-  { value: 'TERMINEE', label: 'À valider' },
-  { value: 'CONFIRMEE', label: 'Terminée' },
-];
+import { TASK_STATUSES } from '../utils/taskStatus';
 
 const PRIORITY_OPTIONS = ['URGENT', 'HAUTE', 'NORMALE', 'FAIBLE'];
 
@@ -61,7 +55,7 @@ function SearchBar({ onChange }) {
       <div className="filter-groups">
         <div className="filter-group">
           <span className="filter-group-label">Statut</span>
-          {STATUS_OPTIONS.map((opt) => (
+          {TASK_STATUSES.map((opt) => (
             <button
               key={opt.value}
               type="button"

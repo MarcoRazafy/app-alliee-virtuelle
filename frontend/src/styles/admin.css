@@ -2189,13 +2189,19 @@
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
-.lists-sbar-seg--declared { background: var(--color-text-muted); }
-.lists-sbar-seg--todo { background: var(--color-info); }
-.lists-sbar-seg--progress { background: var(--color-warning); }
-.lists-sbar-seg--done {
-  background: repeating-linear-gradient(45deg, var(--color-success) 0 4px, rgba(34, 197, 94, 0.45) 4px 7px);
+/* « Non validée » est vide (juste un contour) et « À valider » rayé : on les distingue aussi sans la couleur. */
+.lists-sbar-seg--declared { background: transparent; box-shadow: inset 0 0 0 2px var(--status-declared); }
+.lists-sbar-seg--todo { background: var(--status-todo); }
+.lists-sbar-seg--progress { background: var(--status-progress); }
+.lists-sbar-seg--redo { background: var(--status-redo); }
+.lists-sbar-seg--review {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--status-review) 0 4px,
+    color-mix(in srgb, var(--status-review) 50%, transparent) 4px 7px
+  );
 }
-.lists-sbar-seg--confirmed { background: var(--color-success); }
+.lists-sbar-seg--done { background: var(--status-done); }
 .lists-legend {
   display: flex;
   flex-wrap: wrap;

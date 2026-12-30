@@ -5,7 +5,7 @@ import * as statsService from '../services/statsService';
 import EmployeeLayout from '../components/employee/EmployeeLayout';
 import AnimatedNumber from '../components/AnimatedNumber';
 import { formatClock, formatDurationShort } from '../utils/formatters';
-import { STATUS_PILL, priorityPillClass, formatRelativeDeadline } from '../utils/taskStatus';
+import { STATUS_PILL, isWorkable, priorityPillClass, formatRelativeDeadline } from '../utils/taskStatus';
 import { notifySuccess, notifyError } from '../utils/toast';
 import {
   IconPlay,
@@ -39,7 +39,7 @@ function Workspace() {
   const loadDay = useCallback(async () => {
     const [selection, allTasks] = await Promise.all([taskService.getMyDay(), taskService.getTasks()]);
     const selectionValidated = selection.length > 0 && selection.every((item) => item.validated_at);
-    const hasAvailableTasks = allTasks.some((task) => task.status === 'VALIDEE' || task.status === 'EN_COURS');
+    const hasAvailableTasks = allTasks.some(isWorkable);
     setNoTasksAvailable(!hasAvailableTasks);
     setDayValidated(selectionValidated || !hasAvailableTasks);
     const tasks = selection.map((item) => ({ id: item.task_id, ...item.task_data }));
@@ -129,7 +129,7 @@ function Workspace() {
   const inCourseCount = dayTasks.filter((t) => t.status === 'EN_COURS').length;
   const doneCount = dayTasks.filter((t) => t.status === 'TERMINEE' || t.status === 'CONFIRMEE').length;
   const upcoming = [...dayTasks]
-    .filter((t) => t.status === 'VALIDEE' || t.status === 'EN_COURS')
+    .filter(isWorkable)
     .sort((a, b) => new Date(a.deadline) - new Date(b.deadline))
     .slice(0, 3);
 
@@ -237,7 +237,7 @@ function Workspace() {
                   <tbody>
                     {dayTasks.map((task) => {
                       const isActive = task.id === activeTaskId;
-                      const canStart = ['VALIDEE', 'EN_COURS', 'TERMINEE'].includes(task.status);
+                      const canStart = isWorkable(task) || task.status === 'TERMINEE';
                       return (
                         <tr key={task.id}>
                           <td>

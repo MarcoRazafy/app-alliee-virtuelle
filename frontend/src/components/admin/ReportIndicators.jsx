@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifyError } from '../../utils/toast';
 import { IconPencil } from '../icons';
+import { rowCode } from '../../utils/reportLayout';
+import { Block, RemoveButton, Txt, useReportEdit } from './ReportEdit';
 
 const MAX_ROWS = 20;
 let rowKey = 0;
@@ -17,6 +19,8 @@ function ReportIndicators({ project, exporting, onSaved }) {
   const [saving, setSaving] = useState(false);
   const focusKey = useRef(null);
   const formRef = useRef(null);
+  const { gone } = useReportEdit();
+  const prefix = `project:${project.id}:`;
 
   useEffect(() => {
     if (!draft || focusKey.current === null) return;
@@ -123,6 +127,8 @@ function ReportIndicators({ project, exporting, onSaved }) {
     );
   }
 
+  // Lignes toutes retirées une à une : le tableau vide ne reste pas.
+  if (rows.length > 0 && rows.every((r) => gone(`${prefix}ind-${rowCode(r.label)}`))) return null;
   if (rows.length === 0) {
     if (exporting) return null;
     return (
@@ -133,23 +139,37 @@ function ReportIndicators({ project, exporting, onSaved }) {
   }
 
   return (
-    <div className="cr-ind cr-avoid">
+    <Block k={`${prefix}indicators`} className="cr-ind cr-avoid">
       <table className="cr-ind-table">
         <thead>
           <tr>
-            <th scope="col">Indicateur</th>
-            <th scope="col">Réalisé</th>
-            <th scope="col">Cible</th>
+            <th scope="col">
+              <Txt k="indLabel" value="Indicateur" />
+            </th>
+            <th scope="col">
+              <Txt k="indDone" value="Réalisé" />
+            </th>
+            <th scope="col">
+              <Txt k="indTarget" value="Cible" />
+            </th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              <th scope="row">{r.label}</th>
-              <td>{r.done}</td>
-              <td>{r.target}</td>
-            </tr>
-          ))}
+          {rows.map((r, i) => {
+            const key = `${prefix}ind-${rowCode(r.label)}`;
+            return (
+              <Block key={i} k={key} as="tr" corner={false}>
+                <th scope="row">
+                  <Txt k={`${key}-label`} value={r.label} />
+                </th>
+                <td>{r.done && <Txt k={`${key}-done`} value={r.done} />}</td>
+                <td>
+                  {r.target && <Txt k={`${key}-target`} value={r.target} />}
+                  <RemoveButton k={key} />
+                </td>
+              </Block>
+            );
+          })}
         </tbody>
       </table>
       {!exporting && (
@@ -164,7 +184,7 @@ function ReportIndicators({ project, exporting, onSaved }) {
           Modifier les indicateurs
         </button>
       )}
-    </div>
+    </Block>
   );
 }
 

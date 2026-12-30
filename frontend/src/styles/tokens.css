@@ -25,6 +25,21 @@
   --color-warning: #f59e0b;
   --color-info: #3b82f6;
 
+  /* Statuts des tâches : couleur du point ou de la barre, et du texte (-ink). « À reprendre » est rose : un violet se confond avec le bleu pour un daltonien. */
+  --status-declared: #64748b;
+  --status-declared-ink: #aab6c8;
+  --status-todo: #94a3b8;
+  --status-todo-ink: #cbd5e1;
+  --status-progress: #3b82f6;
+  --status-progress-ink: #8ab9ff;
+  --status-redo: #ec4899;
+  --status-redo-ink: #f9a8d4;
+  --status-review: #ff9f1a;
+  --status-review-ink: #ffb454;
+  --status-done: #159447;
+  --status-done-ink: #5fe08e;
+  --status-tint: 20%;
+
   --color-border: #163156;
   --glow-accent: rgba(61, 139, 255, 0.35);
   --glow-success: rgba(34, 197, 94, 0.16);
@@ -67,6 +82,20 @@
   --color-error: #dc2626;
   --color-warning: #d97706;
   --color-info: #2563eb;
+
+  --status-declared: #94a3b8;
+  --status-declared-ink: #566377;
+  --status-todo: #64748b;
+  --status-todo-ink: #475569;
+  --status-progress: #2563eb;
+  --status-progress-ink: #1d4ed8;
+  --status-redo: #db2777;
+  --status-redo-ink: #be185d;
+  --status-review: #f08c00;
+  --status-review-ink: #9a4a06;
+  --status-done: #15803d;
+  --status-done-ink: #166534;
+  --status-tint: 14%;
 
   --color-border: #dce3f0;
   --glow-accent: rgba(37, 107, 255, 0.18);

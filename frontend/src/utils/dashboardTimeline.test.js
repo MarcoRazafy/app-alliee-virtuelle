@@ -56,6 +56,14 @@ test('colonnes : à faire, en cours, en attente de validation ; confirmées excl
   assert.deepEqual(columns.review.map((t) => t.title), ['D']);
 });
 
+test('colonnes : une tâche renvoyée par l’admin passe en tête de « À faire »', () => {
+  const { todo } = groupTasksByColumn([
+    { id: 1, title: 'Urgente', status: 'VALIDEE', deadline: '2026-12-24' },
+    { id: 2, title: 'Renvoyée', status: 'A_REPRENDRE', deadline: '2026-12-31' },
+  ]);
+  assert.deepEqual(todo.map((t) => t.title), ['Renvoyée', 'Urgente']);
+});
+
 test('retards : seulement les tâches non terminées dont l’échéance est passée', () => {
   const tasks = [
     { status: 'VALIDEE', deadline: '2026-12-20T21:00:00.000Z' },
@@ -72,6 +80,8 @@ test('glisser-déposer : seuls les passages autorisés à un employé', () => {
   assert.deepEqual(boardMove({ status: 'VALIDEE' }, 'inProgress'), { action: 'start', reason: null });
   assert.deepEqual(boardMove({ status: 'TERMINEE' }, 'inProgress'), { action: 'start', reason: null });
   assert.deepEqual(boardMove({ status: 'EN_COURS' }, 'review'), { action: 'complete', reason: null });
+  assert.deepEqual(boardMove({ status: 'A_REPRENDRE' }, 'inProgress'), { action: 'start', reason: null });
+  assert.deepEqual(boardMove({ status: 'A_REPRENDRE' }, 'review'), { action: 'complete', reason: null });
   assert.equal(boardMove({ status: 'EN_COURS' }, 'inProgress').action, null);
   assert.equal(boardMove({ status: 'EN_COURS' }, 'inProgress').reason, null);
   assert.match(boardMove({ status: 'DECLAREE' }, 'inProgress').reason, /validée par l’admin/);

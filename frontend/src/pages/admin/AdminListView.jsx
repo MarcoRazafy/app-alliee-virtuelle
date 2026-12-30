@@ -21,15 +21,8 @@ import {
 import { STATUS_ORDER, confirmedPercent, defaultSpaceId, spaceOverview, statusSegments } from '../../utils/projectOverview';
 import { deadlineCell, isLateTask } from '../../utils/myTasksView';
 import { businessDayNow } from '../../utils/businessDay';
+import { STATUS_PILL } from '../../utils/taskStatus';
 import '../../styles/admin.css';
-
-const STATUS_GROUPS = [
-  { key: 'DECLAREE', label: 'Non validée', pill: 'declared' },
-  { key: 'VALIDEE', label: 'À faire', pill: 'todo' },
-  { key: 'EN_COURS', label: 'En cours', pill: 'progress' },
-  { key: 'TERMINEE', label: 'À valider', pill: 'done' },
-  { key: 'CONFIRMEE', label: 'Terminée', pill: 'confirmed' },
-];
 
 const PRIORITY_CLS = { URGENT: 'urgent', HAUTE: 'haute', NORMALE: 'normale', FAIBLE: 'faible' };
 
@@ -457,7 +450,7 @@ function AdminListView() {
               <p className="lists-group-empty">Aucune tâche dans cette liste. Utilisez « Ajouter une tâche » pour commencer.</p>
             )}
 
-            {STATUS_GROUPS.map((group) => {
+            {STATUS_ORDER.map((group) => {
               const groupTasks = tasks.filter((t) => t.status === group.key);
               if (groupTasks.length === 0) return null;
               const groupChecked = groupTasks.every((t) => selectedIds.includes(t.id));
@@ -473,7 +466,7 @@ function AdminListView() {
                       aria-controls={`lists-group-${group.key}`}
                     >
                       <IconChevronDown />
-                      <span className={`pill pill--${group.pill}`}>{group.label}</span>
+                      <span className={`pill ${STATUS_PILL[group.key].className}`}>{group.label}</span>
                       <span className="lists-group-count">{groupTasks.length}</span>
                     </button>
                     {group.key === 'CONFIRMEE' && (

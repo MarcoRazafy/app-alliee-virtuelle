@@ -10,6 +10,7 @@ const TASKS = [
   task('retard', 'VALIDEE', '2026-12-14'),
   task('retard-en-cours', 'EN_COURS', '2026-12-28'),
   task('en-cours', 'EN_COURS', '2026-12-31'),
+  task('renvoyee', 'A_REPRENDRE', '2026-12-31'),
   task('rendue-tard', 'TERMINEE', '2026-12-20'),
   task('proposee', 'DECLAREE', '2027-01-05'),
   task('a-venir', 'VALIDEE', '2026-12-30'),
@@ -21,6 +22,7 @@ test('la liste complète montre chaque tâche une seule fois, à valider puis en
   assert.deepEqual(ids('all'), [
     ['review', ['rendue-tard', 'proposee']],
     ['late', ['retard', 'retard-en-cours']],
+    ['redo', ['renvoyee']],
     ['progress', ['en-cours']],
     ['next', ['a-venir']],
     ['done', ['finie']],
@@ -29,6 +31,7 @@ test('la liste complète montre chaque tâche une seule fois, à valider puis en
 
 test('le filtre « En cours » garde aussi une tâche en cours qui est en retard', () => {
   assert.deepEqual(ids('progress'), [['progress', ['retard-en-cours', 'en-cours']]]);
+  assert.deepEqual(ids('redo'), [['redo', ['renvoyee']]]);
   assert.deepEqual(taskGroups([], 'late', TODAY), []);
 });
 

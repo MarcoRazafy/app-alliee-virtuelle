@@ -1,11 +1,22 @@
-export const STATUS_PILL = {
-  DECLAREE: { label: 'Non validée', className: 'pill--declared' },
-  VALIDEE: { label: 'À faire', className: 'pill--todo' },
-  EN_COURS: { label: 'En cours', className: 'pill--progress' },
-  // TERMINEE : l'employé a fini, l'admin doit vérifier. CONFIRMEE : tout est fini.
-  TERMINEE: { label: 'À valider', className: 'pill--done' },
-  CONFIRMEE: { label: 'Terminée', className: 'pill--confirmed' },
-};
+// Les statuts d'une tâche, dans l'ordre du travail. « tone » donne la couleur (--status-<tone> dans tokens.css).
+// TERMINEE : l'employé a fini, l'admin doit vérifier. A_REPRENDRE : l'admin l'a renvoyée. CONFIRMEE : tout est fini.
+export const TASK_STATUSES = [
+  { value: 'DECLAREE', label: 'Non validée', plural: 'Non validées', tone: 'declared' },
+  { value: 'VALIDEE', label: 'À faire', plural: 'À faire', tone: 'todo' },
+  { value: 'EN_COURS', label: 'En cours', plural: 'En cours', tone: 'progress' },
+  { value: 'A_REPRENDRE', label: 'À reprendre', plural: 'À reprendre', tone: 'redo' },
+  { value: 'TERMINEE', label: 'À valider', plural: 'À valider', tone: 'review' },
+  { value: 'CONFIRMEE', label: 'Terminée', plural: 'Terminées', tone: 'done' },
+];
+
+export const STATUS_PILL = Object.fromEntries(
+  TASK_STATUSES.map(({ value, label, tone }) => [value, { label, tone, className: `pill--st pill--st-${tone}` }])
+);
+
+/** Une tâche prête à être travaillée : validée, commencée ou renvoyée par l'admin. */
+export function isWorkable(task) {
+  return ['VALIDEE', 'EN_COURS', 'A_REPRENDRE'].includes(task?.status);
+}
 
 export const PRIORITY_LABEL = {
   FAIBLE: 'Faible',
@@ -43,7 +54,7 @@ export function formatRelativeDeadline(deadline) {
   return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
 }
 
-// Statut montré à l'écran : « À reprendre » n'existe plus, une tâche en cours reste « En cours » même chrono arrêté.
+// Statut montré à l'écran : une tâche en cours reste « En cours » même chrono arrêté.
 export function displayStatusOf(task) {
   if (!task) return null;
   return task.status;

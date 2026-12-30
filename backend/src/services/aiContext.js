@@ -341,7 +341,8 @@ async function feedbackOnMyTasks(userId) {
          JOIN tasks t ON t.id = h.task_id
          LEFT JOIN users u ON u.id = h.changed_by
         WHERE h.field_changed = 'status'
-          AND h.new_value LIKE 'EN_COURS (motif:%'
+          -- « EN_COURS (motif… » : renvois faits avant le statut « À reprendre ».
+          AND (h.new_value LIKE 'A_REPRENDRE (motif:%' OR h.new_value LIKE 'EN_COURS (motif:%')
           AND EXISTS (SELECT 1 FROM task_assignees ta WHERE ta.task_id = t.id AND ta.user_id = $1)
         ORDER BY h.changed_at DESC
         LIMIT 10`,
@@ -359,7 +360,7 @@ async function feedbackOnMyTasks(userId) {
       tache: r.title,
       par: r.par,
       date: atTime(r.changed_at),
-      motif: String(r.new_value).replace(/^EN_COURS \(motif:\s*/, '').replace(/\)$/, ''),
+      motif: String(r.new_value).replace(/^(A_REPRENDRE|EN_COURS) \(motif:\s*/, '').replace(/\)$/, ''),
     })),
   };
 }

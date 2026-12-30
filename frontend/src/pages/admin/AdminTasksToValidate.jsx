@@ -12,27 +12,19 @@ import Pagination from '../../components/Pagination';
 import AdminLateTasks from './AdminLateTasks';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import { formatDate } from '../../utils/formatters';
-import { displayStatusOf } from '../../utils/taskStatus';
+import { STATUS_PILL, displayStatusOf } from '../../utils/taskStatus';
 import { IconCheckCircle, IconX, IconSearch, IconArrowRight, IconExternalLink, IconPlus, IconTrash, IconLayers } from '../../components/icons';
 import '../../styles/admin.css';
 import { PageSkeleton } from '../../components/Skeleton';
 import { sanitizeHtml, htmlToText, linkifyHtml } from '../../utils/sanitizeHtml';
 
-const STATUS_META = {
-  DECLAREE: { label: 'Déclarée', pill: 'declared' },
-  VALIDEE: { label: 'À faire', pill: 'todo' },
-  EN_COURS: { label: 'En cours', pill: 'progress' },
-  TERMINEE: { label: 'À valider', pill: 'done' },
-  CONFIRMEE: { label: 'Terminée', pill: 'confirmed' },
-};
-
+// Ce que l'admin doit traiter vient en premier.
 const STATUS_FILTERS = [
   { value: '', label: 'Tous' },
-  { value: 'DECLAREE', label: 'Déclarée' },
-  { value: 'TERMINEE', label: 'À valider' },
-  { value: 'EN_COURS', label: 'En cours' },
-  { value: 'VALIDEE', label: 'À faire' },
-  { value: 'CONFIRMEE', label: 'Terminée' },
+  ...['DECLAREE', 'TERMINEE', 'A_REPRENDRE', 'EN_COURS', 'VALIDEE', 'CONFIRMEE'].map((value) => ({
+    value,
+    label: STATUS_PILL[value].label,
+  })),
 ];
 
 const PRIORITY_CLS = { URGENT: 'urgent', HAUTE: 'haute', NORMALE: 'normale', FAIBLE: 'faible' };
@@ -689,8 +681,8 @@ function AdminTasksToValidate() {
               <span className="lists-content-eyebrow">Tâche</span>
               <h2>{detailTask.title}</h2>
               <div className="validate-detail-pills">
-                <span className={`pill pill--${(STATUS_META[detailTask.status] || {}).pill || 'declared'}`}>
-                  {(STATUS_META[detailTask.status] || {}).label || detailTask.status}
+                <span className={`pill ${STATUS_PILL[detailTask.status]?.className || ''}`}>
+                  {STATUS_PILL[detailTask.status]?.label || detailTask.status}
                 </span>
                 <span className="validate-meta-item">
                   <span className={`priority-dot priority-dot--${PRIORITY_CLS[detailTask.priority] || 'normale'}`} />

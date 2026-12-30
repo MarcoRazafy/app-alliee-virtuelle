@@ -5,7 +5,7 @@ import * as avatarService from '../../services/avatarService';
 import * as planningService from '../../services/planningService';
 import * as dailyService from '../../services/dailyService';
 import { formatDate, formatDateTime, formatDurationShort } from '../../utils/formatters';
-import { priorityPillClass, displayStatusOf, isTaskLate } from '../../utils/taskStatus';
+import { TASK_STATUSES, priorityPillClass, displayStatusOf, isTaskLate } from '../../utils/taskStatus';
 import StatusDropdown from '../../components/StatusDropdown';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import { PageSkeleton } from '../../components/Skeleton';
@@ -100,13 +100,11 @@ function InfoRow({ label, value, href }) {
   );
 }
 
-const STATUS_SEG = [
-  { key: 'VALIDEE', label: 'À faire', color: 'var(--color-accent)' },
-  { key: 'EN_COURS', label: 'En cours', color: 'var(--color-warning)' },
-  { key: 'TERMINEE', label: 'À valider', color: '#38bdf8' },
-  { key: 'CONFIRMEE', label: 'Terminées', color: 'var(--color-success)' },
-  { key: 'DECLAREE', label: 'Déclarées', color: 'var(--color-text-muted)' },
-];
+const STATUS_SEG = TASK_STATUSES.map(({ value, plural, tone }) => ({
+  key: value,
+  label: plural,
+  color: `var(--status-${tone})`,
+}));
 
 const PRESENCE_META = {
   present: { label: 'Présent', cls: 'ok' },
@@ -595,7 +593,7 @@ function AdminUserProfile() {
 
       <div className="aup-kpis">
         <KpiCard icon={<IconListUl />} label="Assignées" value={stats.tasks_assigned} />
-        <KpiCard icon={<IconClock />} label="En cours" value={counts.progress} tone="progress" />
+        <KpiCard icon={<IconClock />} label="En cours" value={tasks.filter((t) => t.status === 'EN_COURS').length} tone="progress" />
         <KpiCard icon={<IconCheckCircle />} label="Finies" value={counts.done} tone="done" />
         <KpiCard icon={<IconAlert />} label="En retard" value={stats.tasks_late} tone="late" />
         <KpiCard icon={<IconClock />} label="Temps travaillé" value={formatDurationShort(stats.hours_worked_seconds)} />

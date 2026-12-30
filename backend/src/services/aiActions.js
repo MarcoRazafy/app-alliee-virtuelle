@@ -339,6 +339,7 @@ const STATUS_FR = {
   DECLAREE: "en attente de validation par l'admin",
   VALIDEE: 'à faire',
   EN_COURS: 'en cours',
+  A_REPRENDRE: '« À reprendre » (renvoyée avec un motif)',
   TERMINEE: '« À valider » (en attente de confirmation)',
   CONFIRMEE: 'déjà « Terminée »',
 };
@@ -361,7 +362,7 @@ const EMPLOYEE_ACTIONS = {
     },
     async prepare(args, user) {
       const task = await myTask(user, args.tache, {
-        statuses: ['VALIDEE', 'EN_COURS', 'TERMINEE'],
+        statuses: ['VALIDEE', 'EN_COURS', 'A_REPRENDRE', 'TERMINEE'],
         verb: 'y démarrer le chrono',
       });
       const active = await taskModel.findActiveTaskForEmployee(user.id);
@@ -400,7 +401,7 @@ const EMPLOYEE_ACTIONS = {
     },
     async prepare(args, user) {
       const task = await myTask(user, args.tache);
-      if (task.status !== 'EN_COURS') {
+      if (!['EN_COURS', 'A_REPRENDRE'].includes(task.status)) {
         throw new ActionError(`« ${task.title} » n'est pas en cours : démarrez-la d'abord pour pouvoir la terminer.`);
       }
       return { params: { task_id: task.id }, summary: `Passer « ${task.title} » en « À valider » (le chrono sera arrêté).` };
@@ -449,7 +450,7 @@ const EMPLOYEE_ACTIONS = {
     async prepare(args, user) {
       const justification = String(args.justification || '').trim();
       if (!justification) throw new ActionError('Il faut une justification pour la demande.');
-      const task = await myTask(user, args.tache, { statuses: ['VALIDEE', 'EN_COURS'], verb: 'la demander en supplément' });
+      const task = await myTask(user, args.tache, { statuses: ['VALIDEE', 'EN_COURS', 'A_REPRENDRE'], verb: 'la demander en supplément' });
       return {
         params: { task_id: task.id, justification },
         summary: `Demander à ajouter « ${task.title} » à ma journée (justification : ${justification}).`,
@@ -517,6 +518,7 @@ const STATUS_LABEL_FR = {
   DECLAREE: 'non validée (proposée par l’employé)',
   VALIDEE: 'à faire',
   EN_COURS: 'en cours',
+  A_REPRENDRE: '« À reprendre » (renvoyée avec un motif)',
   TERMINEE: '« À valider » (à confirmer)',
   CONFIRMEE: 'déjà « Terminée »',
 };
@@ -688,7 +690,7 @@ Object.assign(ADMIN_ACTIONS, {
     },
     async run(params, user) {
       await runHandler(taskController.rejectTask, { user, params: { id: params.task_id }, body: { motif: params.motif } });
-      return "Tâche renvoyée : elle repasse en cours chez l'employé.";
+      return "Tâche renvoyée : elle passe « À reprendre » chez l'employé, avec votre motif.";
     },
   },
 
@@ -707,13 +709,13 @@ Object.assign(ADMIN_ACTIONS, {
       },
     },
     async prepare(args, user) {
-      const task = await teamTask(args.tache, { statuses: ['DECLAREE', 'VALIDEE', 'EN_COURS', 'TERMINEE'], verb: 'la modifier' });
+      const task = await teamTask(args.tache, { statuses: ['DECLAREE', 'VALIDEE', 'EN_COURS', 'A_REPRENDRE', 'TERMINEE'], verb: 'la modifier' });
       const params = { task_id: task.id };
       const changes = [];
       if (args.nouvel_assigne) {
         const person = await activeUser(args.nouvel_assigne, user);
         params.assignee_id = person.id;
-        changes.push(`la passer à ${person.full_name}${task.status === 'EN_COURS' ? ' (elle repassera « à faire »)' : ''}`);
+        changes.push(`la passer à ${person.full_name}${['EN_COURS', 'A_REPRENDRE'].includes(task.status) ? ' (elle repassera « à faire »)' : ''}`);
       }
       if (args.echeance) {
         params.echeance = dateArg(args.echeance, 'la nouvelle échéance');
@@ -859,7 +861,7 @@ Object.assign(EMPLOYEE_ACTIONS, {
           "Votre To do d'aujourd'hui est déjà envoyé. Pour ajouter une tâche, demandez une tâche supplémentaire (avec une justification)."
         );
       }
-      const tasks = await myTasksByTitles(user, args.taches, { statuses: ['VALIDEE', 'EN_COURS'], verb: "l'ajouter au To do" });
+      const tasks = await myTasksByTitles(user, args.taches, { statuses: ['VALIDEE', 'EN_COURS', 'A_REPRENDRE'], verb: "l'ajouter au To do" });
       return {
         params: { task_ids: tasks.map((t) => t.id) },
         summary: `Envoyer mon To do du ${frDate(businessDayNow())} : ${tasks.map((t) => `« ${t.title} »`).join(', ')}.`,
@@ -881,7 +883,7 @@ Object.assign(EMPLOYEE_ACTIONS, {
       const selection = await taskModel.findDailySelection(user.id, businessDayNow());
       if (!selection.some((s) => s.validated_at)) throw new ActionError("Envoyez d'abord votre To do du matin.");
       const tasks = await myTasksByTitles(user, args.taches_faites, {
-        statuses: ['VALIDEE', 'EN_COURS', 'TERMINEE', 'CONFIRMEE'],
+        statuses: ['VALIDEE', 'EN_COURS', 'A_REPRENDRE', 'TERMINEE', 'CONFIRMEE'],
         verb: "l'ajouter au Daily",
       });
       return {

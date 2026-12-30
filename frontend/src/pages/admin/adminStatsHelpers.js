@@ -1,4 +1,5 @@
 import { formatDurationShort } from '../../utils/formatters';
+import { TASK_STATUSES } from '../../utils/taskStatus';
 
 export const PRESETS = [
   { id: 'day', label: "Aujourd'hui" },
@@ -8,14 +9,10 @@ export const PRESETS = [
   { id: 'custom', label: 'Personnalisé' },
 ];
 
-export const STATUS_ORDER = ['DECLAREE', 'VALIDEE', 'EN_COURS', 'TERMINEE', 'CONFIRMEE'];
-export const STATUS_INFO = {
-  DECLAREE: { label: 'Déclarée', color: '#64748b' },
-  VALIDEE: { label: 'À faire', color: '#3b82f6' },
-  EN_COURS: { label: 'En cours', color: '#f59e0b' },
-  TERMINEE: { label: 'À valider', color: '#8b5cf6' },
-  CONFIRMEE: { label: 'Terminée', color: '#22c55e' },
-};
+export const STATUS_ORDER = TASK_STATUSES.map((status) => status.value);
+export const STATUS_INFO = Object.fromEntries(
+  TASK_STATUSES.map(({ value, label, tone }) => [value, { label, color: `var(--status-${tone})` }])
+);
 
 export const LEADERBOARD_METRICS = [
   { id: 'hours_worked_seconds', label: 'Heures travaillées', format: (v) => formatDurationShort(v) },

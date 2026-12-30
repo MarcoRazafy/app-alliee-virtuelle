@@ -2,6 +2,7 @@ import { useState } from 'react';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifyError } from '../../utils/toast';
 import { IconLightbulb, IconPencil } from '../icons';
+import { Block, Txt, useReportEdit } from './ReportEdit';
 
 const MAX_LENGTH = 2000;
 const PLACEHOLDER = 'Ex. :\n1. Valider la maquette d’ici vendredi\n2. Lancer la campagne e-mail le 15 janvier';
@@ -14,6 +15,7 @@ function ReportActionPlan({ project, title, exporting, onSaved }) {
   const text = project.action_plan || '';
   const [draft, setDraft] = useState(null);
   const [saving, setSaving] = useState(false);
+  const { gone } = useReportEdit();
 
   async function save(e) {
     e.preventDefault();
@@ -74,14 +76,18 @@ function ReportActionPlan({ project, title, exporting, onSaved }) {
 
   return (
     <div className="cr-plan-wrap">
-      <div className="cr-plan cr-avoid">
-        <h6>
-          <IconLightbulb />
-          <span>{title}</span>
-        </h6>
-        <p className="cr-plan-text">{text}</p>
-      </div>
-      {!exporting && (
+      <Block k={`project:${project.id}:planbox`} className="cr-plan cr-avoid">
+        {!gone('plan') && (
+          <h6>
+            <IconLightbulb />
+            <span>{title}</span>
+          </h6>
+        )}
+        <p className="cr-plan-text">
+          <Txt k={`project:${project.id}:plan`} value={text} multiline max={2000} />
+        </p>
+      </Block>
+      {!exporting && !gone(`project:${project.id}:planbox`) && (
         <button
           type="button"
           className="cr-ind-edit"

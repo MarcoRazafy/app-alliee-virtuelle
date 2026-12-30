@@ -29,6 +29,7 @@ function rowHint(task) {
   if (task.status === 'TERMINEE') return task.completed_at ? `rendue ${formatMoment(task.completed_at)}` : 'rendue';
   if (task.status === 'DECLAREE') return 'proposée';
   if (task.status === 'EN_COURS') return 'en cours';
+  if (task.status === 'A_REPRENDRE') return 'à reprendre';
   return null;
 }
 

@@ -3,6 +3,8 @@
 import { clearBackground } from './logoBackground';
 
 export const LOGO_MAX_LENGTH = 400 * 1024;
+// Hauteur du logo dans l'en-tête du rapport, en pixels.
+export const LOGO_SIZE = { min: 24, max: 200, default: 44 };
 export const LOGO_FILE_TYPES = /^image\/(png|jpeg|webp|svg\+xml)$/;
 export const LOGO_ACCEPT = 'image/png,image/jpeg,image/webp,image/svg+xml';
 

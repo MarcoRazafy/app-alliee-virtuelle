@@ -7,7 +7,7 @@ import * as taskService from '../services/taskService';
 import useAuthStore from '../store/authStore';
 import { notifyError } from '../utils/toast';
 import { formatDate } from '../utils/formatters';
-import { STATUS_PILL, displayStatusOf } from '../utils/taskStatus';
+import { STATUS_PILL, TASK_STATUSES, displayStatusOf } from '../utils/taskStatus';
 import { assigneeOptions, assigneesOf, filterTaskList, projectOptions } from '../utils/taskListFilters';
 import DateRangeFilter from '../components/DateRangeFilter';
 import { IconExternalLink, IconLayers, IconSearch } from '../components/icons';
@@ -15,10 +15,7 @@ import '../styles/task-list.css';
 
 const STATUS_FILTERS = [
   { value: '', label: 'Tous' },
-  { value: 'EN_COURS', label: 'En cours' },
-  { value: 'VALIDEE', label: 'À faire' },
-  { value: 'TERMINEE', label: 'À valider' },
-  { value: 'CONFIRMEE', label: 'Terminée' },
+  ...TASK_STATUSES.filter((status) => status.value !== 'DECLAREE'),
 ];
 
 const PRIORITY_OPTIONS = [

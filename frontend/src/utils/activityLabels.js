@@ -11,7 +11,7 @@ export const ACTION_LABELS = {
   AUTO_STOP_TIMELOG_DISCONNECT: 'a arrêté un chrono après une déconnexion',
   COMPLETE_TASK: 'a terminé une tâche',
   CONFIRM_TASK: 'a confirmé une tâche',
-  REJECT_TASK: 'a renvoyé une tâche en cours',
+  REJECT_TASK: 'a renvoyé une tâche à reprendre',
   VALIDATE_MY_DAY: 'a validé sa journée',
   REQUEST_EXTRA_TASK: 'a demandé une tâche supplémentaire',
   APPROVE_EXTRA_TASK: 'a approuvé une demande de tâche',

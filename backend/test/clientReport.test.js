@@ -121,8 +121,8 @@ test('échéances triées par date et retard calculé', () => {
 
 test('parseBranding accepte les couleurs hexadécimales et un logo image', () => {
   const ok = parseBranding({ brand: '#12FAF3', accent: '#e8643a', logo: 'data:image/png;base64,iVBORw0KGgo=', footer: ' vision-pv.com ' });
-  assert.deepStrictEqual(ok.value, { brand: '#12faf3', accent: '#e8643a', logo: 'data:image/png;base64,iVBORw0KGgo=', footer: 'vision-pv.com', logo_size: null, texts: {} });
-  assert.deepStrictEqual(parseBranding({}).value, { brand: null, accent: null, logo: null, footer: null, logo_size: null, texts: {} });
+  assert.deepStrictEqual(ok.value, { brand: '#12faf3', accent: '#e8643a', logo: 'data:image/png;base64,iVBORw0KGgo=', footer: 'vision-pv.com', logo_size: null, texts: {}, layout: null });
+  assert.deepStrictEqual(parseBranding({}).value, { brand: null, accent: null, logo: null, footer: null, logo_size: null, texts: {}, layout: null });
 });
 
 test('parseBranding refuse les valeurs invalides', () => {
@@ -140,6 +140,37 @@ test('parseBranding garde les textes modifiés et ignore les textes vides', () =
   assert.ok(parseBranding({ texts: { inconnu: 'x' } }).error);
   assert.ok(parseBranding({ texts: { title: 'x'.repeat(161) } }).error);
   assert.ok(parseBranding({ texts: ['x'] }).error);
+});
+
+test('parseBranding garde la mise en forme, les éléments retirés et les textes réécrits', () => {
+  const layout = {
+    styles: { title: { b: false, color: '#EF9212', size: 40 }, 'all:task-title': { i: true }, month: {} },
+    hidden: ['project:7b0e', 'all:task-note', 'project:7b0e'],
+    rewrites: { 'task:7b0e:title': { from: 'Site', text: 'Le site' }, month: { from: 'Mai', text: '  ' } },
+  };
+  assert.deepStrictEqual(parseBranding({ layout }).value.layout, {
+    styles: { title: { b: false, color: '#ef9212', size: 40 }, 'all:task-title': { i: true } },
+    hidden: ['project:7b0e', 'all:task-note'],
+    rewrites: { 'task:7b0e:title': { from: 'Site', text: 'Le site' } },
+  });
+});
+
+test('parseBranding refuse une mise en page invalide', () => {
+  const bad = [
+    [],
+    { hidden: 'title' },
+    { hidden: ['<b>'] },
+    { hidden: [3] },
+    { styles: { title: { color: 'red;background:url(x)' } } },
+    { styles: { title: { size: 500 } } },
+    { styles: { title: { b: 'oui' } } },
+    { styles: { title: { position: 'fixed' } } },
+    { styles: { __proto__x: { b: true } } },
+    { rewrites: { title: 'x' } },
+    { rewrites: { title: { from: 'a', text: 'x'.repeat(2001) } } },
+    { hidden: Array.from({ length: 1001 }, (_, i) => `task:${i}`) },
+  ];
+  for (const layout of bad) assert.ok(parseBranding({ layout }).error, JSON.stringify(layout).slice(0, 80));
 });
 
 test('parseBranding valide la taille du logo', () => {

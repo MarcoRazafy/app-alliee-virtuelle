@@ -2,7 +2,7 @@ const db = require('../config/database');
 
 async function findClientFolder(folderId) {
   const { rows } = await db.query(
-    `SELECT f.id, f.name, f.report_logo, f.report_brand, f.report_accent, f.report_footer, f.report_texts, f.report_logo_size,
+    `SELECT f.id, f.name, f.report_logo, f.report_brand, f.report_accent, f.report_footer, f.report_texts, f.report_logo_size, f.report_layout,
             s.id AS space_id, s.name AS space_name, s.is_client_space
        FROM task_folders f
        JOIN task_spaces s ON s.id = f.space_id AND s.deleted_at IS NULL
@@ -92,13 +92,14 @@ async function updateProjectObjective(projectId, objective) {
   return rows[0] || null;
 }
 
-async function updateBranding(folderId, { logo, brand, accent, footer, texts, logo_size: logoSize }) {
+async function updateBranding(folderId, { logo, brand, accent, footer, texts, logo_size: logoSize, layout }) {
   const { rows } = await db.query(
     `UPDATE task_folders
-        SET report_logo = $2, report_brand = $3, report_accent = $4, report_footer = $5, report_texts = $6, report_logo_size = $7
+        SET report_logo = $2, report_brand = $3, report_accent = $4, report_footer = $5, report_texts = $6, report_logo_size = $7,
+            report_layout = COALESCE($8::jsonb, report_layout)
       WHERE id = $1 AND deleted_at IS NULL
-      RETURNING id, report_logo, report_brand, report_accent, report_footer, report_texts, report_logo_size`,
-    [folderId, logo, brand, accent, footer, JSON.stringify(texts || {}), logoSize ?? null]
+      RETURNING id, report_logo, report_brand, report_accent, report_footer, report_texts, report_logo_size, report_layout`,
+    [folderId, logo, brand, accent, footer, JSON.stringify(texts || {}), logoSize ?? null, layout ? JSON.stringify(layout) : null]
   );
   return rows[0] || null;
 }

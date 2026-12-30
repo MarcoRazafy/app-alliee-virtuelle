@@ -12,9 +12,21 @@ const TASK_STATUS = {
   DECLARED: 'DECLAREE',
   VALIDATED: 'VALIDEE',
   IN_PROGRESS: 'EN_COURS',
+  // Renvoyée par l'admin avec un motif : l'employé doit la corriger.
+  TO_REDO: 'A_REPRENDRE',
   DONE: 'TERMINEE',
   CONFIRMED: 'CONFIRMEE',
 };
+
+// Ce qu'il faut corriger : { motif, by, at }. Reste visible quand l'employé reprend la tâche (EN_COURS),
+// jusqu'à ce qu'elle soit rendue ou réassignée.
+const SQL_REDO = `CASE WHEN t.status IN ('A_REPRENDRE', 'EN_COURS') THEN (
+              SELECT CASE WHEN h.new_value LIKE 'A_REPRENDRE%' THEN
+                       json_build_object('motif', substring(h.new_value from '^A_REPRENDRE \\(motif: (.*)\\)$'),
+                                         'by', hu.full_name, 'at', h.changed_at) END
+              FROM task_history h LEFT JOIN users hu ON hu.id = h.changed_by
+              WHERE h.task_id = t.id AND h.field_changed = 'status' AND h.new_value NOT LIKE 'EN_COURS%'
+              ORDER BY h.changed_at DESC LIMIT 1) END AS redo`;
 
 async function findAssignedTasks(userId, { status, priority, deadline, listId } = {}) {
   const conditions = [
@@ -44,7 +56,8 @@ async function findAssignedTasks(userId, { status, priority, deadline, listId } 
             t.created_by, t.created_at, t.client_name, t.client_email, tl.name AS list_name,
             tf.name AS folder_name, ts.name AS space_name,
             EXISTS (SELECT 1 FROM timelog tlog WHERE tlog.task_id = t.id AND tlog.end_time IS NULL)
-              AS has_active_session
+              AS has_active_session,
+            ${SQL_REDO}
      FROM tasks t
      LEFT JOIN task_lists tl ON tl.id = t.list_id
      LEFT JOIN task_folders tf ON tf.id = tl.folder_id
@@ -91,8 +104,7 @@ async function findAllTasks({ status, priority, deadline, listId, activeOnly = f
             COALESCE((SELECT json_agg(json_build_object('id', au.id, 'full_name', au.full_name,
                         'has_avatar', EXISTS (SELECT 1 FROM user_avatars uav WHERE uav.user_id = au.id)) ORDER BY au.full_name)
                       FROM task_assignees ta JOIN users au ON au.id = ta.user_id WHERE ta.task_id = t.id), '[]') AS assignees,
-            -- Chrono en cours : sert au statut affiché « À reprendre » (EN_COURS sans chrono).
-            -- Exposé ici pour que l'admin et l'employé lisent la MÊME source.
+            -- Chrono en cours : exposé ici pour que l'admin et l'employé lisent la MÊME source.
             EXISTS (SELECT 1 FROM timelog tlog WHERE tlog.task_id = t.id AND tlog.end_time IS NULL)
               AS has_active_session
      FROM tasks t
@@ -111,6 +123,7 @@ async function findById(taskId) {
   const result = await db.query(
     `SELECT t.id, t.title, t.description, t.assigned_to, t.created_by, t.priority, t.status,
             t.start_date, t.deadline, t.list_id, t.parent_task_id, t.client_name, t.client_email,
+            ${SQL_REDO},
             u.full_name AS assignee_name,
             c.full_name AS creator_name, c.role AS creator_role,
             EXISTS (SELECT 1 FROM user_avatars cav WHERE cav.user_id = c.id) AS creator_has_avatar,

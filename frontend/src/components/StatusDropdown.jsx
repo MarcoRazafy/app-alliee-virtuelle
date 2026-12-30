@@ -1,16 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import * as taskService from '../services/taskService';
-import { STATUS_PILL } from '../utils/taskStatus';
+import { STATUS_PILL, TASK_STATUSES } from '../utils/taskStatus';
 import { notifySuccess, notifyError } from '../utils/toast';
 import { IconChevronDown } from './icons';
 
-const OPTIONS = [
-  { value: 'VALIDEE', label: 'À faire', cls: 'todo' },
-  { value: 'EN_COURS', label: 'En cours', cls: 'progress' },
-  { value: 'TERMINEE', label: 'À valider', cls: 'done' },
-  { value: 'CONFIRMEE', label: 'Terminée', cls: 'confirmed' },
-];
+// « Non validée » ne se choisit pas : c'est l'état de départ d'une tâche proposée par un employé.
+const OPTIONS = TASK_STATUSES.filter((status) => status.value !== 'DECLAREE');
 
 export default function StatusDropdown({ taskId, status, displayStatus, onChanged }) {
   const shown = displayStatus || status;
@@ -102,7 +98,7 @@ export default function StatusDropdown({ taskId, status, displayStatus, onChange
                 className={`status-menu-item${shown === opt.value ? ' status-menu-item--active' : ''}`}
                 onClick={() => pick(opt.value)}
               >
-                <span className={`status-dot status-dot--${opt.cls}`} />
+                <span className={`status-dot status-dot--${opt.tone}`} />
                 {opt.label}
               </button>
             ))}
