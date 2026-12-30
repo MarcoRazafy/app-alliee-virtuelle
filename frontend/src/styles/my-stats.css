@@ -39,7 +39,7 @@
 .employee-stats-eyebrow,
 .employee-stats-panel-eyebrow {
   margin: 0 0 6px;
-  color: var(--employee-stats-primary);
+  color: var(--employee-stats-primary-strong);
   font-size: 0.71rem;
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -58,7 +58,7 @@
 .employee-stats-period-label svg {
   width: 17px;
   height: 17px;
-  color: var(--employee-stats-primary);
+  color: var(--color-text-secondary);
 }
 
 .employee-stats-period-label strong {
@@ -145,15 +145,15 @@
 }
 
 .employee-stats-segmented-control button:hover {
-  color: var(--employee-stats-primary);
-  background: var(--employee-stats-primary-soft);
+  color: var(--color-text-primary);
+  background: var(--color-selected);
 }
 
 .employee-stats-segmented-control button.is-active {
-  color: var(--color-on-accent);
-  border-color: var(--employee-stats-primary);
-  background: var(--employee-stats-primary);
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--employee-stats-primary) 24%, transparent);
+  color: var(--color-on-action);
+  border-color: var(--color-action);
+  background: var(--color-action);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--color-action) 24%, transparent);
 }
 
 .employee-stats-custom-range {
@@ -674,7 +674,7 @@
   padding: 12px;
   border: 1px solid var(--employee-stats-primary-soft);
   border-radius: 12px;
-  color: var(--employee-stats-primary);
+  color: var(--color-text-secondary);
   background: var(--employee-stats-primary-soft);
 }
 

@@ -2,32 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import * as aiService from '../../services/aiService';
 import { formatRelativeTime } from '../../utils/formatters';
 import AnimatedNumber from '../../components/AnimatedNumber';
+import { IconAlert, IconSparkle } from '../../components/icons';
 import { Icon } from './AdminStatsCharts';
 import { formatShortDate } from './adminStatsHelpers';
 import { ERROR_LABELS, buildUsageSeries, formatLatency, formatTokens, successRate } from '../../utils/geminiUsage';
 import '../../styles/gemini-usage.css';
-
-function IconSpark() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path
-        d="M12 3c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function IconLimit() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M12 3 2.5 20h19L12 3Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function StatusBar({ usage }) {
   const last = usage.last_call;
@@ -171,7 +150,7 @@ function AdminGeminiUsage({ from, to, refreshKey }) {
 
       <div className="astat-kpi-grid">
         <article className="astat-kpi">
-          <span className="astat-kpi-icon"><IconSpark /></span>
+          <span className="astat-kpi-icon"><IconSparkle /></span>
           <div>
             <p>Réponses obtenues</p>
             <AnimatedNumber as="strong" value={totals.success} />
@@ -197,7 +176,7 @@ function AdminGeminiUsage({ from, to, refreshKey }) {
           </div>
         </article>
         <article className={`astat-kpi${totals.quota ? ' gem-kpi--warn' : ''}`}>
-          <span className="astat-kpi-icon"><IconLimit /></span>
+          <span className="astat-kpi-icon"><IconAlert /></span>
           <div>
             <p>Limite atteinte</p>
             <AnimatedNumber as="strong" value={totals.quota} />

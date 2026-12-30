@@ -11,6 +11,7 @@ import { notifySuccess, notifyError } from '../utils/toast';
 import { formatDateTime } from '../utils/formatters';
 import {
   IconMegaphone,
+  IconBarChart,
   IconBell,
   IconStar,
   IconPin,
@@ -18,11 +19,13 @@ import {
   IconPencil,
   IconTrash,
   IconCheckCircle,
+  IconClock,
   IconSearch,
   IconX,
   IconPlus,
   IconArrowRight,
   IconChevronDown,
+  IconImage,
 } from '../components/icons';
 import RichTextEditor from '../components/RichTextEditor';
 import { sanitizeHtml, htmlToText, linkifyHtml } from '../utils/sanitizeHtml';
@@ -66,16 +69,6 @@ function Avatar({ name, size = 'md', src }) {
     <span className={`ann-avatar ann-avatar--${size}`} style={{ background: avatarColor(name) }} aria-hidden="true">
       {initialsOf(name)}
     </span>
-  );
-}
-
-function ImagePlaceholderIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" width="24" height="24" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="16" rx="2.5" stroke="currentColor" strokeWidth="1.7" />
-      <circle cx="8.5" cy="9.5" r="1.8" stroke="currentColor" strokeWidth="1.5" />
-      <path d="m4 18 5-5 4 3 3-2 4 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }
 
@@ -454,7 +447,7 @@ function Announcements() {
           <aside className="ann-sidebar">
             {pinned && (
               <div className="ann-side-card">
-                <p className="ann-side-title">📌 Annonce épinglée</p>
+                <p className="ann-side-title"><IconPin /> Annonce épinglée</p>
                 <div className="ann-pinned">
                   <header className="ann-card-head">
                     <Avatar name={pinned.author_name} size="sm" src={authorAvatars[pinned.author_id]} />
@@ -477,7 +470,7 @@ function Announcements() {
 
             <div className="ann-side-card">
               <div className="ann-side-head">
-                <p className="ann-side-title"><IconBell /> Statistiques</p>
+                <p className="ann-side-title"><IconBarChart /> Statistiques</p>
                 <span className="ann-side-hint">30 derniers jours</span>
               </div>
               <div className="ann-stats">
@@ -505,7 +498,7 @@ function Announcements() {
             </div>
 
             <div className="ann-side-card">
-              <p className="ann-side-title"><IconMegaphone /> Activité récente</p>
+              <p className="ann-side-title"><IconClock /> Activité récente</p>
               <ul className="ann-activity">
                 {recentActivity.length === 0 && <li className="ann-activity-empty">Aucune activité.</li>}
                 {recentActivity.map((item) => (
@@ -664,7 +657,7 @@ function Announcements() {
                     ) : editingImageSrc ? (
                       <img src={editingImageSrc} alt="" />
                     ) : (
-                      <ImagePlaceholderIcon />
+                      <IconImage width="24" height="24" />
                     )}
                   </span>
                   <span className="ann-file-hint">
@@ -688,7 +681,7 @@ function Announcements() {
                     checked={form.is_pinned}
                     onChange={(e) => setForm((f) => ({ ...f, is_pinned: e.target.checked }))}
                   />
-                  📌 Épingler (remplace l'épinglée actuelle)
+                  <IconPin /> Épingler (remplace l'épinglée actuelle)
                 </label>
               </div>
               <div className="ann-modal-actions">

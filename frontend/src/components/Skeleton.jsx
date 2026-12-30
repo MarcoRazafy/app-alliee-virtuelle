@@ -143,11 +143,11 @@ export function PageSkeleton({ variant = 'cards', rows = 6, cards = 6 }) {
   if (variant === 'dashboard') {
     return (
       <div className="pgsk">
-        <SkKpis count={3} />
-        <SkFilterBar />
-        <div className="sk-cards">
-          {Array.from({ length: cards }).map((_, i) => (
-            <SkCard key={i} />
+        <SkKpis count={4} />
+        <div className="sk-chart">
+          <Skeleton w="30%" h={16} />
+          {Array.from({ length: rows }).map((_, i) => (
+            <Skeleton key={i} w="100%" h={38} r={8} />
           ))}
         </div>
       </div>

@@ -1,4 +1,5 @@
 const taskModel = require('../models/task.model');
+const dashboardModel = require('../models/dashboard.model');
 
 async function getRealtime(req, res, next) {
   try {
@@ -9,4 +10,12 @@ async function getRealtime(req, res, next) {
   }
 }
 
-module.exports = { getRealtime };
+async function getTeamDay(req, res, next) {
+  try {
+    res.status(200).json(await dashboardModel.computeTeamDay());
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getRealtime, getTeamDay };

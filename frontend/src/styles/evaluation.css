@@ -148,9 +148,9 @@
   color: var(--color-text-primary);
 }
 .eval-history-chip--active {
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  border-color: var(--color-accent);
-  color: var(--color-accent-lighter, var(--color-accent));
+  background: var(--color-selected);
+  border-color: var(--color-action);
+  color: var(--color-action-ink);
   font-weight: 600;
 }
 

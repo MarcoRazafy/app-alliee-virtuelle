@@ -42,7 +42,7 @@
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  background: linear-gradient(90deg, var(--color-action), var(--color-action-light));
 }
 
 .ausers-tab-badge {
@@ -223,7 +223,7 @@
 .ausers-pending-check input {
   width: 16px;
   height: 16px;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-action);
   cursor: pointer;
 }
 

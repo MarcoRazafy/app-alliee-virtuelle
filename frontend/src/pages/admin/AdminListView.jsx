@@ -6,6 +6,7 @@ import * as taskService from '../../services/taskService';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import MoveTasksDialog from '../../components/MoveTasksDialog';
+import useStickyPanelTop from '../../hooks/useStickyPanelTop';
 import {
   IconAlert,
   IconArrowLeft,
@@ -210,6 +211,8 @@ function AdminListView() {
   // Sur tablette et mobile, l'arbre et le contenu sont empilés (voir admin.css, 980 px) :
   // après un choix dans l'arbre, on amène le contenu à l'écran.
   const contentRef = useRef(null);
+  const treePanelRef = useRef(null);
+  useStickyPanelTop(treePanelRef);
   function revealContent() {
     if (!window.matchMedia('(max-width: 980px)').matches) return;
     requestAnimationFrame(() => {
@@ -307,7 +310,7 @@ function AdminListView() {
 
   return (
     <div className={`lists-shell${selectedList ? ' lists-shell--detail' : ''}`}>
-      <aside className="lists-panel lists-panel--tree">
+      <aside className="lists-panel lists-panel--tree" ref={treePanelRef}>
         <HierarchyTree
           onSelectList={handleSelectList}
           onAddTask={(listId, list) => goToCreateTask(list)}

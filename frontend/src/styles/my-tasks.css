@@ -50,9 +50,9 @@
   color: var(--color-text-primary);
 }
 .mtk-tab[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: #fff;
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 .mtk-tab-count {
   min-width: 22px;
@@ -65,8 +65,8 @@
   text-align: center;
 }
 .mtk-tab[aria-pressed='true'] .mtk-tab-count {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  background: rgba(7, 22, 45, 0.16);
+  color: var(--color-on-action);
 }
 .mtk-tab--late {
   color: var(--color-warning);
@@ -380,6 +380,10 @@ button.mtk-prio[aria-pressed='true'] {
     content: attr(data-label) ' : ';
     color: var(--color-text-muted);
     font-size: 12.5px;
+  }
+  .mtk-table .task-table-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .mtk-table td.mtk-cell-task {
     grid-column: 2;

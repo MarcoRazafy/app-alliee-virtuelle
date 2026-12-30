@@ -128,8 +128,8 @@
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: rgba(37, 107, 255, 0.12);
-  color: #256bff;
+  background: rgba(11, 27, 51, 0.06);
+  color: var(--color-text-secondary);
 }
 .rp-document-icon svg {
   width: 18px;
@@ -849,9 +849,9 @@
   color: var(--color-text-muted);
 }
 .rpv-side-item--active .rpv-side-num {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: #fff;
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 .rpv-side-text {
   display: flex;

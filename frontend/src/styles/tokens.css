@@ -7,6 +7,14 @@
   --color-accent: #256bff;
   --color-accent-light: #3d8bff;
   --color-accent-lighter: #4da3ff;
+  /* Orange de L'Alliée : actions et sélection (les liens restent bleus). */
+  --color-action: #ef9212;
+  --color-action-light: #f6a93b;
+  --color-action-ink: #f5a133;
+  /* Ligne ou onglet choisi, et fond des icônes : gris neutre (un voile orange sur le bleu nuit vire au marron). */
+  --color-selected: rgba(255, 255, 255, 0.09);
+  --icon-tile: rgba(255, 255, 255, 0.07);
+  --glow-action: rgba(239, 146, 18, 0.32);
 
   --color-text-primary: #f7faff;
   --color-text-secondary: #b8c4d9;
@@ -43,6 +51,13 @@
   --color-accent: #256bff;
   --color-accent-light: #3d8bff;
   --color-accent-lighter: #2f6fe0;
+  /* Sur fond blanc, le texte orange est plus foncé pour rester lisible. */
+  --color-action: #ef9212;
+  --color-action-light: #f6a93b;
+  --color-action-ink: #a34a08;
+  --color-selected: rgba(11, 27, 51, 0.07);
+  --icon-tile: rgba(11, 27, 51, 0.06);
+  --glow-action: rgba(239, 146, 18, 0.26);
 
   --color-text-primary: #0b1b33;
   --color-text-secondary: #4a5568;
@@ -74,12 +89,15 @@
 :root {
   --font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
   --color-on-accent: #ffffff;
+  /* Texte sur un fond orange : bleu nuit (le blanc ne se lirait pas assez). */
+  --color-on-action: #07162d;
 
   --sidebar-bg: #0b1b33;
   --sidebar-border: #163156;
   --sidebar-text: #b8c4d9;
   --sidebar-text-hover: #f7faff;
   --sidebar-overlay: rgba(255, 255, 255, 0.04);
+  --sidebar-active: rgba(255, 255, 255, 0.1);
 
   --space-1: 4px;
   --space-2: 8px;

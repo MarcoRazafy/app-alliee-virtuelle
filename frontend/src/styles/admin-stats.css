@@ -44,7 +44,7 @@
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  background: linear-gradient(90deg, var(--color-action), var(--color-action-light));
 }
 
 .astat-toolbar {
@@ -106,8 +106,8 @@
   padding: 9px 16px;
   border-radius: 10px;
   border: none;
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-light));
-  color: var(--color-on-accent);
+  background: linear-gradient(135deg, var(--color-action), var(--color-action-light));
+  color: var(--color-on-action);
   cursor: pointer;
   box-shadow: 0 8px 20px rgba(37, 107, 255, 0.25);
   transition: transform 0.15s ease, filter 0.15s ease;
@@ -158,8 +158,8 @@
 }
 
 .astat-segmented button.is-active {
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-light));
-  color: var(--color-on-accent);
+  background: linear-gradient(135deg, var(--color-action), var(--color-action-light));
+  color: var(--color-on-action);
 }
 
 .astat-segmented--mini {
@@ -728,7 +728,7 @@
 }
 
 .astat-th--active {
-  color: var(--color-accent-lighter);
+  color: var(--color-action-ink);
 }
 
 .astat-th-arrow {

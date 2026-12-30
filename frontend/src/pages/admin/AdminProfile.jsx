@@ -5,63 +5,23 @@ import useAuthStore from '../../store/authStore';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import { PageSkeleton } from '../../components/Skeleton';
 import NotificationToggle from '../../components/NotificationToggle';
+import { IconCalendarWeek, IconCamera, IconCheckCircle, IconLock, IconMail, IconSave, IconShield, IconUser } from '../../components/icons';
 import '../../styles/profile-page.css';
 
+const ICONS = {
+  user: IconUser,
+  camera: IconCamera,
+  save: IconSave,
+  check: IconCheckCircle,
+  calendar: IconCalendarWeek,
+  shield: IconShield,
+  lock: IconLock,
+  mail: IconMail,
+};
+
 function Icon({ type }) {
-  const common = { viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
-
-  const paths = {
-    user: (
-      <>
-        <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M5.5 20c.5-4 2.7-6 6.5-6s6 2 6.5 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </>
-    ),
-    camera: (
-      <>
-        <path d="M4 8.5h3l1.3-2h7.4l1.3 2h3v10H4v-10Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-        <circle cx="12" cy="13.5" r="3" stroke="currentColor" strokeWidth="1.8" />
-      </>
-    ),
-    save: (
-      <>
-        <path d="M5 4h12l2 2v14H5V4Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-        <path d="M8 4v6h8V4M8 20v-6h8v6" stroke="currentColor" strokeWidth="1.8" />
-      </>
-    ),
-    check: (
-      <>
-        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-        <path d="m8 12 2.5 2.5L16 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </>
-    ),
-    calendar: (
-      <>
-        <rect x="3.5" y="5.5" width="17" height="15" rx="2" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M7 3v5M17 3v5M3.5 10h17" stroke="currentColor" strokeWidth="1.8" />
-      </>
-    ),
-    shield: (
-      <>
-        <path d="M12 3 19 6v5c0 4.4-2.5 7.5-7 10-4.5-2.5-7-5.6-7-10V6l7-3Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-        <path d="m9 12 2 2 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </>
-    ),
-    lock: (
-      <>
-        <rect x="5" y="10" width="14" height="10" rx="2" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="1.8" />
-      </>
-    ),
-    mail: (
-      <>
-        <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.8" />
-        <path d="m4 7 8 6 8-6" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      </>
-    ),
-  };
-
-  return <svg {...common}>{paths[type] || paths.user}</svg>;
+  const Glyph = ICONS[type] || IconUser;
+  return <Glyph />;
 }
 
 function MetricCard({ icon, label, value, helper, variant = 'blue' }) {

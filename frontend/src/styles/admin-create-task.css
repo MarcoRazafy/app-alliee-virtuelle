@@ -231,8 +231,8 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent);
 }
 .tk-person-card--on {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--input-bg, var(--color-bg-secondary)));
+  border-color: var(--color-action);
+  background: var(--color-selected);
 }
 .tk-person-copy {
   display: flex;
@@ -274,7 +274,7 @@
   color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
 }
 .tk-person-card--on .tk-person-check {
-  color: var(--color-accent);
+  color: var(--color-action-ink);
   transform: scale(1.06);
 }
 

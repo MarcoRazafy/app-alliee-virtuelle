@@ -1,351 +1,300 @@
-import { useEffect, useState, useCallback } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import * as userService from '../../services/userService';
-import * as taskService from '../../services/taskService';
-import * as avatarService from '../../services/avatarService';
-import { formatDurationShort, formatDateTime, formatDate } from '../../utils/formatters';
-import { notifySuccess, notifyError } from '../../utils/toast';
-import { IconX, IconChat, IconCheckCircle, IconClock, IconLayers } from '../icons';
-import { displayStatusOf } from '../../utils/taskStatus';
+import DayAvatar from './DayAvatar';
+import EmployeeDayView from './EmployeeDayView';
+import EmployeeTaskRow from './EmployeeTaskRow';
+import Skeleton from '../Skeleton';
+import { IconAlert, IconChat, IconChevronRight, IconPlus, IconUser, IconX } from '../icons';
+import { ownActivityText } from '../../utils/activityLabels';
+import {
+  TASK_FILTERS,
+  formatMoment,
+  lateSummary,
+  personDay,
+  presenceText,
+  taskGroups,
+} from '../../utils/employeePanel';
+import { userStatusLabel } from '../../utils/taskStatus';
+import { roleOf } from '../../utils/teamDay';
+import '../../styles/employee-panel.css';
 
-const STATUS_PILL = {
-  DECLAREE: { label: 'Déclarée', cls: 'declared' },
-  VALIDEE: { label: 'À faire', cls: 'todo' },
-  EN_COURS: { label: 'En cours', cls: 'progress' },
-  EN_PAUSE: { label: 'En pause', cls: 'paused' },
-  TERMINEE: { label: 'À valider', cls: 'done' },
-  CONFIRMEE: { label: 'Terminée', cls: 'confirmed' },
-};
+const GROUP_PREVIEW = 8;
+const ACTIVITY_PREVIEW = 15;
+const LOAD_ERROR = 'Impossible de charger les tâches et l’activité de cette personne.';
 
-const TASK_FILTERS = [
-  { key: 'all', label: 'Tout', has: () => true },
-  { key: 'todo', label: 'À faire', has: (s) => s === 'VALIDEE' || s === 'DECLAREE' },
-  { key: 'progress', label: 'En cours', has: (s) => s === 'EN_COURS' || s === 'EN_PAUSE' },
-  { key: 'done', label: 'Effectuées', has: (s) => s === 'TERMINEE' || s === 'CONFIRMEE' },
-];
+const firstToReview = (tasks, exceptId) =>
+  tasks.find((task) => task.status === 'TERMINEE' && task.id !== exceptId)?.id || null;
 
-function Initials({ name }) {
-  const initials = (name || '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
-  return <span className="emp-drawer-avatar">{initials || '?'}</span>;
-}
-
-function EmployeeDetailPanel({ employeeId, onClose }) {
-  const [detail, setDetail] = useState(null);
-  const [avatarUrl, setAvatarUrl] = useState(null);
-  const [motifs, setMotifs] = useState({});
-  const [noteDrafts, setNoteDrafts] = useState({});
-  const [taskTab, setTaskTab] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const navigate = useNavigate();
+/** La fiche d'une personne, ouverte depuis la vue d'ensemble : sa journée, ses tâches, son activité. */
+function EmployeeDetailPanel({ employeeId, day, now, avatarUrl, onClose }) {
   const location = useLocation();
+  const panelRef = useRef(null);
+  const openedOnceRef = useRef(false);
+  const [detail, setDetail] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [tab, setTab] = useState('day');
+  const [filter, setFilter] = useState('all');
+  const [openTaskId, setOpenTaskId] = useState(null);
+  const [allActivity, setAllActivity] = useState(false);
+
+  const person = day.employees.find((employee) => employee.id === employeeId);
+  const summary = useMemo(() => (person ? personDay(person, day, now) : null), [person, day, now]);
+  const user = detail?.user || person;
 
   const load = useCallback(async () => {
     try {
       const data = await userService.getUserDetail(employeeId);
       setDetail(data);
+      setFailed(false);
+      // À la première ouverture, la première tâche rendue est déjà dépliée : on peut la valider tout de suite.
+      if (!openedOnceRef.current) {
+        openedOnceRef.current = true;
+        setOpenTaskId(firstToReview(data.tasks));
+      }
     } catch (err) {
-      notifyError(err.response?.data?.error || 'Impossible de charger le détail employé');
+      if (!err.isAuthError) setFailed(true);
     }
   }, [employeeId]);
 
   useEffect(() => {
     load();
+    window.addEventListener('tasks:changed', load);
+    return () => window.removeEventListener('tasks:changed', load);
   }, [load]);
 
   useEffect(() => {
-    let objectUrl;
-    if (detail?.user?.has_avatar) {
-      avatarService
-        .getUserAvatarBlob(detail.user.id)
-        .then((blob) => {
-          objectUrl = URL.createObjectURL(blob);
-          setAvatarUrl(objectUrl);
-        })
-        .catch(() => setAvatarUrl(null));
-    } else {
-      setAvatarUrl(null);
-    }
-    return () => {
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [detail]);
+    const opener = document.activeElement;
+    panelRef.current?.focus();
+    return () => opener?.focus?.({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
-    function onKey(e) {
-      if (e.key === 'Escape') onClose();
+    function onKey(event) {
+      // Une tâche ouverte par-dessus la fiche se ferme d'abord, seule.
+      if (event.key === 'Escape' && window.location.pathname === location.pathname) onClose();
     }
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, location.pathname]);
 
-  async function handleConfirm(taskId) {
-    try {
-      await taskService.confirmTask(taskId);
-      notifySuccess('Tâche confirmée : elle passe en « Terminée »');
-      await load();
-    } catch (err) {
-      notifyError(err.response?.data?.error || 'Impossible de confirmer la tâche');
-    }
+  const tasks = useMemo(() => detail?.tasks || [], [detail]);
+  const late = useMemo(() => lateSummary(tasks, day.date), [tasks, day.date]);
+  const toReview = useMemo(() => taskGroups(tasks, 'review', day.date)[0]?.tasks || [], [tasks, day.date]);
+  const planned = useMemo(() => {
+    const ids = new Set(detail?.daily_task_ids || []);
+    return tasks.filter((task) => ids.has(task.id) && !toReview.includes(task));
+  }, [detail, tasks, toReview]);
+
+  function handleReviewed(taskId) {
+    setOpenTaskId(firstToReview(tasks, taskId));
+    // La liste se recharge, et les chiffres de la vue d'ensemble avec elle.
+    window.dispatchEvent(new Event('tasks:changed'));
   }
 
-  async function handleReject(taskId) {
-    const motif = motifs[taskId];
-    if (!motif || !motif.trim()) {
-      notifyError('Le motif est requis pour renvoyer une tâche');
-      return;
-    }
-    try {
-      await taskService.rejectTask(taskId, motif);
-      notifySuccess("Tâche renvoyée à l'employé");
-      await load();
-    } catch (err) {
-      notifyError(err.response?.data?.error || 'Impossible de renvoyer la tâche');
-    }
+  function showTasks(nextFilter) {
+    setTab('tasks');
+    setFilter(nextFilter);
+    setOpenTaskId(null);
   }
 
-  async function handleAddNote(taskId) {
-    const content = noteDrafts[taskId];
-    if (!content || !content.trim()) {
-      notifyError('La note ne peut pas être vide');
-      return;
-    }
-    try {
-      await taskService.createNote(taskId, content);
-      notifySuccess('Note ajoutée');
-      setNoteDrafts({ ...noteDrafts, [taskId]: '' });
-    } catch (err) {
-      notifyError(err.response?.data?.error || "Impossible d'ajouter la note");
-    }
-  }
+  const renderTasks = (list) => (
+    <ul className="epan-tasks">
+      {list.map((task) => (
+        <EmployeeTaskRow
+          key={task.id}
+          task={task}
+          today={day.date}
+          open={openTaskId === task.id}
+          onToggle={() => setOpenTaskId((current) => (current === task.id ? null : task.id))}
+          runningSince={summary?.entries.find((entry) => entry.running && entry.taskId === task.id)?.start}
+          onReviewed={handleReviewed}
+        />
+      ))}
+    </ul>
+  );
+
+  const renderGroup = (key, label, list, onMore) => (
+    <section key={key}>
+      <h3 className={`epan-group${key === 'late' ? ' epan-group--late' : ''}`}>
+        {label} <span>{list.length}</span>
+      </h3>
+      {renderTasks(onMore ? list.slice(0, GROUP_PREVIEW) : list)}
+      {onMore && list.length > GROUP_PREVIEW && (
+        <button type="button" className="epan-link epan-more" onClick={onMore}>
+          {list.length === GROUP_PREVIEW + 1 ? 'Voir la dernière' : `Voir les ${list.length - GROUP_PREVIEW} autres`}
+        </button>
+      )}
+    </section>
+  );
+
+  const waiting = failed ? (
+    <div className="epan-empty" role="alert">
+      <p>{LOAD_ERROR}</p>
+      <button type="button" className="epan-btn" onClick={load}>
+        Réessayer
+      </button>
+    </div>
+  ) : (
+    <div className="epan-loading" aria-label="Chargement">
+      {[0, 1, 2, 3].map((index) => (
+        <Skeleton key={index} h={44} r={10} />
+      ))}
+    </div>
+  );
+
+  const dayView = (
+    <>
+      {person ? (
+        <EmployeeDayView person={person} day={day} now={now} summary={summary} />
+      ) : (
+        <p className="epan-muted epan-muted--padded">La journée des comptes inactifs n’est pas suivie.</p>
+      )}
+      {!detail ? (
+        waiting
+      ) : (
+        <>
+          {late.count > 0 && (
+            <button type="button" className="epan-warning" onClick={() => showTasks('late')}>
+              <IconAlert />
+              <span>
+                <strong>{late.count === 1 ? '1 tâche en retard' : `${late.count} tâches en retard`}</strong>
+                {late.count === 1 ? ', de ' : ', la plus ancienne de '}
+                {late.oldest === 1 ? '1 jour' : `${late.oldest} jours`}
+              </span>
+              <IconChevronRight />
+            </button>
+          )}
+          {toReview.length > 0 && renderGroup('review', 'À valider', toReview, () => showTasks('review'))}
+          {planned.length > 0 && renderGroup('planned', 'Prévues aujourd’hui', planned)}
+        </>
+      )}
+    </>
+  );
+
+  const groups = taskGroups(tasks, filter, day.date);
+  const tasksView = !detail ? (
+    waiting
+  ) : tasks.length === 0 ? (
+    <div className="epan-empty">
+      <p>Aucune tâche pour l’instant.</p>
+    </div>
+  ) : (
+    <>
+      <div className="epan-filters" role="group" aria-label="Filtrer les tâches">
+        {TASK_FILTERS.map((item) => (
+          <button key={item.key} type="button" aria-pressed={filter === item.key} onClick={() => showTasks(item.key)}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {groups.length === 0 ? (
+        <div className="epan-empty">
+          <p>Aucune tâche dans ce filtre.</p>
+        </div>
+      ) : (
+        groups.map((group) =>
+          renderGroup(group.key, group.label, group.tasks, filter === 'all' ? () => showTasks(group.key) : null)
+        )
+      )}
+    </>
+  );
+
+  const activity = detail?.recent_activity || [];
+  const activityView = !detail ? (
+    waiting
+  ) : activity.length === 0 ? (
+    <div className="epan-empty">
+      <p>Aucune activité récente.</p>
+    </div>
+  ) : (
+    <>
+      <ul className="epan-activity">
+        {(allActivity ? activity : activity.slice(0, ACTIVITY_PREVIEW)).map((entry, index) => (
+          <li key={`${entry.timestamp}-${index}`}>
+            <span>
+              {ownActivityText(entry.action)}
+              {entry.task_title && (
+                <Link to={`/tasks/${entry.entity_id}`} state={{ backgroundLocation: location }}>
+                  {entry.task_title}
+                </Link>
+              )}
+            </span>
+            <time dateTime={entry.timestamp}>{formatMoment(entry.timestamp, now)}</time>
+          </li>
+        ))}
+      </ul>
+      {!allActivity && activity.length > ACTIVITY_PREVIEW && (
+        <button type="button" className="epan-link epan-more" onClick={() => setAllActivity(true)}>
+          Voir les {activity.length - ACTIVITY_PREVIEW} autres
+        </button>
+      )}
+    </>
+  );
+
+  const isActive = !user?.status || user.status === 'ACTIF';
 
   return (
     <>
-      <div className="emp-drawer-overlay" onClick={onClose} />
-      <aside className="emp-drawer" role="dialog" aria-label="Détail employé">
-        <button type="button" className="emp-drawer-close" onClick={onClose} aria-label="Fermer">
-          <IconX />
-        </button>
-
-        {!detail ? (
-          <div className="admin-loading admin-loading--drawer">
-            <span className="admin-loading-spinner" />
-            <p>Chargement…</p>
+      <div className="epan-overlay" onClick={onClose} />
+      <aside className="epan" role="dialog" aria-label={`Fiche de ${user?.full_name || 'la personne'}`} ref={panelRef} tabIndex={-1}>
+        <header className="epan-head">
+          <DayAvatar name={user?.full_name} online={person?.is_connected} url={avatarUrl} className="epan-avatar" />
+          <div className="epan-identity">
+            <h2>{user?.full_name || 'Chargement…'}</h2>
+            {user && (
+              <p>
+                {roleOf(user)} · {person ? presenceText(person, summary.sessions) : `compte ${userStatusLabel(user.status).toLowerCase()}`}
+              </p>
+            )}
           </div>
-        ) : (
-          <>
-            <header className="emp-drawer-head">
-              <Link
-                to={`/admin/users/${detail.user.id}`}
-                className="emp-drawer-idlink"
-                title={`Voir la fiche de ${detail.user.full_name}`}
-              >
-                {avatarUrl ? (
-                  <img src={avatarUrl} alt={detail.user.full_name} className="emp-drawer-avatar emp-drawer-avatar--img" />
-                ) : (
-                  <Initials name={detail.user.full_name} />
-                )}
-                <div className="emp-drawer-identity">
-                  <h2>{detail.user.full_name}</h2>
-                  <p>{detail.user.email}</p>
-                </div>
-              </Link>
-              <span className={`pill ${detail.user.status === 'ACTIF' ? 'pill--confirmed' : 'pill--paused'}`}>
-                {detail.user.status}
-              </span>
-            </header>
+          <button type="button" className="epan-close" onClick={onClose} aria-label="Fermer la fiche">
+            <IconX />
+          </button>
+        </header>
 
-            <div className="emp-drawer-stats">
-              <div className="emp-drawer-stat">
-                <span className="emp-drawer-stat-value">{detail.stats.tasks_confirmed}</span>
-                <span className="emp-drawer-stat-label">Complétées</span>
-              </div>
-              <div className="emp-drawer-stat">
-                <span className="emp-drawer-stat-value">{detail.stats.completion_rate}%</span>
-                <span className="emp-drawer-stat-label">Complétion</span>
-              </div>
-              <div className="emp-drawer-stat">
-                <span className="emp-drawer-stat-value">{formatDurationShort(detail.stats.hours_worked_seconds)}</span>
-                <span className="emp-drawer-stat-label">Travaillé</span>
-              </div>
-              <div className="emp-drawer-stat">
-                <span className={`emp-drawer-stat-value${detail.stats.tasks_late > 0 ? ' emp-drawer-stat-value--late' : ''}`}>
-                  {detail.stats.tasks_late}
-                </span>
-                <span className="emp-drawer-stat-label">En retard</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="btn-outline emp-drawer-msg"
-              onClick={() => navigate('/admin/messaging', { state: { employeeId: detail.user.id } })}
+        <div className="epan-actions">
+          {isActive && (
+            <Link
+              to="/admin/create-task"
+              state={{ backgroundLocation: location, prefill: { assigned_to: employeeId } }}
+              className="epan-btn epan-btn--main"
             >
-              <IconChat />
-              Voir les messages
+              <IconPlus /> Donner une tâche
+            </Link>
+          )}
+          <Link to="/admin/messaging" state={{ employeeId }} className="epan-btn">
+            <IconChat /> Message
+          </Link>
+          <Link to={`/admin/users/${employeeId}`} className="epan-btn">
+            <IconUser /> Profil
+          </Link>
+        </div>
+
+        <div className="epan-tabs" role="tablist" aria-label="Contenu de la fiche">
+          {[
+            ['day', 'Aujourd’hui'],
+            ['tasks', 'Tâches', detail ? tasks.length : null],
+            ['activity', 'Activité'],
+          ].map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              id={`epan-tab-${key}`}
+              aria-selected={tab === key}
+              aria-controls="epan-content"
+              onClick={() => setTab(key)}
+            >
+              {label}
+              {count != null && <span>{count}</span>}
             </button>
+          ))}
+        </div>
 
-            <section className="emp-drawer-section">
-              <div className="emp-drawer-tasks-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={taskTab === 'all'}
-                  className={`emp-drawer-tab${taskTab === 'all' ? ' emp-drawer-tab--active' : ''}`}
-                  onClick={() => setTaskTab('all')}
-                >
-                  Tâches
-                  <span className="emp-drawer-tab-count">{detail.tasks.length}</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={taskTab === 'daily'}
-                  className={`emp-drawer-tab${taskTab === 'daily' ? ' emp-drawer-tab--active' : ''}`}
-                  onClick={() => setTaskTab('daily')}
-                >
-                  Aujourd'hui
-                  <span className="emp-drawer-tab-count">{(detail.daily_task_ids || []).length}</span>
-                </button>
-              </div>
-              <div className="emp-drawer-filter" role="group" aria-label="Filtrer les tâches par statut">
-                {TASK_FILTERS.map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    className={`emp-drawer-filter-chip${statusFilter === f.key ? ' emp-drawer-filter-chip--active' : ''}`}
-                    onClick={() => setStatusFilter(f.key)}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-              {(() => {
-                const dailyIds = new Set(detail.daily_task_ids || []);
-                const activeFilter = TASK_FILTERS.find((f) => f.key === statusFilter) || TASK_FILTERS[0];
-                const shownTasks = detail.tasks
-                  .filter((t) => taskTab !== 'daily' || dailyIds.has(t.id))
-                  .filter((t) => activeFilter.has(t.status));
-                return (
-                  <>
-                    {shownTasks.length === 0 && (
-                      <p className="emp-drawer-muted">
-                        {statusFilter !== 'all'
-                          ? `Aucune tâche « ${activeFilter.label} ».`
-                          : taskTab === 'daily'
-                            ? "Aucune tâche sélectionnée pour aujourd'hui."
-                            : 'Aucune tâche assignée.'}
-                      </p>
-                    )}
-                    <div className="emp-drawer-tasks">
-                      {shownTasks.map((task) => {
-                  const meta = STATUS_PILL[displayStatusOf(task)] || { label: task.status, cls: 'declared' };
-                  const canReview = task.status === 'TERMINEE';
-                  return (
-                    <div
-                      key={task.id}
-                      className="emp-task-card emp-task-card--clickable"
-                      onClick={(e) => {
-                        if (e.target.closest('button, a, input, label, select, textarea')) return;
-                        navigate(`/tasks/${task.id}`, { state: { backgroundLocation: location } });
-                      }}
-                    >
-                      <div className="emp-task-top">
-                        <span className="emp-task-title">{task.title}</span>
-                        <span className={`pill pill--${meta.cls}`}>{meta.label}</span>
-                      </div>
-                      <div className="emp-task-meta">
-                        <span>{task.priority}</span>
-                        {task.deadline && (
-                          <span className="emp-task-deadline">
-                            <IconClock /> {formatDate(task.deadline)}
-                          </span>
-                        )}
-                      </div>
-
-                      {task.list_name && (
-                        <button
-                          type="button"
-                          className="emp-task-project"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate('/admin/lists', {
-                              state: {
-                                selectList: {
-                                  id: task.list_id,
-                                  name: task.list_name,
-                                  folderId: task.folder_id,
-                                  spaceId: task.space_id,
-                                },
-                              },
-                            });
-                          }}
-                          title="Ouvrir ce projet"
-                        >
-                          <IconLayers />
-                          {task.space_name} › {task.folder_name} › {task.list_name}
-                        </button>
-                      )}
-
-                      {canReview && (
-                        <div className="emp-task-review">
-                          <button type="button" className="emp-task-confirm" onClick={() => handleConfirm(task.id)}>
-                            <IconCheckCircle /> Confirmer
-                          </button>
-                          <div className="emp-task-reject-row">
-                            <input
-                              type="text"
-                              placeholder="Motif de renvoi"
-                              value={motifs[task.id] || ''}
-                              onChange={(e) => setMotifs({ ...motifs, [task.id]: e.target.value })}
-                            />
-                            <button type="button" className="emp-task-reject" onClick={() => handleReject(task.id)}>
-                              Renvoyer
-                            </button>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="emp-task-note-row">
-                        <input
-                          type="text"
-                          placeholder="Ajouter une note…"
-                          value={noteDrafts[task.id] || ''}
-                          onChange={(e) => setNoteDrafts({ ...noteDrafts, [task.id]: e.target.value })}
-                        />
-                        <button type="button" className="emp-task-note-btn" onClick={() => handleAddNote(task.id)}>
-                          Noter
-                        </button>
-                      </div>
-                    </div>
-                  );
-                      })}
-                    </div>
-                  </>
-                );
-              })()}
-            </section>
-
-            <section className="emp-drawer-section">
-              <h3 className="app-section-title">Activité récente</h3>
-              {detail.recent_activity.length === 0 && <p className="emp-drawer-muted">Aucune activité récente.</p>}
-              <ul className="emp-drawer-activity">
-                {detail.recent_activity.map((entry, index) => (
-                  <li key={index}>
-                    <span className="emp-activity-dot" />
-                    <span className="emp-activity-text">{entry.action}</span>
-                    <span className="emp-activity-time">{formatDateTime(entry.timestamp)}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </>
-        )}
+        <div className="epan-content" id="epan-content" role="tabpanel" aria-labelledby={`epan-tab-${tab}`} key={tab}>
+          {{ day: dayView, tasks: tasksView, activity: activityView }[tab]}
+        </div>
       </aside>
     </>
   );

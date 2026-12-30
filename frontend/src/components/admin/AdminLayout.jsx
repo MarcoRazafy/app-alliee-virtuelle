@@ -12,7 +12,7 @@ import ReloadButton from '../ReloadButton';
 import ActiveTaskWidget from '../employee/ActiveTaskWidget';
 import TopbarTools from '../TopbarTools';
 import {
-  IconWorkspace,
+  IconDashboard,
   IconLayers,
   IconChecklist,
   IconListUl,
@@ -37,7 +37,7 @@ import '../../styles/app.css';
 import '../../styles/layout.css';
 
 const NAV_ITEMS = [
-  { to: '/admin', label: "Vue d'ensemble", subtitle: "Activité de l'équipe en direct", icon: IconWorkspace, end: true },
+  { to: '/admin', label: "Vue d'ensemble", subtitle: "Activité de l'équipe en direct", icon: IconDashboard, end: true },
   {
     label: 'Gestionnaire de tâche',
     icon: IconChecklist,
@@ -72,6 +72,8 @@ const EXTRA_TITLES = {
   '/admin/messaging': { label: 'Messagerie', subtitle: 'Échanges avec les employés' },
   '/admin/assistant': { label: 'Assistant IA', subtitle: 'Analyse et recommandations' },
 };
+
+const badgeText = (count) => (count > 99 ? '99+' : count);
 
 function activeGroups(pathname) {
   const open = {};
@@ -241,7 +243,7 @@ function AdminLayout({ children }) {
                 <Link key={label} to={to} className={`sidebar-link${isActive ? ' sidebar-link--active' : ''}`}>
                   <Icon />
                   <span>{label}</span>
-                  {badgeValue > 0 && <span className="sidebar-badge">{badgeValue}</span>}
+                  {badgeValue > 0 && <span className="sidebar-badge">{badgeText(badgeValue)}</span>}
                 </Link>
               );
             }
@@ -262,7 +264,7 @@ function AdminLayout({ children }) {
                     <Icon />
                     <span>{label}</span>
                   </span>
-                  {!isOpen && collapsedBadge > 0 && <span className="sidebar-badge">{collapsedBadge}</span>}
+                  {!isOpen && collapsedBadge > 0 && <span className="sidebar-badge">{badgeText(collapsedBadge)}</span>}
                   <span className={`sidebar-expand-btn${isOpen ? ' sidebar-expand-btn--open' : ''}`}>
                     <IconChevronDown />
                   </span>
@@ -279,7 +281,7 @@ function AdminLayout({ children }) {
                           className={`sidebar-sublink${isActive ? ' sidebar-sublink--active' : ''}`}
                         >
                           <span>{c.label}</span>
-                          {badgeValue > 0 && <span className="sidebar-badge">{badgeValue}</span>}
+                          {badgeValue > 0 && <span className="sidebar-badge">{badgeText(badgeValue)}</span>}
                         </Link>
                       );
                     })}

@@ -13,6 +13,7 @@ import {
   IconPlus,
   IconLogout,
   IconBarChart,
+  IconMail,
 } from '../icons';
 import * as messageService from '../../services/messageService';
 import * as userService from '../../services/userService';
@@ -23,7 +24,6 @@ import { notifyError, notifyInfo, notifySuccess } from '../../utils/toast';
 import '../../styles/messaging.css';
 import { SendIcon, PlusIcon, UsersIcon, BackIcon, InfoIcon, SmileyIcon, ImageIcon, MicIcon } from './messagingIcons';
 import { MESSAGE_REACTIONS } from '../../utils/emojiCatalog';
-import LottieIcon from '../LottieIcon';
 import { sanitizeHtml, linkifyHtml, htmlToText } from '../../utils/sanitizeHtml';
 import {
   formatMessageTime,
@@ -1193,10 +1193,7 @@ function MessagingView({ enableBulk = false, initialRecipientId = null, initialC
             <p className="msgr-profile-label">Coordonnées</p>
             <a className="msgr-profile-contact" href={`mailto:${otherEmail}`} title={`Écrire à ${otherEmail}`}>
               <span className="msgr-contact-icon">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <rect x="3" y="5" width="18" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.7" />
-                  <path d="m4 7 8 6 8-6" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <IconMail />
               </span>
               <span className="msgr-contact-text">
                 <span className="msgr-contact-kind">E-mail</span>
@@ -1414,13 +1411,7 @@ function MessagingView({ enableBulk = false, initialRecipientId = null, initialC
           <h2>Discussions</h2>
           <div className="msgr-sidebar-head-actions">
             <button type="button" onClick={() => setGroupCreateOpen(true)} title="Créer un groupe" aria-label="Créer un groupe">
-              <LottieIcon
-                src="/icone/group-messege.json"
-                trigger="hover"
-                color="currentColor"
-                style={{ width: 22, height: 22 }}
-                fallback={<UsersIcon />}
-              />
+              <UsersIcon />
             </button>
             {enableBulk && (
               <button type="button" onClick={() => setBulkOpen(true)} title="Message groupé" aria-label="Message groupé"><PlusIcon /></button>
@@ -1460,15 +1451,7 @@ function MessagingView({ enableBulk = false, initialRecipientId = null, initialC
               className={`conversation-item${activeChannel === 'global' ? ' conversation-item--active' : ''}`}
               onClick={openGlobalChannel}
             >
-              <span className="conversation-avatar conversation-avatar--team">
-              <LottieIcon
-                src="/icone/group-messege.json"
-                loop
-                color="currentColor"
-                style={{ width: 24, height: 24 }}
-                fallback={<UsersIcon />}
-              />
-            </span>
+              <span className="conversation-avatar conversation-avatar--team"><UsersIcon /></span>
               <span className="conversation-content">
                 <span className="conversation-name-row">
                   <strong>Équipe — Général</strong>
@@ -1528,13 +1511,7 @@ function MessagingView({ enableBulk = false, initialRecipientId = null, initialC
           <PeerIdentityLink href={peerProfileHref} label={activeTitle} className="msgr-head-idlink">
             {activeChannel === 'global' ? (
               <span className="conversation-avatar conversation-avatar--team">
-                <LottieIcon
-                  src="/icone/group-messege.json"
-                  loop
-                  color="currentColor"
-                  style={{ width: 24, height: 24 }}
-                  fallback={<UsersIcon />}
-                />
+                <UsersIcon />
               </span>
             ) : activeChannel === 'group' ? (
               groupAvatarNode(openGroup)

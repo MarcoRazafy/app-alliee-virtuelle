@@ -84,14 +84,14 @@
   border-color: var(--color-accent-light);
 }
 .aup-access-toggle--on {
-  border-color: var(--color-accent-light);
-  background: var(--glow-accent);
+  border-color: var(--color-action);
+  background: var(--color-selected);
 }
 .aup-access-toggle input {
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-action);
   cursor: pointer;
 }
 
@@ -142,20 +142,20 @@
   color: var(--color-text-muted);
 }
 .aup-kpi--progress .aup-kpi-icon {
-  color: var(--color-accent-lighter);
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-text-secondary);
+  background: var(--icon-tile);
 }
 .aup-kpi--done .aup-kpi-icon {
-  color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 14%, transparent);
+  color: var(--color-text-secondary);
+  background: var(--icon-tile);
 }
 .aup-kpi--late .aup-kpi-icon {
   color: var(--color-error);
   background: color-mix(in srgb, var(--color-error) 14%, transparent);
 }
 .aup-kpi--rate .aup-kpi-icon {
-  color: var(--color-accent-lighter);
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-text-secondary);
+  background: var(--icon-tile);
 }
 
 .aup-body {
@@ -238,7 +238,7 @@
 }
 
 .aup-filter--on {
-  border-color: var(--color-accent-light);
+  border-color: var(--color-action);
   color: var(--color-text-primary);
 }
 /* Autorisation « Modifier ses heures », discrète, à gauche des périodes. */
@@ -262,7 +262,7 @@
   width: 15px;
   height: 15px;
   margin: 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--color-action);
   cursor: pointer;
 }
 
@@ -286,9 +286,9 @@
   border-color: var(--color-accent-light);
 }
 .aup-tab--active {
-  color: #fff;
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  color: var(--color-on-action);
+  background: var(--color-action);
+  border-color: var(--color-action);
 }
 .aup-tab-badge {
   display: inline-flex;
@@ -303,7 +303,7 @@
   font-weight: 700;
 }
 .aup-tab--active .aup-tab-badge {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(7, 22, 45, 0.16);
 }
 
 .aup-task-row {

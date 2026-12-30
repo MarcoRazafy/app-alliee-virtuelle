@@ -175,7 +175,7 @@ body.chat-fullscreen .shell-content {
   color: var(--color-accent-lighter);
 }
 
-.asb-cat h3 svg { width: 16px; height: 16px; }
+.asb-cat h3 svg { width: 16px; height: 16px; color: var(--color-text-secondary); }
 
 .asb-cat button {
   display: block;
@@ -241,7 +241,7 @@ body.chat-fullscreen .shell-content {
   transition: color 0.15s ease, border-color 0.15s ease;
 }
 
-.asb-chip svg { width: 15px; height: 15px; color: var(--color-accent-lighter); }
+.asb-chip svg { width: 15px; height: 15px; color: var(--color-text-secondary); }
 .asb-chip:hover:not(:disabled) { color: var(--color-text-primary); border-color: var(--color-accent-light); }
 .asb-chip:disabled { opacity: 0.55; cursor: default; }
 
@@ -328,10 +328,10 @@ body.chat-fullscreen .shell-content {
   height: 44px;
   border: none;
   border-radius: 14px;
-  background: var(--asb-grad);
-  color: #fff;
+  background: var(--color-action);
+  color: var(--color-on-action);
   cursor: pointer;
-  box-shadow: 0 10px 24px -10px var(--asb-violet);
+  box-shadow: 0 10px 24px -10px var(--glow-action);
   transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
 }
 
@@ -342,8 +342,8 @@ body.chat-fullscreen .shell-content {
 .asb-send-spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  border-top-color: #fff;
+  border: 2px solid rgba(7, 22, 45, 0.3);
+  border-top-color: var(--color-on-action);
   border-radius: 50%;
   animation: app-spin 0.7s linear infinite;
 }
@@ -448,8 +448,8 @@ body.chat-fullscreen .shell-content {
   min-height: 42px;
   border: none;
   border-radius: 12px;
-  background: var(--asb-grad);
-  color: #fff;
+  background: var(--color-action);
+  color: var(--color-on-action);
   font: inherit;
   font-size: 13.5px;
   font-weight: 650;
@@ -525,8 +525,8 @@ body.chat-fullscreen .shell-content {
 .asb-hist-item:hover { background: var(--input-bg); }
 
 .asb-hist-item--active {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-  border-color: color-mix(in srgb, var(--color-accent-light) 35%, transparent);
+  background: var(--color-selected);
+  border-color: var(--color-action);
 }
 
 .asb-hist-main {
@@ -546,7 +546,7 @@ body.chat-fullscreen .shell-content {
 }
 
 .asb-hist-icon { width: 16px; height: 16px; flex-shrink: 0; margin-top: 2px; color: var(--color-text-muted); }
-.asb-hist-item--active .asb-hist-icon { color: var(--color-accent-lighter); }
+.asb-hist-item--active .asb-hist-icon { color: var(--color-text-primary); }
 .asb-hist-text { flex: 1; min-width: 0; }
 
 .asb-hist-row {
@@ -820,7 +820,7 @@ body.chat-fullscreen .shell-content {
 }
 
 .ai-edit-cancel { background: var(--input-bg); color: var(--color-text-secondary); }
-.ai-edit-save { background: var(--color-accent); color: var(--color-on-accent); }
+.ai-edit-save { background: var(--color-action); color: var(--color-on-action); }
 .ai-edit-save:disabled { opacity: 0.5; cursor: default; }
 
 /* Pièces jointes dans les messages */

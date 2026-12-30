@@ -104,6 +104,7 @@
 }
 
 .profile-large-avatar svg {
+  color: var(--color-text-secondary);
   width: 54px;
   height: 54px;
 }
@@ -118,8 +119,8 @@
   place-items: center;
   border: 4px solid var(--profile-surface);
   border-radius: 50%;
-  color: var(--color-on-accent);
-  background: var(--profile-blue);
+  color: var(--color-on-action);
+  background: var(--color-action);
   cursor: pointer;
 }
 
@@ -168,8 +169,13 @@
   background: var(--glow-success);
 }
 
+.profile-outline-button svg {
+  color: var(--color-text-secondary);
+}
+
 .profile-role-badge svg,
 .profile-status-badge svg {
+  color: var(--color-text-secondary);
   width: 15px;
   height: 15px;
 }
@@ -220,10 +226,10 @@
 }
 
 .profile-primary-button {
-  border: 1px solid var(--profile-blue);
-  color: var(--color-on-accent);
-  background: var(--profile-blue);
-  box-shadow: 0 10px 24px color-mix(in srgb, var(--profile-blue) 22%, transparent);
+  border: 1px solid var(--color-action);
+  color: var(--color-on-action);
+  background: var(--color-action);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--color-action) 22%, transparent);
 }
 
 .profile-secondary-button,
@@ -680,7 +686,7 @@
 }
 .profile-tab[aria-selected='true'] {
   color: var(--color-text-primary);
-  border-bottom-color: var(--color-accent);
+  border-bottom-color: var(--color-action-ink);
 }
 .profile-tab:focus-visible {
   outline: 2px solid var(--color-accent);

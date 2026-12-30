@@ -746,11 +746,20 @@ async function findTasksForEmployee(userId) {
     `SELECT t.id, t.title, t.priority, t.status, t.deadline, t.list_id,
             tl.name AS list_name, tf.id AS folder_id, tf.name AS folder_name, ts.id AS space_id, ts.name AS space_name,
             EXISTS (SELECT 1 FROM timelog tlog WHERE tlog.task_id = t.id AND tlog.end_time IS NULL)
-              AS has_active_session
+              AS has_active_session,
+            (SELECT COALESCE(SUM(spent.duration_seconds), 0)::INTEGER FROM timelog spent WHERE spent.task_id = t.id)
+              AS time_spent_seconds,
+            done.completed_at
      FROM tasks t
      LEFT JOIN task_lists tl ON tl.id = t.list_id
      LEFT JOIN task_folders tf ON tf.id = tl.folder_id
      LEFT JOIN task_spaces ts ON ts.id = tf.space_id
+     LEFT JOIN (
+       SELECT entity_id, MAX(timestamp) AS completed_at
+       FROM audit_log
+       WHERE user_id = $1 AND entity_type = 'task' AND action = 'COMPLETE_TASK'
+       GROUP BY entity_id
+     ) done ON done.entity_id = t.id
      WHERE t.assigned_to = $1
      ORDER BY t.deadline ASC`,
     [userId]

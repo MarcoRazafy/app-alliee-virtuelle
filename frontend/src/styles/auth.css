@@ -361,8 +361,8 @@
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: var(--color-on-accent);
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-light));
+  color: var(--color-on-action);
+  background: linear-gradient(135deg, var(--color-action), var(--color-action-light));
   border: none;
   border-radius: var(--radius-md);
   min-height: 48px;
@@ -374,13 +374,13 @@
   justify-content: center;
   gap: 10px;
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-accent) 34%, transparent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-action) 34%, transparent);
 }
 
 .auth-button:hover:not(:disabled) {
   filter: brightness(1.06);
   transform: translateY(-1px);
-  box-shadow: 0 12px 28px color-mix(in srgb, var(--color-accent) 42%, transparent);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--color-action) 42%, transparent);
 }
 
 .auth-button:active:not(:disabled) {
@@ -389,7 +389,7 @@
 
 .auth-button:focus-visible {
   outline: none;
-  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-accent) 34%, transparent), 0 0 0 3px var(--glow-accent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--color-action) 34%, transparent), 0 0 0 3px var(--glow-action);
 }
 
 .auth-button:disabled {
@@ -400,8 +400,8 @@
 .auth-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
+  border: 2px solid rgba(7, 22, 45, 0.28);
+  border-top-color: var(--color-on-action);
   border-radius: 50%;
   animation: auth-spin 0.7s linear infinite;
 }

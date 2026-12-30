@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { deadlineInfo, formatDeadlineDate } from '../utils/deadlineBadge';
-import { IconCheck, IconGrip, IconPlus, IconX } from './icons';
+import { IconCheck, IconClock, IconGrip, IconInbox, IconPlus, IconX } from './icons';
 
 const ITEM_TYPE = 'TASK';
 const OPEN_DELAY_MS = 250;
@@ -13,30 +13,6 @@ const PRIORITY_DOT_CLASS = {
   NORMALE: 'priority-dot--normale',
   FAIBLE: 'priority-dot--faible',
 };
-
-function IconClock() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" />
-      <path d="M12 7.5V12l3 2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function IconInbox() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M22 12h-6l-2 3h-4l-2-3H2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path
-        d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function RequestControl({ task, requestState, onRequest }) {
   if (requestState?.status === 'PENDING') {
@@ -180,7 +156,7 @@ function DraggableTask({
       <span className="dd-meta">
         {dl && (
           <span className={`dd-deadline dd-deadline--${dl.urgency}`} title={`Échéance : ${formatDeadlineDate(dl.date)}`}>
-            <IconClock />
+            <IconClock width="12" height="12" />
             {dl.label}
           </span>
         )}
@@ -326,7 +302,7 @@ function TaskBoard({
       <aside className="dd-inbox" aria-label={availableTitle}>
         <div className="dd-inbox-head">
           <h3 className="dd-inbox-title">
-            <IconInbox />
+            <IconInbox width="18" height="18" />
             {availableTitle}
           </h3>
           <span className="dd-count">{countLabel(availableTasks.length, availableTotal)}</span>

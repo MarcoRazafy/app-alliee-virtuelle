@@ -41,8 +41,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  color: var(--color-accent-lighter);
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-text-secondary);
+  background: var(--icon-tile);
 }
 
 .ai-action-icon svg {
@@ -51,8 +51,8 @@
 }
 
 .ai-action--done .ai-action-icon {
-  color: var(--color-success);
-  background: color-mix(in srgb, var(--color-success) 16%, transparent);
+  color: var(--color-text-secondary);
+  background: var(--icon-tile);
 }
 
 .ai-action--failed .ai-action-icon {
@@ -111,9 +111,9 @@
 }
 
 .ai-action-btn--primary {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent, #fff);
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 
 .ai-action-btn--primary:hover:not(:disabled) {

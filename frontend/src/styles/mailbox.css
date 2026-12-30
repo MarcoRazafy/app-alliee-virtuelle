@@ -37,7 +37,7 @@
 .mbx-list-title svg {
   width: 18px;
   height: 18px;
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 .mbx-unread-badge {
   display: inline-flex;
@@ -48,8 +48,8 @@
   padding: 0 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #fff;
-  background: var(--color-accent);
+  color: var(--color-on-action);
+  background: var(--color-action);
   border-radius: 999px;
 }
 .mbx-reload {
@@ -141,7 +141,7 @@
   background: var(--glass-overlay);
 }
 .mbx-item--active {
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  background: var(--color-selected);
 }
 .mbx-avatar {
   position: relative;
@@ -226,7 +226,7 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-action);
   border: 2px solid var(--color-bg-secondary);
 }
 

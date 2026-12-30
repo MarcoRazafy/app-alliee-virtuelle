@@ -73,7 +73,7 @@
 .planning-week-range svg {
   width: 18px;
   height: 18px;
-  color: var(--color-accent-lighter);
+  color: var(--color-text-secondary);
 }
 
 .info-banner--planning-warning {
@@ -305,8 +305,8 @@
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  color: var(--color-accent-lighter);
-  background: var(--glow-info);
+  color: var(--color-text-secondary);
+  background: var(--icon-tile);
 }
 
 .presence-kpi-icon svg {

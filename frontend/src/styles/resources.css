@@ -101,7 +101,7 @@
 }
 
 .resources-folder-item--active {
-  background: var(--glow-accent);
+  background: var(--color-selected);
 }
 
 .resources-folder-icon {
@@ -210,7 +210,7 @@
 }
 
 .resources-folder-row--active {
-  background: var(--glow-accent);
+  background: var(--color-selected);
 }
 
 .resources-folder-row .resources-folder-item {
@@ -409,13 +409,13 @@
 }
 
 .resources-member-chip--on {
-  border-color: var(--color-accent);
+  border-color: var(--color-action);
   color: var(--color-text-primary);
-  background: var(--glow-accent);
+  background: var(--color-selected);
 }
 
 .resources-member-chip input {
-  accent-color: var(--color-accent);
+  accent-color: var(--color-action);
   cursor: pointer;
 }
 
@@ -528,8 +528,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: var(--glow-info);
-  color: var(--color-accent-lighter);
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 
 .resources-trash-item-icon svg {

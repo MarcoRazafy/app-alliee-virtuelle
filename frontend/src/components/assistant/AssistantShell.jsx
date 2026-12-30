@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import {
-  IconChat, IconChevronLeft, IconClock, IconImage, IconPaperclip, IconPencil, IconPlus,
+  IconChat, IconChevronLeft, IconClock, IconImage, IconMic, IconPaperclip, IconPencil, IconPlus,
   IconSearch, IconSend, IconSparkle, IconTrash, IconX,
 } from '../icons';
 import AiQuotaBar from '../AiQuotaBar';
@@ -14,15 +14,6 @@ import '../../styles/assistant.css';
 
 const HIDDEN = { 'aria-hidden': 'true' };
 const ATTACH_TYPES = 'image/png,image/jpeg,application/pdf,.doc,.docx,.xls,.xlsx';
-
-function MicIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 /**
  * Modèle « B · Conversation centrée » de l'assistant IA (admin et employé) :
@@ -390,7 +381,7 @@ export function AssistantComposer({
             aria-pressed={recognizing}
             title="Dicter"
           >
-            <MicIcon />
+            <IconMic />
           </button>
           <span className="asb-grow" />
           <AiQuotaBar variant="ring" refreshKey={quotaKey} />

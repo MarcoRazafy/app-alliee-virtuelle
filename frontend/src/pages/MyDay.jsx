@@ -11,7 +11,7 @@ import { notifySuccess, notifyError } from '../utils/toast';
 import useAuthStore from '../store/authStore';
 import '../styles/daily.css';
 import { groupByProject } from '../utils/dailyGrouping';
-import { IconSearch, IconPlus, IconCheck, IconSend, IconAlert, IconX } from '../components/icons';
+import { IconSearch, IconPlus, IconCheck, IconCheckCircle, IconCopy, IconMoon, IconSend, IconSun, IconAlert, IconX } from '../components/icons';
 import { matchesTerms } from '../utils/textSearch';
 import { mergeFilteredMove } from '../utils/filteredDrag';
 
@@ -100,57 +100,12 @@ function tasksToText(title, dateLabel, tasks) {
   return `${title} — ${dateLabel}\n\n${blocks.join('\n\n')}`;
 }
 
-const svgProps = {
-  width: 18,
-  height: 18,
-  viewBox: '0 0 24 24',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': true,
-};
-
-function IconSun() {
-  return (
-    <svg {...svgProps}>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-    </svg>
-  );
-}
-
-function IconMoon() {
-  return (
-    <svg {...svgProps}>
-      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-    </svg>
-  );
-}
-
-function IconDone() {
-  return (
-    <svg {...svgProps}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="m8 12 3 3 5-6" />
-    </svg>
-  );
-}
-
-function IconCopy() {
-  return (
-    <svg {...svgProps}>
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
+const ICON_SIZE = { width: 18, height: 18 };
 
 function DayStepper({ step, onChange, todoDone, todoInfo, dailyEnabled, dailyInfo, dailyWarn }) {
   const steps = [
-    { id: 'todo', num: 1, label: 'To do du matin', info: todoInfo, done: todoDone, enabled: true, icon: <IconSun /> },
-    { id: 'daily', num: 2, label: 'Daily du soir', info: dailyInfo, done: false, enabled: dailyEnabled, icon: <IconMoon />, warn: dailyWarn },
+    { id: 'todo', num: 1, label: 'To do du matin', info: todoInfo, done: todoDone, enabled: true, icon: <IconSun {...ICON_SIZE} /> },
+    { id: 'daily', num: 2, label: 'Daily du soir', info: dailyInfo, done: false, enabled: dailyEnabled, icon: <IconMoon {...ICON_SIZE} />, warn: dailyWarn },
   ];
   return (
     <div className="day-stepper" role="tablist" aria-label="Étapes de la journée">
@@ -195,7 +150,7 @@ function DayTools({ hint, hintTone = 'ok', search }) {
     <div className="day-tools">
       {hint && (
         <p className={`day-hint day-hint--${hintTone}`}>
-          {hintTone === 'warn' ? <IconAlert /> : <IconDone />}
+          {hintTone === 'warn' ? <IconAlert /> : <IconCheckCircle {...ICON_SIZE} />}
           <span>{hint}</span>
         </p>
       )}
@@ -321,15 +276,15 @@ function CopyMenu({ onCopy }) {
   }, [open]);
 
   const choices = [
-    { kind: 'todo', icon: <IconSun />, label: 'Copier le To do', sub: 'Liste du matin, par projet' },
-    { kind: 'daily', icon: <IconMoon />, label: 'Copier le Daily', sub: 'Ce que vous avez fait' },
-    { kind: 'both', icon: <IconCopy />, label: 'Copier les deux', sub: 'Pour un email ou un message' },
+    { kind: 'todo', icon: <IconSun {...ICON_SIZE} />, label: 'Copier le To do', sub: 'Liste du matin, par projet' },
+    { kind: 'daily', icon: <IconMoon {...ICON_SIZE} />, label: 'Copier le Daily', sub: 'Ce que vous avez fait' },
+    { kind: 'both', icon: <IconCopy {...ICON_SIZE} />, label: 'Copier les deux', sub: 'Pour un email ou un message' },
   ];
 
   return (
     <div className="day-copy" ref={wrapRef}>
       <button type="button" className="btn-outline day-copy-btn" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <IconCopy /> Copier
+        <IconCopy {...ICON_SIZE} /> Copier
       </button>
       {open && (
         <div className="day-copy-menu" role="menu">
@@ -806,7 +761,7 @@ function MyDay() {
               availableEmptyLabel={todoFiltering ? 'Aucune tâche ne correspond.' : 'Aucune tâche disponible.'}
               selectedHeader={
                 <ListHeader
-                  icon={<IconSun />}
+                  icon={<IconSun {...ICON_SIZE} />}
                   tone="sun"
                   title="Mes tâches aujourd'hui"
                   sub={
@@ -838,7 +793,7 @@ function MyDay() {
             )}
             {validated && dailyEnabled && (
               <button type="button" className="btn-primary" onClick={() => setStep('daily')}>
-                Passer au Daily du soir <IconMoon />
+                Passer au Daily du soir <IconMoon {...ICON_SIZE} />
               </button>
             )}
           </div>
@@ -885,7 +840,7 @@ function MyDay() {
             availableEmptyLabel={dailyFiltering ? 'Aucune tâche ne correspond.' : 'Aucune tâche disponible.'}
             selectedHeader={
               <ListHeader
-                icon={<IconDone />}
+                icon={<IconCheckCircle {...ICON_SIZE} />}
                 tone="done"
                 title="Faites aujourd'hui"
                 sub="C'est la liste que l'admin recevra ce soir."

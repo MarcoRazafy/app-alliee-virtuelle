@@ -6,7 +6,7 @@ import * as userService from '../services/userService';
 import { formatDateTime, formatBytes } from '../utils/formatters';
 import { notifyError, notifyInfo, notifySuccess } from '../utils/toast';
 import useAuthStore from '../store/authStore';
-import { IconPaperclip, IconX, IconFileText, IconDownload, IconTrash, IconPencil, IconCheck } from './icons';
+import { IconPaperclip, IconX, IconFileText, IconDownload, IconTrash, IconPencil, IconCheck, IconSend } from './icons';
 import Markdown from './Markdown';
 import MarkdownToolbar from './MarkdownToolbar';
 import { NIKE, emojiReactions, findReaction, reactorsLabel, reactorsNames, reactorsTitle, toggleReactionLocally } from '../utils/commentReactions';
@@ -29,14 +29,6 @@ function initialsOf(name) {
       .slice(0, 2)
       .map((w) => w[0]?.toUpperCase() || '')
       .join('') || '?'
-  );
-}
-
-function SendIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4 12l16-8-6 16-3-6-7-2z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-    </svg>
   );
 }
 
@@ -675,7 +667,7 @@ function CommentSection({ taskId, focusCommentId = null }) {
             </label>
           )}
           <button type="submit" className="cmt-send" disabled={sending || (!content.trim() && !pendingFile)}>
-            <SendIcon />
+            <IconSend width="15" height="15" />
             <span>{sending ? 'Envoi…' : 'Envoyer'}</span>
           </button>
         </div>

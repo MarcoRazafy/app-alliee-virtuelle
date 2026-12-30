@@ -48,8 +48,8 @@
   height: 38px;
   border-radius: 11px;
   flex-shrink: 0;
-  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
-  color: var(--color-accent-lighter);
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 .ann-popup-icon svg { width: 20px; height: 20px; }
 .ann-popup-kicker {
@@ -96,8 +96,8 @@
 }
 .ann-popup-btn--ghost:hover { color: var(--color-text-primary); }
 .ann-popup-btn--primary {
-  background: var(--color-accent);
-  color: var(--color-on-accent, #fff);
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 .ann-popup-btn--primary:hover { background: var(--color-accent-light, var(--color-accent)); }
 

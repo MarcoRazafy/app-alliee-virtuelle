@@ -374,7 +374,7 @@
 .wkc-week-total svg {
   width: 14px;
   height: 14px;
-  color: var(--color-accent-lighter);
+  color: var(--color-text-secondary);
 }
 
 .wkc-sheet {
@@ -748,8 +748,8 @@
   color: var(--color-text-primary);
 }
 .wkc-detail-tabs.astat-segmented button.is-active {
-  background: linear-gradient(135deg, var(--color-accent), var(--color-accent-light));
-  color: var(--color-on-accent);
+  background: linear-gradient(135deg, var(--color-action), var(--color-action-light));
+  color: var(--color-on-action);
 }
 
 .wkc-search {

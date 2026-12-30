@@ -5,7 +5,7 @@ import EmployeeLayout from '../components/employee/EmployeeLayout';
 import Pagination from '../components/Pagination';
 import { formatDurationShort } from '../utils/formatters';
 import { STATUS_PILL, displayStatusOf, priorityLabel } from '../utils/taskStatus';
-import { IconExternalLink, IconChecklist, IconTrash, IconFolder, IconSearch, IconClock, IconX } from '../components/icons';
+import { IconExternalLink, IconChecklist, IconTrash, IconFolder, IconSearch, IconClock, IconFilter, IconX } from '../components/icons';
 import { businessDayNow } from '../utils/businessDay';
 import { STATUS_TABS, statusCounts, matchesTab, isLateTask, deadlineCell } from '../utils/myTasksView';
 import '../styles/my-tasks.css';
@@ -270,9 +270,7 @@ function MyTasks() {
           aria-controls="mtk-filter-panel"
           onClick={() => setFiltersOpen((v) => !v)}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M3 5h18M6 12h12M10 19h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <IconFilter width="16" height="16" />
           Filtres
           {advancedCount > 0 && <span className="mtk-tab-count">{advancedCount}</span>}
         </button>

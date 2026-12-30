@@ -1,0 +1,717 @@
+/* Vue d'ensemble admin : « La journée de l'équipe ». */
+:root,
+[data-theme='dark'] {
+  --tday-session: #24446f;
+  --tday-block: #2f6fd8;
+  --tday-bar: #4a6186;
+  --tday-muted: #8d9bb2;
+  --tday-late: #ff7b7b;
+  --tday-hover: rgba(255, 255, 255, 0.045);
+}
+[data-theme='light'] {
+  --tday-session: #d3def0;
+  --tday-block: #2563eb;
+  --tday-bar: #a9b6cb;
+  --tday-muted: #5f6c84;
+  --tday-late: #c02020;
+  --tday-hover: rgba(11, 27, 51, 0.035);
+}
+
+.tday {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  font-variant-numeric: tabular-nums;
+}
+/* Le bas de la page reste lisible au-dessus de la Messagerie et du chrono flottants. */
+@media (min-width: 900px) {
+  .tday {
+    padding-bottom: 64px;
+  }
+}
+:where(.tday ul) {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tday-panel {
+  min-width: 0;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.tday-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.tday-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-height: 60px;
+  padding: 12px 20px;
+}
+.tday-head h2 {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.tday-note {
+  font-size: 13px;
+  color: var(--tday-muted);
+}
+.tday-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 20px 0;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.tday-empty--padded {
+  padding: 8px 20px 28px;
+}
+.tday-rows + .tday-empty {
+  border-top: 1px solid var(--color-border);
+}
+.tday-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 20px;
+  color: var(--color-text-primary);
+}
+.tday-error p {
+  margin: 0;
+}
+
+/* Bandeau : quatre chiffres et l'action principale */
+.tday-band {
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+}
+.tday-figure {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 20px;
+  border-right: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+.tday-figure strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text-primary);
+}
+.tday-figure small {
+  align-self: flex-end;
+  padding-bottom: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tday-muted);
+}
+.tday-figure > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tday-figure > span svg {
+  width: 14px;
+  height: 14px;
+  color: var(--tday-muted);
+}
+.tday-figure--late svg {
+  width: 22px;
+  height: 22px;
+  color: var(--color-error);
+}
+.tday-figure--link {
+  transition: background-color var(--transition-fast);
+}
+.tday-figure--link:hover {
+  background: var(--tday-hover);
+  color: var(--color-text-primary);
+}
+.tday-figure--link:focus-visible {
+  outline-offset: -3px;
+}
+.tday-create {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+}
+.tday-create .btn-primary {
+  white-space: nowrap;
+}
+
+/* Frise de la journée */
+.tday-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.tday-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tday-key {
+  width: 18px;
+  height: 10px;
+  border-radius: 3px;
+}
+.tday-key--session {
+  background: var(--tday-session);
+}
+.tday-key--block {
+  background: var(--tday-block);
+}
+.tday-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--tday-muted);
+}
+.tday-live-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.tday-live-text::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+.tday-live-text--stale::before {
+  background: var(--color-warning);
+}
+.tday-refresh {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.tday-refresh:hover:not(:disabled) {
+  background: var(--tday-hover);
+  color: var(--color-text-primary);
+}
+.tday-refresh svg {
+  width: 17px;
+  height: 17px;
+}
+
+.tday-tips {
+  position: relative;
+}
+.tday-tip {
+  position: absolute;
+  z-index: 5;
+  max-width: min(280px, 100%);
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.tday-body {
+  padding: 0 20px 12px;
+}
+.tday-axis,
+.tday-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+}
+.tday-axis-line {
+  grid-column: 2;
+  position: relative;
+  height: 26px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--tday-muted);
+}
+.tday-axis-line > span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+.tday-axis-line > .tday-now-label {
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
+  font-weight: 600;
+}
+.tday-row {
+  align-items: stretch;
+  min-height: 54px;
+  border-top: 1px solid var(--color-border);
+}
+.tday-who {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.tday-who-text {
+  position: relative;
+  min-width: 0;
+}
+.tday-name,
+.tday-role {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tday-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tday-role {
+  font-size: 12.5px;
+  color: var(--tday-muted);
+}
+.tday-who:hover .tday-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tday-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-accent) 24%, var(--color-bg-secondary));
+  color: var(--color-text-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.tday-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.tday-avatar--on::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-bg-secondary);
+  border-radius: 50%;
+  background: var(--color-success);
+}
+.tday-lane {
+  position: relative;
+  min-height: 53px;
+}
+.tday-grid,
+.tday-now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.tday-grid {
+  width: 1px;
+  background: var(--color-border);
+}
+.tday-now {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-text-primary);
+}
+.tday-session,
+.tday-block {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.tday-session {
+  min-width: 3px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--tday-session);
+}
+.tday-block {
+  container-type: inline-size;
+  min-width: 4px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--tday-block);
+  /* Un filet sépare deux chronos qui se suivent. */
+  box-shadow: 0 0 0 1px var(--tday-session);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 24px;
+  text-decoration: none;
+}
+/* La zone à toucher est plus haute que la barre. */
+.tday-block::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+.tday-block > span {
+  display: block;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 56px) {
+  .tday-block > span {
+    display: none;
+  }
+}
+.tday-block:hover,
+.tday-block:focus-visible {
+  filter: brightness(1.12);
+  z-index: 1;
+}
+
+.tday-away {
+  border-top: 1px solid var(--color-border);
+}
+.tday-away-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.tday-away-toggle > span:first-child {
+  flex: 1;
+}
+.tday-away-toggle:hover {
+  color: var(--color-text-primary);
+}
+.tday-stack {
+  display: flex;
+}
+.tday-stack .tday-avatar {
+  width: 34px;
+  height: 34px;
+  margin-left: -4px;
+  border: 2px solid var(--color-bg-secondary);
+}
+.tday-chevron {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: transform var(--transition-fast);
+}
+.tday-chevron--open {
+  transform: rotate(180deg);
+}
+.tday-away-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr));
+  gap: 6px 20px;
+  padding: 2px 0 10px;
+}
+
+/* Heures par jour, et retards */
+.tday-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.tday-chart {
+  height: 190px;
+  margin: 14px 20px 54px 56px;
+  border-bottom: 1px solid var(--color-border);
+}
+.tday-chart-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-border);
+}
+.tday-chart-line > span {
+  position: absolute;
+  right: 100%;
+  margin-right: 8px;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: var(--tday-muted);
+  white-space: nowrap;
+}
+.tday-bars {
+  position: relative;
+  display: grid;
+  height: 100%;
+}
+.tday-bars li {
+  position: relative;
+  min-width: 0;
+}
+.tday-bar-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  border-radius: 6px;
+}
+.tday-bar-value {
+  margin-bottom: 5px;
+  padding: 0 4px;
+  background: var(--color-bg-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+.tday-bar {
+  flex-shrink: 0;
+  width: 22px;
+  border-radius: 4px 4px 0 0;
+  background: var(--tday-bar);
+}
+.tday-bar--today {
+  background: var(--tday-block);
+}
+.tday-bar-zone:hover .tday-bar {
+  filter: brightness(1.12);
+}
+.tday-bar-day {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 4px;
+  padding-top: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--tday-muted);
+}
+
+.tday-rank {
+  padding: 0 12px 16px;
+}
+.tday-rank-row,
+.tday-rank-others {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 28px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.tday-rank-others {
+  grid-template-columns: minmax(0, 1fr) 28px;
+  color: var(--tday-muted);
+}
+.tday-rank-row {
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tday-rank-row:hover {
+  background: var(--tday-hover);
+  color: var(--color-text-primary);
+}
+.tday-rank-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tday-rank-track i {
+  display: block;
+  min-width: 4px;
+  height: 10px;
+  border-radius: 0 4px 4px 0;
+  background: var(--tday-bar);
+}
+.tday-rank-row--top {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+.tday-rank-row--top i {
+  background: var(--color-error);
+}
+.tday-rank-count {
+  text-align: right;
+}
+
+@media (max-width: 1100px) {
+  .tday-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tday-band {
+    flex-wrap: wrap;
+  }
+  .tday-figure {
+    flex: 1 1 22%;
+  }
+  .tday-figure:nth-child(4) {
+    border-right: 0;
+  }
+  .tday-create {
+    flex: 1 1 100%;
+    padding: 14px 20px;
+    border-top: 1px solid var(--color-border);
+  }
+  .tday-create .btn-primary {
+    flex: 1;
+  }
+}
+
+@media (max-width: 820px) {
+  .tday-axis,
+  .tday-row {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tday-head {
+    padding: 14px 16px;
+  }
+  /* L'heure est déjà sur la frise : à côté du titre, seul le bouton reste. */
+  .tday-live-text:not(.tday-live-text--stale) {
+    display: none;
+  }
+  .tday-legend {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .tday-head .tday-refresh {
+    width: 44px;
+    height: 44px;
+  }
+  .tday-figure {
+    flex: 1 1 50%;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .tday-figure:nth-child(2) {
+    border-right: 0;
+  }
+  .tday-create {
+    padding: 14px 16px;
+    border-top: 0;
+  }
+  .tday-body {
+    padding: 0 16px 8px;
+  }
+  /* Sur téléphone, le nom passe au-dessus de sa frise : elle garde toute la largeur. */
+  .tday-axis,
+  .tday-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .tday-axis-line {
+    grid-column: 1;
+  }
+  .tday-row {
+    padding: 6px 0 4px;
+  }
+  .tday-lane {
+    min-height: 44px;
+  }
+  .tday-row .tday-who-text {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .tday-row .tday-role {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .tday-row .tday-name {
+    flex: 0 1 auto;
+  }
+  .tday-stack .tday-avatar:nth-child(n + 4):not(:last-child) {
+    display: none;
+  }
+  .tday-chart {
+    margin-left: 48px;
+    margin-right: 12px;
+  }
+  .tday-rank {
+    padding: 0 8px 12px;
+  }
+  .tday-rank-row {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tday-live-text:not(.tday-live-text--stale)::before {
+    animation: tday-live 2.4s ease-in-out infinite;
+  }
+}
+@keyframes tday-live {
+  50% {
+    opacity: 0.45;
+  }
+}

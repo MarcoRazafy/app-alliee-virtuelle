@@ -1,67 +1,33 @@
 import { useState } from 'react';
 import useElementWidth from '../../hooks/useElementWidth';
 import AnimatedNumber from '../../components/AnimatedNumber';
+import {
+  IconCalendarWeek,
+  IconCheckCircle,
+  IconClock,
+  IconDownload,
+  IconRefresh,
+  IconTimer,
+  IconTrendingUp,
+  IconUsers,
+} from '../../components/icons';
 import { formatDurationShort } from '../../utils/formatters';
 import { STATUS_ORDER, STATUS_INFO, niceCeil, formatShortDate, formatLongDate } from './adminStatsHelpers';
 
+const ICONS = {
+  check: IconCheckCircle,
+  timer: IconTimer,
+  clock: IconClock,
+  users: IconUsers,
+  trend: IconTrendingUp,
+  calendar: IconCalendarWeek,
+  download: IconDownload,
+  refresh: IconRefresh,
+};
+
 export function Icon({ type }) {
-  const common = { viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true };
-  if (type === 'check')
-    return (
-      <svg {...common}>
-        <path d="m7 12 3 3 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-      </svg>
-    );
-  if (type === 'timer')
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="13" r="8" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M9 2h6M12 5v3M12 13l3-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  if (type === 'clock')
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M12 7v5l3 2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  if (type === 'users')
-    return (
-      <svg {...common}>
-        <circle cx="9" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6.2a3 3 0 0 1 0 5.6M20.5 19a5.2 5.2 0 0 0-3.5-4.9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  if (type === 'trend')
-    return (
-      <svg {...common}>
-        <path d="m4 17 5-5 4 3 7-8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M15 7h5v5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  if (type === 'calendar')
-    return (
-      <svg {...common}>
-        <rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" strokeWidth="1.8" />
-        <path d="M7 3v4M17 3v4M3 10h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  if (type === 'download')
-    return (
-      <svg {...common}>
-        <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 20h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  if (type === 'refresh')
-    return (
-      <svg {...common}>
-        <path d="M20 7v5h-5M4 17v-5h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M18.2 10A7 7 0 0 0 6.4 6.4L4 9M5.8 14A7 7 0 0 0 17.6 17.6L20 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    );
-  return null;
+  const Glyph = ICONS[type];
+  return Glyph ? <Glyph /> : null;
 }
 
 export function CompletionRing({ value }) {

@@ -102,14 +102,32 @@
 }
 
 .sidebar-link--active {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--sidebar-active);
+  color: var(--sidebar-text-hover);
   font-weight: 600;
 }
 
 .sidebar-link--active:hover {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--sidebar-active);
+  color: var(--sidebar-text-hover);
+}
+
+/* Repère de la page ouverte : trait orange droit, à gauche du bouton. */
+.sidebar-link,
+.sidebar-parent {
+  position: relative;
+}
+
+.sidebar-link--active::before,
+.sidebar-parent--active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--color-action);
 }
 
 .sidebar-subnav {
@@ -139,8 +157,8 @@
 
 .sidebar-parent--active,
 .sidebar-parent--active:hover {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--sidebar-active);
+  color: var(--sidebar-text-hover);
 }
 
 .sidebar-link-main {
@@ -156,6 +174,9 @@
   font-weight: 500;
 }
 
+.sidebar-link-main svg {
+  flex-shrink: 0;
+}
 .sidebar-parent--active .sidebar-link-main {
   font-weight: 600;
 }
@@ -212,16 +233,16 @@
 }
 
 .sidebar-sublink--active {
-  background: color-mix(in srgb, var(--color-accent) 88%, transparent);
-  color: var(--color-on-accent);
+  background: var(--sidebar-active);
+  color: var(--sidebar-text-hover);
   font-weight: 600;
   opacity: 1;
 }
 
 .sidebar-badge {
   margin-left: auto;
-  background: var(--color-error);
-  color: #fff;
+  background: var(--color-action);
+  color: var(--color-on-action);
   font-size: 11px;
   font-weight: 700;
   border-radius: 999px;
@@ -244,7 +265,7 @@
   margin-top: 16px;
   padding: 16px;
   border-radius: 14px;
-  background: linear-gradient(160deg, var(--color-accent), var(--sidebar-bg) 130%);
+  background: var(--sidebar-active);
   border: 1px solid var(--sidebar-border);
   text-decoration: none;
   color: var(--sidebar-text-hover);
@@ -267,7 +288,7 @@
 
 .sidebar-cta-icon {
   display: inline-flex;
-  color: var(--color-on-accent);
+  color: var(--sidebar-text-hover);
   margin-bottom: 10px;
 }
 
@@ -626,8 +647,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-action);
+  color: var(--color-on-action);
   font-size: 13px;
   font-weight: 700;
 }

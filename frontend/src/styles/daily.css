@@ -250,8 +250,8 @@
   opacity: 0.55;
 }
 .day-step--active {
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-bg-secondary));
-  border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  background: var(--color-selected);
+  border-color: var(--color-action);
 }
 .day-step--active::after {
   content: '';
@@ -261,7 +261,7 @@
   bottom: -1px;
   height: 3px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-lighter));
+  background: linear-gradient(90deg, var(--color-action), var(--color-action-light));
 }
 .day-step-icon {
   flex: none;
@@ -272,12 +272,12 @@
   border-radius: 12px;
 }
 .day-step--todo .day-step-icon {
-  background: color-mix(in srgb, var(--color-warning) 15%, transparent);
-  color: var(--color-warning);
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 .day-step--daily .day-step-icon {
-  background: color-mix(in srgb, var(--color-info) 15%, transparent);
-  color: var(--color-accent-lighter);
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 .day-step-text {
   display: flex;
@@ -338,7 +338,7 @@
   margin-top: 1px;
 }
 .day-hint--ok svg {
-  color: var(--color-success);
+  color: var(--color-text-secondary);
 }
 .day-hint--warn svg {
   color: var(--color-warning);
@@ -426,12 +426,12 @@
   border-color: color-mix(in srgb, var(--color-accent) 50%, var(--color-border));
 }
 .day-chip-btn[aria-pressed='true'] {
-  border-color: var(--color-accent-light);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  border-color: var(--color-action);
+  background: var(--color-selected);
   color: var(--color-text-primary);
 }
 .day-chip-btn[aria-pressed='true'] span {
-  color: var(--color-accent-lighter);
+  color: var(--color-action-ink);
 }
 .day-chip-btn:focus-visible {
   outline: 3px solid var(--color-accent-light);
@@ -485,12 +485,12 @@
   border-radius: 12px;
 }
 .day-list-icon--sun {
-  background: color-mix(in srgb, var(--color-warning) 15%, transparent);
-  color: var(--color-warning);
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 .day-list-icon--done {
-  background: color-mix(in srgb, var(--color-success) 15%, transparent);
-  color: var(--color-success);
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 .day-list-sub {
   margin: 6px 0 0;
@@ -778,12 +778,12 @@
 }
 .dd-toggle--add {
   border-color: var(--color-border);
-  color: var(--color-accent-lighter);
+  color: var(--color-text-secondary);
 }
 .dd-toggle--add:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-color: var(--color-action);
+  background: var(--color-action);
+  color: var(--color-on-action);
 }
 .dd-toggle--remove:hover {
   border-color: color-mix(in srgb, var(--color-error) 45%, transparent);

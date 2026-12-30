@@ -12,13 +12,13 @@ export function ReportTaskTitle({ task, exporting }) {
   );
 }
 
+// La priorité se lit au nombre de barres pleines (1 à 4), sans couleur.
 const PRIORITY = {
-  URGENT: { label: 'URGENT', tone: 'urgent' },
-  HAUTE: { label: 'PRIORITÉ HAUTE', tone: 'high' },
-  NORMALE: { label: 'PRIORITÉ NORMALE', tone: 'normal' },
-  FAIBLE: { label: 'PRIORITÉ FAIBLE', tone: 'low' },
+  URGENT: { label: 'Urgent', level: 4 },
+  HAUTE: { label: 'Priorité haute', level: 3 },
+  NORMALE: { label: 'Priorité normale', level: 2 },
+  FAIBLE: { label: 'Priorité faible', level: 1 },
 };
-const STATUS_PILL = { doing: 'EN COURS', planned: 'À FAIRE', feedback: 'RETOUR ATTENDU' };
 const EMPTY = {
   done: 'Rien de terminé ces 31 derniers jours.',
   doing: 'Aucune tâche en cours.',
@@ -27,7 +27,39 @@ const EMPTY = {
 };
 
 function shortDate(iso) {
-  return new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).toUpperCase();
+  const text = new Date(`${iso}T00:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return text.replace(/^1 /, '1er ');
+}
+
+/** L'état d'une tâche est une forme : cercle coché (fait), à moitié plein (en cours), vide (à faire), avec un point (retour attendu). */
+function StatusMark({ kind }) {
+  // La marge est sur le <span> : posée sur le <svg>, elle rogne le dessin dans le PDF.
+  return (
+    <span className="cr-mark" aria-hidden="true">
+      <svg viewBox="-1 -1 20 20" width="20" height="20" fill="none">
+        {kind === 'done' ? (
+          <>
+            <circle cx="9" cy="9" r="9" fill="currentColor" />
+            <path d="M5.2 9.3l2.6 2.6 5-5.4" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </>
+        ) : (
+          <circle cx="9" cy="9" r="8" stroke="currentColor" strokeWidth="2" />
+        )}
+        {kind === 'doing' && <path d="M9 4.4a4.6 4.6 0 010 9.2z" fill="currentColor" />}
+        {kind === 'feedback' && <circle cx="9" cy="9" r="3.4" fill="currentColor" />}
+      </svg>
+    </span>
+  );
+}
+
+function PriorityBars({ level }) {
+  return (
+    <svg className="cr-st-bars" viewBox="0 0 15 12" width="15" height="12" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <rect key={i} x={i * 4} y={9 - i * 3} width="3" height={3 + i * 3} rx="1" fill="currentColor" fillOpacity={i < level ? 1 : 0.22} />
+      ))}
+    </svg>
+  );
 }
 
 function linkLabel(kind, index, count) {
@@ -38,29 +70,36 @@ function linkLabel(kind, index, count) {
 function TaskLine({ task, kind, exporting }) {
   const prio = PRIORITY[task.priority] || PRIORITY.NORMALE;
   const links = task.links || [];
+  // Priorité et échéance : seulement pour ce qui reste à faire.
+  const open = kind !== 'done';
   return (
     <li className="cr-st-item">
-      <span className="cr-check" aria-hidden="true" />
+      <StatusMark kind={kind} />
       <div className="cr-st-body">
-        <p className="cr-st-line">
-          {STATUS_PILL[kind] && <span className={`cr-st-pill cr-st-pill--${kind}`}>{STATUS_PILL[kind]}</span>}
-          <span className="cr-st-title">
-            <ReportTaskTitle task={task} exporting={exporting} />
-          </span>
-          {/* Priorité et échéance : seulement pour ce qui reste à faire. */}
-          {kind !== 'done' && <span className={`cr-st-prio cr-st-prio--${prio.tone}`}>{prio.label}</span>}
-          {kind !== 'done' && task.deadline && (
-            <span className={`cr-badge${task.late ? ' cr-badge--late' : ''}`}>
-              {task.late ? 'EN RETARD · ' : ''}
-              {shortDate(task.deadline)}
-            </span>
-          )}
-          {links.map((url, i) => (
-            <a key={`${i}-${url}`} className="cr-st-link" href={url} target="_blank" rel="noopener noreferrer">
-              {linkLabel(kind, i, links.length)} →
-            </a>
-          ))}
+        <p className="cr-st-title">
+          <ReportTaskTitle task={task} exporting={exporting} />
         </p>
+        {(open || links.length > 0) && (
+          <p className="cr-st-meta">
+            {open && (
+              <span className={`cr-st-prio${prio.level === 4 ? ' cr-st-prio--urgent' : ''}`}>
+                <PriorityBars level={prio.level} />
+                {prio.label}
+              </span>
+            )}
+            {open && task.deadline && (
+              <span className={task.late ? 'cr-st-late' : undefined}>
+                {task.late ? 'En retard · ' : 'Pour le '}
+                {shortDate(task.deadline)}
+              </span>
+            )}
+            {links.map((url, i) => (
+              <a key={`${i}-${url}`} className="cr-st-link" href={url} target="_blank" rel="noopener noreferrer">
+                {linkLabel(kind, i, links.length)} →
+              </a>
+            ))}
+          </p>
+        )}
         {task.note && <p className="cr-st-note">{task.note}</p>}
       </div>
     </li>
@@ -69,7 +108,7 @@ function TaskLine({ task, kind, exporting }) {
 
 function Box({ kind, icon, title, tasks, exporting }) {
   return (
-    <div className={`cr-box cr-box--${kind}`}>
+    <div className={`cr-box cr-box--${kind}${tasks.length === 0 ? ' cr-box--empty' : ''}`}>
       <h6>
         {icon}
         <span>{title}</span>

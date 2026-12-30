@@ -34,7 +34,7 @@
   bottom: -1px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-light));
+  background: linear-gradient(90deg, var(--color-action), var(--color-action-light));
 }
 
 .pres-page {
@@ -141,11 +141,11 @@
   height: 26px;
 }
 
-.pres-kpi--present .pres-kpi-icon { color: var(--color-success); }
+.pres-kpi--present .pres-kpi-icon { color: var(--color-text-secondary); }
 .pres-kpi--late .pres-kpi-icon { color: var(--color-warning); }
-.pres-kpi--partial .pres-kpi-icon { color: var(--color-warning); }
+.pres-kpi--partial .pres-kpi-icon { color: var(--color-text-secondary); }
 .pres-kpi--absent .pres-kpi-icon { color: var(--color-error); }
-.pres-kpi--pending .pres-kpi-icon { color: var(--color-info); }
+.pres-kpi--pending .pres-kpi-icon { color: var(--color-text-secondary); }
 
 .pres-kpi strong {
   display: block;

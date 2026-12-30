@@ -148,7 +148,7 @@
   box-shadow: var(--ring-accent);
 }
 .ppk-option--selected {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  background: var(--color-selected);
 }
 
 .ppk-option-text {

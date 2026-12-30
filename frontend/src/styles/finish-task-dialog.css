@@ -82,8 +82,8 @@
 
 /* Mêmes couleurs que les badges « À valider » et « Terminée ». */
 .finish-choice--review .finish-choice-icon {
-  background: rgba(34, 197, 94, 0.14);
-  color: var(--color-success);
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 
 .finish-choice--review:hover:not(:disabled) {
@@ -91,8 +91,8 @@
 }
 
 .finish-choice--done .finish-choice-icon {
-  background: var(--color-success);
-  color: #fff;
+  background: var(--icon-tile);
+  color: var(--color-text-secondary);
 }
 
 .finish-choice--done:hover:not(:disabled) {

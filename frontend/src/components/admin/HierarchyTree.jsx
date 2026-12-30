@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as hierarchyService from '../../services/hierarchyService';
 import { notifySuccess, notifyError } from '../../utils/toast';
 import {
-  IconLayers,
+  IconSpace,
   IconFolder,
+  IconFolderOpen,
   IconUser,
   IconUsers,
   IconChecklist,
@@ -742,7 +743,7 @@ function HierarchyTree({
           <TreeRow
             depth={1}
             kind={isClient ? 'client' : 'folder'}
-            icon={isClient ? <ClientAvatar folderId={folder.id} version={folder.logo_version} /> : <IconFolder />}
+            icon={isClient ? <ClientAvatar folderId={folder.id} version={folder.logo_version} /> : open ? <IconFolderOpen /> : <IconFolder />}
             label={folder.name}
             active={isClient && selectedClientId === folder.id && !selectedListId && !selectedClientProjectId}
             open={open}
@@ -816,7 +817,7 @@ function HierarchyTree({
           <TreeRow
             depth={0}
             kind="space"
-            icon={isClient ? <IconUsers /> : <IconLayers />}
+            icon={isClient ? <IconUsers /> : <IconSpace />}
             label={space.name}
             badge={isClient ? <span className="tree-tag">Clients</span> : null}
             active={selectedSpaceId === space.id && !selectedListId && !selectedClientId}

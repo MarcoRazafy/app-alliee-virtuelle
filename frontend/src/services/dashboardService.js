@@ -1,5 +1,6 @@
 import api from './api';
 
-export function getRealtimeDashboard() {
-  return api.get('/api/dashboard/realtime').then((res) => res.data);
+/** La journée de l'équipe : connexions et chronos avec leurs heures, retards, tâches à valider. */
+export function getTeamDay() {
+  return api.get('/api/dashboard/day').then((res) => res.data);
 }

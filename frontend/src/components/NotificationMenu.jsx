@@ -16,74 +16,10 @@ import {
   IconTrash,
   IconUser,
   IconUsers,
-  IconWorkspace,
+  IconSpace,
 } from './icons';
+import { ACTION_LABELS } from '../utils/activityLabels';
 import '../styles/notifications.css';
-
-const ACTION_LABELS = {
-  CREATE_TASK: 'a créé une tâche',
-  DELETE_TASK: 'a supprimé une tâche',
-  MOVE_TASK: 'a déplacé une tâche vers un autre projet',
-  START_TIMELOG: 'a démarré un chrono',
-  ADD_MANUAL_TIMELOG: 'a ajouté du temps manuellement',
-  STOP_TIMELOG: 'a arrêté un chrono',
-  AUTO_STOP_TIMELOG: 'a arrêté automatiquement un chrono',
-  AUTO_STOP_TIMELOG_LOGOUT: 'a arrêté un chrono en se déconnectant',
-  AUTO_STOP_TIMELOG_DISCONNECT: 'a arrêté un chrono après une déconnexion',
-  COMPLETE_TASK: 'a terminé une tâche',
-  CONFIRM_TASK: 'a confirmé une tâche',
-  REJECT_TASK: 'a renvoyé une tâche en cours',
-  VALIDATE_MY_DAY: 'a validé sa journée',
-  REQUEST_EXTRA_TASK: 'a demandé une tâche supplémentaire',
-  APPROVE_EXTRA_TASK: 'a approuvé une demande de tâche',
-  REJECT_EXTRA_TASK: 'a refusé une demande de tâche',
-  DELETE_TASK_ATTACHMENT: 'a supprimé une pièce jointe',
-  REGISTER_USER: "s'est inscrit et attend une validation",
-  APPROVE_USER: 'a approuvé un compte',
-  REJECT_USER: 'a refusé un compte',
-  SUSPEND_USER: 'a suspendu un compte',
-  ACTIVATE_USER: 'a réactivé un compte',
-  PROMOTE_USER: 'a nommé un administrateur',
-  GRANT_ALL_TASKS_ACCESS: 'a donné l’accès à toutes les tâches',
-  REVOKE_ALL_TASKS_ACCESS: 'a retiré l’accès à toutes les tâches',
-  GRANT_TIME_EDIT_ACCESS: 'a autorisé la modification des heures',
-  REVOKE_TIME_EDIT_ACCESS: 'a retiré la modification des heures',
-  UPDATE_TIMELOG: 'a corrigé un temps de tâche',
-  DELETE_TIMELOG: 'a supprimé un temps de tâche',
-  UPDATE_USER_SESSION: 'a corrigé une heure de connexion',
-  DELETE_USER_SESSION: 'a supprimé une connexion',
-  CREATE_SPACE: 'a créé un espace client',
-  UPDATE_SPACE: 'a modifié un espace client',
-  DELETE_SPACE: 'a supprimé un espace client',
-  CREATE_FOLDER: 'a créé un projet',
-  UPDATE_FOLDER: 'a modifié un projet',
-  DELETE_FOLDER: 'a supprimé un projet',
-  CREATE_LIST: 'a créé une liste',
-  UPDATE_LIST: 'a renommé une liste',
-  DELETE_PROJECT: 'a supprimé une liste',
-  CREATE_RESOURCE_FOLDER: 'a créé un dossier de ressources',
-  RENAME_RESOURCE_FOLDER: 'a renommé un dossier de ressources',
-  TRASH_RESOURCE_FOLDER: 'a placé un dossier dans la corbeille',
-  RESTORE_RESOURCE_FOLDER: 'a restauré un dossier',
-  PERMANENT_DELETE_RESOURCE_FOLDER: 'a supprimé définitivement un dossier',
-  UPLOAD_RESOURCE_FILE: 'a ajouté un fichier',
-  CREATE_RESOURCE_DOCUMENT: 'a créé un document',
-  CREATE_RESOURCE_PAGE: 'a créé une page de ressources',
-  UPDATE_RESOURCE_PAGE: 'a modifié une page de ressources',
-  TRASH_RESOURCE_FILE: 'a placé un fichier dans la corbeille',
-  RESTORE_RESOURCE_FILE: 'a restauré un fichier',
-  PERMANENT_DELETE_RESOURCE_FILE: 'a supprimé définitivement un fichier',
-  SHARE_FOLDER: 'a partagé un dossier',
-  REVOKE_SHARE: 'a retiré un partage',
-  CREATE_WEEKLY_PLANNING: 'a créé un planning',
-  UPDATE_WEEKLY_PLANNING: 'a modifié un planning',
-  SUBMIT_WEEKLY_PLANNING: 'a soumis un planning',
-  ADMIN_UPDATE_WEEKLY_PLANNING: 'a corrigé un planning',
-  SET_ATTENDANCE_OVERRIDE: 'a corrigé une présence',
-  RESET_ATTENDANCE_OVERRIDE: 'a rétabli le calcul automatique de présence',
-  PUBLISH_ANNOUNCEMENT: 'a publié une annonce',
-  MENTION_IN_COMMENT: 'vous a mentionné dans un commentaire',
-};
 
 function getEventIcon(item) {
   if (item.entity_type === 'announcement') return IconMegaphone;
@@ -93,7 +29,7 @@ function getEventIcon(item) {
   if (item.entity_type === 'weekly_planning' || item.entity_type === 'attendance_override') return IconCalendarWeek;
   if (item.entity_type.startsWith('resources_')) return IconFolder;
   if (item.entity_type === 'user') return IconUsers;
-  if (item.entity_type.startsWith('task_')) return IconWorkspace;
+  if (item.entity_type.startsWith('task_')) return IconSpace;
   if (item.action.includes('DELETE') || item.action.includes('TRASH')) return IconTrash;
   return IconUser;
 }
